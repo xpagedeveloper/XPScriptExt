@@ -7,22 +7,34 @@ enum T { Byte, Integer, Long, Single, Double, Boolean, String, Variant, Currency
 #[derive(Clone)]
 enum Slot { Local(Rc<RefCell<V>>), Element(V,Vec<V>), ListElement(V,String), RecordField(Rc<RefCell<V>>,Vec<usize>) }
 fn slot(v: V) -> Slot { Slot::Local(Rc::new(RefCell::new(v))) }
+// A whole Type read has value semantics. An array field read still aliases
+// its descriptor, just like a declared array variable.
+fn record_copy(value:&V)->V{
+    match value{
+        V::Record(id,fields)=>V::Record(*id,fields.iter().map(record_copy).collect()),
+        V::Array(array)=>V::Array(Rc::new(RefCell::new(array.borrow().clone()))),
+        scalar=>scalar.clone(),
+    }
+}
+fn read_value(value:&V)->V{
+    if matches!(value,V::Record(..)){record_copy(value)}else{value.clone()}
+}
 fn get(s: &Slot) -> V {
-    match s {Slot::Local(v)=>v.borrow().clone(),Slot::Element(array,indices)=>array_get(array.clone(),indices.clone()),Slot::ListElement(list,tag)=>list_get_key(list,tag),
+    match s {Slot::Local(v)=>read_value(&v.borrow()),Slot::Element(array,indices)=>array_get(array.clone(),indices.clone()),Slot::ListElement(list,tag)=>list_get_key(list,tag),
         Slot::RecordField(root,path)=>{
             let borrowed=root.borrow();
             let mut value=&*borrowed;
             for index in path{
                 value=match value{V::Record(_,fields)=>&fields[*index],_=>script_error(13,"invalid Type field access")};
             }
-            value.clone()
+            read_value(value)
         }}
 }
 fn put(s: &Slot, t: T, v: V) {
     let v=assign_value(t,v);
     match s {Slot::Local(cell)=>*cell.borrow_mut()=v,Slot::Element(array,indices)=>array_set(array.clone(),indices.clone(),v),Slot::ListElement(list,tag)=>list_set(list.clone(),V::Str(tag.clone()),v),
         Slot::RecordField(root,path)=>{
-            if matches!(&v,V::Array(_)|V::List(_)){script_error(13,"Type fields do not support collection values yet");}
+            if matches!(&v,V::Array(_)|V::List(_)){script_error(13,"whole-array field assignment and collection-valued Variant fields are not supported");}
             let mut borrowed=root.borrow_mut();
             let mut target=&mut *borrowed;
             for index in path{
@@ -43,7 +55,7 @@ fn record_field(root:&Slot,path:&[usize])->Slot{
     }
 }
 // Collection elements are scalar or Variant scalars at this milestone.
-// Copy descriptors once; scalar values already own their data.
+// Copy descriptors once; scalar values and whole Type reads already own their data.
 fn copy_value(value:V)->V{
     match value{
         V::Array(array)=>V::Array(Rc::new(RefCell::new(array.borrow().clone()))),
@@ -65,7 +77,7 @@ fn default_value(t: T) -> V {
         T::Byte => V::Byte(0), T::Integer => V::Integer(0), T::Long => V::Long(0),
         T::Single => V::Single(0.0), T::Double => V::Double(0.0),
         T::Boolean => V::Bool(false), T::String => V::Str(String::new()), T::Variant => V::Empty, T::Currency => V::Currency(Decimal::ZERO), T::Date => V::Date(BasicDate::MIN),
-        T::Record(id)=>V::Record(id,RECORD_FIELDS[id].iter().copied().map(default_value).collect()),
+        T::Record(id)=>record_default(id),
     }
 }
 fn text(v: &V) -> String {

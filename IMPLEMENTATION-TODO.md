@@ -197,7 +197,7 @@ See docs/constants.md. Calls, Variant constants, Null/Empty and full reference p
 ## Task 17: User-defined Types
 
 - [x] 17a: Named Type declarations with scalar fields, typed member access, value assignment, local/module/static storage, typed parameters and returns. Linux CI run 49850125354 passed; merged in PR #48.
-- [ ] 17b: Nested Type fields, forward type resolution, cycle detection, recursive value copies and full-path ByRef aliases. Native positive/negative normal/debug regression tests added; Linux CI pending.
-- [ ] 17c: Fixed and dynamic array fields, bounds, ReDim/Erase and deep value copies.
+- [x] 17b: Nested Type fields, forward type resolution, cycle detection, recursive value copies and full-path ByRef aliases. Linux CI run 49864269192 passed; merged in PR #49.
+- [ ] 17c: Fixed and dynamic scalar array fields, checked constant bounds, ReDim/Preserve/Erase, indexed ByRef arguments, detached whole-Type copies and pinned fixtures. Linux CI pending.
 - [ ] 17d: Collection elements and Variant/object integration where reference semantics permit.
 - [ ] 17e: Pinned reference fixtures and executable differential verification.

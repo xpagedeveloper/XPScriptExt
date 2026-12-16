@@ -1,0 +1,61 @@
+Option Declare
+Option Base 1
+Const Limit As Long = 2
+Type DetailInfo
+    FixedValues(Limit, 2) As Long
+    Values() As Variant
+End Type
+Type Info
+    Detail As DetailInfo
+End Type
+Sub Main()
+    On Error Resume Next
+    Dim first As Info
+    Dim second As Info
+    Print LBound(first.Detail.FixedValues)
+    Print UBound(first.Detail.FixedValues,2)
+    Print first.Detail.FixedValues(1,1)
+    first.Detail.FixedValues(2,2) = 5
+    ReDim first.Detail.Values(2)
+    first.Detail.Values(1) = Null
+    first.Detail.Values(2) = 7
+    second = first
+    Call Bump(first.Detail.FixedValues(2,2))
+    Call Change(ByVal(first))
+    Call Touch(first.Detail.Values)
+    Call Touch(ByVal(first.Detail.Values))
+    Print first.Detail.FixedValues(2,2)
+    Print second.Detail.FixedValues(2,2)
+    Print first.Detail.Values(2)
+    Print second.Detail.Values(2)
+    Print IsNull(second.Detail.Values(1))
+    ReDim Preserve first.Detail.Values(3)
+    Print UBound(first.Detail.Values)
+    Print IsEmpty(first.Detail.Values(3))
+    Print UBound(second.Detail.Values)
+    Erase first.Detail.FixedValues
+    Print first.Detail.FixedValues(2,2)
+    Print UBound(first.Detail.FixedValues)
+    Erase first.Detail.Values
+    Print UBound(first.Detail.Values)
+    Print Err()
+    Print UBound(second.Detail.Values)
+    second.Detail = second.Detail
+    Print second.Detail.FixedValues(2,2)
+    first.Detail = second.Detail
+    first.Detail.FixedValues(2,2) = 22
+    Print second.Detail.FixedValues(2,2)
+    ForAll item In first.Detail.Values
+        Print IsNull(item)
+    End ForAll
+End Sub
+Sub Bump(ByRef value As Long)
+    value = value + 1
+End Sub
+Sub Change(ByVal value As Info)
+    value.Detail.FixedValues(2,2) = 99
+    Erase value.Detail.Values
+End Sub
+Sub Touch(values() As Variant)
+    values(2) = values(2) + 1
+End Sub

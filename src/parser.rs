@@ -27,7 +27,7 @@ fn validate_records(records:&[RecordDecl])->Res<()>{
         active[id]=true;
         let mut size=1usize;
         let mut depth=1usize;
-        for (_,ty) in &records[id].fields{
+        for (_,ty,_) in &records[id].fields{
             let (field_size,field_depth)=match ty{
                 Ty::Record(child)=>visit(*child,records,active,sizes,path_depth+1)?,
                 _=>(1,0),
@@ -138,9 +138,11 @@ impl Parser {
                 let mut fields=Vec::new();
                 while !self.word("end"){
                     let field=self.name()?;
-                    if fields.iter().any(|(old,_)|old==&field){return self.err("duplicate Type field");}
+                    if fields.iter().any(|(old,_,_)|old==&field){return self.err("duplicate Type field");}
+                    let bounds=if self.peek()==&Kind::Sym('('){Some(self.array_bounds()?)}else{None};
                     let ty=self.ty()?;
-                    fields.push((field,ty));
+                    if bounds.is_some()&&matches!(ty,Ty::Record(_)){return self.err("arrays of Type values are not supported yet");}
+                    fields.push((field,ty,bounds));
                     self.eol()?;
                 }
                 self.need_word("type")?;self.eol()?;
@@ -297,13 +299,15 @@ impl Parser {
         } else if self.word("redim") {
             let preserve=self.word("preserve");
             let name=self.name()?;
+            let path=if self.sym('.') {Some(self.member_path()?)}else{None};
             let bounds=self.array_bounds()?;
             if bounds.is_empty(){return self.err("ReDim requires array bounds");}
             let ty=if matches!(self.peek(),Kind::Word(s) if s=="as"){Some(self.ty()?)}else{None};
-            Stmt::ReDim{name,ty,bounds,preserve}
+            if let Some(path)=path{Stmt::MemberReDim{name,path,ty,bounds,preserve}}else{Stmt::ReDim{name,ty,bounds,preserve}}
         } else if self.word("erase") {
             let name=self.name()?;
-            if self.peek()==&Kind::Sym('('){Stmt::EraseElement(name,self.args()?)}else{Stmt::Erase(name)}
+            if self.sym('.') {Stmt::MemberErase(name,self.member_path()?)}
+            else if self.peek()==&Kind::Sym('('){Stmt::EraseElement(name,self.args()?)}else{Stmt::Erase(name)}
         } else if self.word("print") {
             Stmt::Print(self.expr(0)?)
         } else if self.word("randomize") {
@@ -322,8 +326,12 @@ impl Parser {
         } else {
             let n=self.name()?;
             if self.sym('.'){
-                let fields=self.member_path()?;self.need_sym('=')?;
-                Stmt::MemberAssign(n,fields,self.expr(0)?)
+                let fields=self.member_path()?;
+                if self.peek()==&Kind::Sym('('){
+                    let indices=self.args()?;
+                    self.need_sym('=')?;
+                    Stmt::MemberArrayAssign(n,fields,indices,self.expr(0)?)
+                }else{self.need_sym('=')?;Stmt::MemberAssign(n,fields,self.expr(0)?)}
             }else if self.peek()==&Kind::Sym('('){
                 let indices=self.args()?;
                 if indices.is_empty(){return self.err("array assignment requires subscripts");}
@@ -428,7 +436,10 @@ impl Parser {
             Kind::Word(s) if s == "nothing" => return self.err("Nothing requires an object reference"),
             Kind::Word(s) if s == "not" => Expr::Unary(s,Box::new(self.expr(6)?)),
             Kind::Word(s) => {
-                if self.sym('.') { Expr::Member(s,self.member_path()?) }
+                if self.sym('.') {
+                    let path=self.member_path()?;
+                    if self.peek()==&Kind::Sym('('){Expr::MemberIndex(s,path,self.args()?)}else{Expr::Member(s,path)}
+                }
                 else if self.peek() == &Kind::Sym('(') { Expr::Call(s, self.args()?) } else { Expr::Var(s) }
             }
             Kind::Sym(c @ ('+' | '-')) => Expr::Unary(c.to_string(), Box::new(self.expr(13)?)),

@@ -7,6 +7,11 @@ fn scalar_type_values_native(){
         ("examples/type-values.xps","0\n0\nTrue\nalpha\n2\n1\nTrue\n99\n2\nresult\n7\n1\n2\n"),
         ("tests/fixtures/reference-types/type-nested-value-copy-scalar-only.xps","NAME=Fredrik\nCITY=Linkoping\nCODE=A\n"),
         ("examples/nested-type-values.xps","0\n0\nTrue\nchanged\n2\noriginal\n1\nTrue\nchanged\noriginal\n2\n1\n1\n2\nresult\n7\n11\n"),
+        ("tests/fixtures/reference-types/type-array-members.xps","FIRST=99:changed\nSECOND=10:one\nBOUNDS=1:3\n"),
+        ("tests/fixtures/reference-types/type-array-option-base.xps","LOW=1\nHIGH=3\nFIRST=10\nLAST=30\n"),
+        ("tests/fixtures/reference-types/type-nested-value-copy.xps","NAME=Fredrik\nCITY=Linkoping\nCODE=A\nVALUE=10\n"),
+        ("tests/fixtures/reference-types/module-nested-type-value-copy.xps","Original\nStockholm\n11122\n10\n20\nStockholm\n"),
+        ("examples/type-array-fields.xps","1\n2\n0\n6\n5\n8\n7\nTrue\n3\nTrue\n2\n0\n2\n9\n2\n5\n5\nTrue\nFalse\n"),
     ]{
         let path=Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
         for debug in [false,true]{
@@ -26,7 +31,6 @@ fn invalid_type_forms(){
         "Type Info\nX As Long\nx As String\nEnd Type\nSub Main()\nEnd Sub",
         "Type Info\nEnd Type\nSub Main()\nEnd Sub",
         "Type Info\nX As Info\nEnd Type\nSub Main()\nEnd Sub",
-        "Type Info\nX(2) As Long\nEnd Type\nSub Main()\nEnd Sub",
         "Type Info\nX As Long\nEnd Type\nSub Main()\nDim a As Info\na.Missing=1\nEnd Sub",
         "Type Info\nX As Long\nEnd Type\nSub Main()\nDim a As Info\na=1\nEnd Sub",
         "Type Info\nX As Long\nEnd Type\nType Other\nX As Long\nEnd Type\nSub Main()\nDim a As Info\nDim b As Other\na=b\nEnd Sub",
@@ -63,4 +67,22 @@ fn invalid_nested_type_forms(){
     for i in 1..21{wide.push_str(&format!("Type T{i}\nLeftChild As T{}\nRightChild As T{}\nEnd Type\n",i-1,i-1));}
     wide.push_str("Sub Main()\nEnd Sub\n");
     assert!(xpscriptext::compile(&wide).unwrap_err().contains("field slots"));
+}
+
+#[test]
+fn invalid_type_array_forms(){
+    let path=Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/reference-types/type-array-nonconstant-bound-error.xps");
+    assert!(xpscriptext::compile_file(&path).unwrap_err().contains("not a constant"));
+    for (source,expected) in [
+        ("Type A\nX(2) As A\nEnd Type\nSub Main()\nEnd Sub","arrays of Type values"),
+        ("Type A\nX As Long\nEnd Type\nSub Main()\nDim a As A\na.X(1)=2\nEnd Sub","expected array Type field"),
+        ("Type A\nX(2) As Long\nEnd Type\nSub Main()\nDim a As A\na.X=2\nEnd Sub","whole-array field assignment"),
+        ("Type A\nX() As Long\nEnd Type\nSub Main()\nDim a As A\nReDim a.X(1) As String\nEnd Sub","ReDim cannot change the element type"),
+        ("Type A\nX As Long\nEnd Type\nSub Main()\nDim a As A\nErase a.X\nEnd Sub","expected array Type field"),
+        ("Type A\nX(2) As Long\nEnd Type\nSub Main()\nDim a As A\nCall Change(a.X(1))\nEnd Sub\nSub Change(v As String)\nEnd Sub","ByRef array field element type mismatch"),
+        ("Type A\nX(0 To 1023,0 To 1023) As Long\nEnd Type\nType B\nFirst As A\nSecond As A\nEnd Type\nSub Main()\nEnd Sub","Type array allocation limit exceeded"),
+    ]{
+        let error=xpscriptext::compile(source).unwrap_err();
+        assert!(error.contains(expected),"{error}");
+    }
 }

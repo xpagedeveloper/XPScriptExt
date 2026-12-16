@@ -13,7 +13,7 @@ include!("../random_runtime.rs");
 use crate::charset::*;
 include!("../encoding_runtime.rs");
 include!("../builtin_runtime.rs");
-const RECORD_FIELDS:&[&[T]]=&[];
+fn record_default(_:usize)->V{script_error(13,"Type constants are not supported")}
 const SOURCE_FILES:&[(&str,usize,usize)]=&[];
 const PROGRAM_CHARSET:Charset=Charset::Utf8;
 const PROGRAM_COMPARE_NO_CASE:bool=false;
@@ -70,11 +70,14 @@ pub(super) fn evaluate(e:&Expr,ty:Option<Ty>,values:&HashMap<String,Value>)->Res
 }
 
 pub(super) fn array_bounds(bounds:&[(Expr,Expr)],values:&HashMap<String,Value>)->Result<String,String>{
-    if bounds.is_empty(){return Ok("vec![]".into());}
+    array_bounds_with_size(bounds,values).map(|(code,_)|code)
+}
+pub(super) fn array_bounds_with_size(bounds:&[(Expr,Expr)],values:&HashMap<String,Value>)->Result<(String,usize),String>{
+    if bounds.is_empty(){return Ok(("vec![]".into(),0));}
     catch_script(||{
         let evaluated=bounds.iter().map(|(low,high)|(eval(low,values,false),eval(high,values,false))).collect();
-        let (dimensions,_)=array_dimensions(evaluated);
+        let (dimensions,total)=array_dimensions(evaluated);
         let code=dimensions.iter().map(|(low,high)|format!("(V::Integer({low}),V::Integer({high}))")).collect::<Vec<_>>().join(",");
-        format!("vec![{code}]")
+        (format!("vec![{code}]"),total)
     }).map_err(|e|crate::debug::diagnostic(format!("persistent array bounds: {}",e.description)))
 }
