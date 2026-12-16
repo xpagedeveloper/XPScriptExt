@@ -5,14 +5,14 @@ enum V { Byte(u8), Integer(i32), Long(i64), Single(f32), Double(f64), Bool(bool)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum T { Byte, Integer, Long, Single, Double, Boolean, String, Variant, Currency, Date }
 #[derive(Clone)]
-enum Slot { Local(Rc<RefCell<V>>), Element(V,Vec<V>) }
+enum Slot { Local(Rc<RefCell<V>>), Element(V,Vec<V>), ListElement(V,String) }
 fn slot(v: V) -> Slot { Slot::Local(Rc::new(RefCell::new(v))) }
 fn get(s: &Slot) -> V {
-    match s {Slot::Local(v)=>v.borrow().clone(),Slot::Element(array,indices)=>array_get(array.clone(),indices.clone())}
+    match s {Slot::Local(v)=>v.borrow().clone(),Slot::Element(array,indices)=>array_get(array.clone(),indices.clone()),Slot::ListElement(list,tag)=>list_get_key(list,tag)}
 }
 fn put(s: &Slot, t: T, v: V) {
     let v=assign_value(t,v);
-    match s {Slot::Local(cell)=>*cell.borrow_mut()=v,Slot::Element(array,indices)=>array_set(array.clone(),indices.clone(),v)}
+    match s {Slot::Local(cell)=>*cell.borrow_mut()=v,Slot::Element(array,indices)=>array_set(array.clone(),indices.clone(),v),Slot::ListElement(list,tag)=>list_set(list.clone(),V::Str(tag.clone()),v)}
 }
 fn int_literal(n: i64) -> V {
     match i32::try_from(n) { Ok(n) => V::Integer(n), Err(_) => V::Long(n) }

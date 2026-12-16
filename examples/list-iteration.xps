@@ -1,0 +1,76 @@
+Option Declare
+Sub Main()
+    Dim entries List As Long
+    Dim emptyList List As Long
+    entries("a") = 1
+    entries("b") = 2
+    entries("c") = 3
+    entries("a") = 10
+    ForAll item In entries
+        Print ListTag(item) & "=" & CStr(item)
+        item = item + 1
+        If ListTag(item) = "a" Then
+            Erase entries("b")
+            entries("d") = 4
+        End If
+    End ForAll
+    Print entries("a")
+    Print entries("c")
+    Erase entries("a")
+    entries("a") = 12
+    ForAll item In entries
+        Print ListTag(item)
+    End ForAll
+    ForAll item In emptyList
+        Print "unexpected"
+    End ForAll
+    Call Managed()
+    Call WithResume()
+End Sub
+Sub Managed()
+    On Error Resume Next
+    Dim outer List As Long
+    Dim inner List As Variant
+    outer("x") = 1
+    outer("y") = 2
+    inner("null") = Null
+    inner("empty") = Empty
+    ForAll item In outer
+        Print ListTag(item)
+        item = item + 5
+        ForAll other In inner
+            Print ListTag(item) & ":" & ListTag(other)
+            If IsNull(other) Then
+                other = 7
+            End If
+            Exit ForAll
+        End ForAll
+    End ForAll
+    Print outer("x")
+    Print outer("y")
+    Print inner("null")
+End Sub
+Sub WithResume()
+    On Error GoTo Handler
+    Dim entries List As Long
+    entries("a") = 1
+    entries("b") = 2
+    ForAll item In entries
+        If ListTag(item) = "a" Then
+            Erase entries("a")
+            Print item
+        End If
+        Print ListTag(item)
+        item = 9
+        GoSub Worker
+    End ForAll
+    Print entries("a")
+    Print entries("b")
+    Exit Sub
+Handler:
+    Print Err()
+    Resume Next
+Worker:
+    Print "worker"
+    Return
+End Sub

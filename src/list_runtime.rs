@@ -12,10 +12,12 @@ fn list_ref(value:&V)->Rc<RefCell<BasicList>>{
     if let V::List(list)=value{list.clone()}else{script_error(13,"value is not a list")}
 }
 fn list_get(value:V,tag:V)->V{
-    let key=text(&tag);
-    let list=list_ref(&value);
+    list_get_key(&value,&text(&tag))
+}
+fn list_get_key(value:&V,key:&str)->V{
+    let list=list_ref(value);
     let list=list.borrow();
-    list.values.get(&key).cloned().unwrap_or_else(||script_error(9,"list element does not exist"))
+    list.values.get(key).cloned().unwrap_or_else(||script_error(9,"list element does not exist"))
 }
 fn list_set(value:V,tag:V,new_value:V){
     let key=text(&tag);
@@ -32,8 +34,10 @@ fn list_set(value:V,tag:V,new_value:V){
 }
 
 fn list_contains(value:V,tag:V)->bool{
-    let key=text(&tag);
-    list_ref(&value).borrow().values.contains_key(&key)
+    list_has_key(&value,&text(&tag))
+}
+fn list_has_key(value:&V,key:&str)->bool{
+    list_ref(value).borrow().values.contains_key(key)
 }
 fn list_erase(value:V,tag:V){
     let key=text(&tag);
@@ -46,4 +50,24 @@ fn list_clear(value:V){
     let mut list=list.borrow_mut();
     list.values.clear();
     list.order.clear();
+}
+
+fn list_tags(value:&V)->Vec<String>{
+    list_ref(value).borrow().order.clone()
+}
+fn list_tag(alias:&Slot)->V{
+    if let Slot::ListElement(_,tag)=alias{V::Str(tag.clone())}else{script_error(13,"ListTag requires a list alias")}
+}
+// CFG snapshots retain keys, not element values. The list and cursor are
+// independent hidden slots so GoSub and Resume can restore iteration state.
+fn list_tag_snapshot(value:&V)->V{
+    let data=list_tags(value).into_iter().map(V::Str).collect();
+    V::Array(Rc::new(RefCell::new(BasicArray{element:T::String,dynamic:false,bounds:Vec::new(),data})))
+}
+fn list_forall_advance(list:&Slot,snapshot:&Slot,cursor:&Slot,tag:&Slot)->bool{
+    let list=get(list);
+    while forall_advance(snapshot,cursor,tag){
+        if list_has_key(&list,&text(&get(tag))){return true;}
+    }
+    false
 }

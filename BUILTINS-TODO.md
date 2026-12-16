@@ -108,7 +108,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `Implode` — pending
 - [x] `Join` — initial implementation; Linux verified; full reference parity pending
 - [ ] `LBound` — pending
-- [ ] `ListTag` — pending
+- [ ] `ListTag` — initial list ForAll alias implementation; parity verification pending
 - [x] `Split` — initial implementation; Linux verified; full reference parity pending
 - [ ] `UBound` — pending
 
@@ -389,7 +389,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `Implode` — pending
 - [x] `Join` — initial implementation; Linux verified; full reference parity pending
 - [ ] `LBound` — pending
-- [ ] `ListTag` — pending
+- [ ] `ListTag` — initial list ForAll alias implementation; parity verification pending
 - [x] `Split` — initial implementation; Linux verified; full reference parity pending
 - [ ] `UBound` — pending
 

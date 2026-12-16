@@ -126,6 +126,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "UBound", min: 1, max: 2, parameters: "array [, dimension]", returns: "Integer", description: "Return the upper bound of an allocated array dimension.", section: "array", conversion: None },
     Builtin { name: "IsArray", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test whether a value contains an array.", section: "array", conversion: None },
     Builtin { name: "IsElement", min: 1, max: 1, parameters: "list(tag)", returns: "Boolean", description: "Test whether a list contains a tag without reading its value.", section: "list", conversion: None },
+    Builtin { name: "ListTag", min: 1, max: 1, parameters: "item", returns: "String", description: "Return the string tag of an active list ForAll alias.", section: "list", conversion: None },
     Builtin { name: "Split", min: 1, max: 4, parameters: "text [, delimiter [, count [, compare]]]", returns: "String array", description: "Split text into an allocated string array.", section: "array", conversion: None },
     Builtin { name: "Join", min: 1, max: 2, parameters: "values [, delimiter]", returns: "String", description: "Join array elements using a delimiter.", section: "array", conversion: None },
     Builtin { name: "Array", min: 0, max: 32768, parameters: "value1, value2, ...", returns: "Variant", description: "Create an allocated Variant array from values.", section: "array", conversion: None },
@@ -161,7 +162,7 @@ pub const SELECT_SYMBOLS:&[(&str,&str,&str,&str,usize)]=&[
     ("End Select","End Select","","Terminate a Select Case block.",0),
 ];
 pub const ARRAY_SYMBOLS:&[(&str,&str,&str,&str,usize,&str)]=&[
-    ("ForAll","ForAll item In collection","item, collection","Iterate one-dimensional array values using a block-local alias.",2,"keyword"),
+    ("ForAll","ForAll item In collection","item, collection","Iterate one-dimensional array values or list elements using a block-local alias.",2,"keyword"),
     ("End ForAll","End ForAll","","Terminate a ForAll loop.",0,"keyword"),
     ("Exit ForAll","Exit ForAll","","Exit the nearest enclosing ForAll loop.",0,"keyword"),
     ("Dim","Dim name(bounds) As type","declaration","Declare a local or module scalar or array with up to eight dimensions; locals may shadow module symbols.",1,"keyword"),

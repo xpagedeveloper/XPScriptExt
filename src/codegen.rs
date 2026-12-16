@@ -10,6 +10,7 @@ struct Scope {
     constants:HashMap<String,constant::Value>,
     arrays:std::collections::HashSet<String>,
     lists:std::collections::HashSet<String>,
+    list_aliases:std::collections::HashSet<String>,
     module_names:std::collections::HashSet<String>,
 }
 impl Scope {
@@ -45,6 +46,9 @@ impl Scope {
     }
     fn list_type(&self,n:&str)->Option<Ty>{
         if self.lists.contains(n){self.get(n).copied()}else{None}
+    }
+    fn list_collection<'a>(&self,e:&'a Expr)->Option<(&'a str,Ty)>{
+        if let Expr::Var(name)=e{self.list_type(name).map(|ty|(name.as_str(),ty))}else{None}
     }
     fn array_type(&self,n:&str)->Option<Ty>{
         if self.arrays.contains(n){self.get(n).copied()}else{None}
@@ -390,6 +394,15 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             code
         }
         Stmt::ForAll{variable,collection,body}=>{
+            if let Some((name,ty))=scope.list_collection(collection){
+                let depth=loops.len();
+                let mut inner=scope.clone();
+                if inner.insert(variable.clone(),ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate ForAll alias {variable}")));}
+                inner.list_aliases.insert(variable.clone());
+                let mut nested=loops.to_vec();nested.push(LoopKind::ForAll);
+                let code=emit_block(body,p,&mut inner,procs,&nested)?;
+                return Ok(format!("{{let __list=get(&v_{name});\n'loop_{depth}: for __tag in list_tags(&__list) {{\nset_source_line({line});\nif !list_has_key(&__list,&__tag){{continue;}}\nlet v_{variable}=Slot::ListElement(__list.clone(),__tag);\n{code}}}}}"));
+            }
             let value=expr(collection,scope,procs)?;
             let depth=loops.len();
             let mut inner=scope.clone();
@@ -399,7 +412,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             format!("'loop_{depth}: for __item in array_snapshot({value}).into_iter() {{\nset_source_line({line});\nlet v_{variable}=slot(__item);\n{code}}}")
         }
         Stmt::For{variable,start,end,step,body} => {
-            if scope.array_type(variable).is_some(){return Err(crate::debug::diagnostic("For requires a scalar variable"));}
+            if scope.array_type(variable).is_some()||scope.list_type(variable).is_some(){return Err(crate::debug::diagnostic("For requires a scalar variable"));}
             let ty=scope.get(variable).ok_or_else(||crate::debug::diagnostic(format!("undeclared For variable {variable}")))?;
             if !matches!(ty,Ty::Byte|Ty::Integer|Ty::Long|Ty::Single|Ty::Double|Ty::Currency|Ty::Variant) {
                 return Err(crate::debug::diagnostic("For requires a numeric or Variant variable"));
@@ -549,6 +562,12 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
             if value { return Err(crate::debug::diagnostic(format!("{} is a statement and cannot return a value", b.name))); }
             let values = args.iter().map(|a| expr(a, scope, procs)).collect::<Result<Vec<_>, _>>()?;
             return Ok(format!("randomize(vec![{}])", values.join(", ")));
+        }
+        if n=="listtag" {
+            if let Expr::Var(name)=&args[0]{
+                if scope.list_aliases.contains(name){return Ok(format!("list_tag(&v_{name})"));}
+            }
+            return Err(crate::debug::diagnostic("ListTag requires an active list ForAll alias"));
         }
         if n=="iselement" {
             if let Expr::Call(name,indices)=&args[0]{
