@@ -1,0 +1,30 @@
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ty { Byte, Integer, Long, Single, Double, Boolean, String }
+impl Ty {
+    pub fn parse(s: &str) -> Option<Self> {
+        Some(match s {
+            "byte" => Self::Byte, "integer" => Self::Integer, "long" => Self::Long,
+            "single" => Self::Single, "double" => Self::Double,
+            "boolean" => Self::Boolean, "string" => Self::String, _ => return None,
+        })
+    }
+}
+#[derive(Clone, Debug)]
+pub enum Expr {
+    Int(i64), Float(f64), Text(String), Bool(bool), Var(String),
+    Call(String, Vec<Expr>), Unary(String, Box<Expr>),
+    Binary(String, Box<Expr>, Box<Expr>),
+}
+#[derive(Clone, Debug)]
+pub enum Stmt {
+    Dim(String, Ty), Assign(String, Expr), Print(Expr), Call(String, Vec<Expr>), Exit,
+}
+#[derive(Clone, Debug)]
+pub struct Param { pub name: String, pub ty: Ty, pub by_ref: bool }
+#[derive(Clone, Debug)]
+pub struct Procedure {
+    pub name: String, pub params: Vec<Param>, pub returns: Option<Ty>,
+    pub body: Vec<(usize, Stmt)>,
+}
+#[derive(Clone, Debug)]
+pub struct Program { pub procedures: Vec<Procedure> }
