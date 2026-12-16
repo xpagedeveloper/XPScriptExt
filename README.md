@@ -60,3 +60,7 @@ All compiler and runtime filesystem functionality targets Linux, Windows and mac
 ## Coding agent skill
 
 [Ponytail](https://github.com/DietrichGebert/ponytail) is available as a repository-local skill at `.agents/skills/ponytail/SKILL.md` (MIT, pinned upstream revision `c01848810e995f356b91dfcf5d1d24fa8c5dda67`). [AGENTS.md](AGENTS.md) applies its minimal-complete-change rules while preserving project compatibility, regression testing, security and branch/merge requirements. No agent hooks or new Cargo dependencies are installed.
+
+## Text encoding policy
+
+UTF-8 without BOM is the default on Linux, Windows and macOS. Byte-string functions use UTF-8 byte positions; partial character slices return replacement characters. Omitted, empty and `default` charset values select UTF-8. Explicit `latin1`, `latin-1`, `iso-8859-1` and `ansi` retain Latin-1 behavior for charset-aware functions. This is an intentional deviation from XPscript's legacy Latin-1 default. Future text file I/O follows the same policy; binary data is not transcoded.
