@@ -1,3 +1,4 @@
+mod flow;
 use crate::ast::*;
 use std::collections::HashMap;
 use std::fmt::Write;
@@ -35,7 +36,11 @@ pub fn generate(program: &Program) -> Result<String, String> {
             if scope.insert(p.name.clone(), ty).is_some() { return Err("parameter conflicts with function result".into()); }
             writeln!(out, "let v_{} = slot(default_value(T::{ty:?}));", p.name).unwrap();
         }
-        out.push_str(&emit_block(&p.body,p,&mut scope,&procs,&[])?);
+        if flow::required(&p.body) {
+            out.push_str(&flow::generate(p,scope,&procs)?);
+        } else {
+            out.push_str(&emit_block(&p.body,p,&mut scope,&procs,&[])?);
+        }
         if p.returns.is_some() { writeln!(out, "get(&v_{})", p.name).unwrap(); }
         out.push_str("}\n");
     }
@@ -133,6 +138,7 @@ fn statement(stmt: &Stmt, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>, l
             let depth=loops.iter().rposition(|k|k==kind).ok_or_else(||format!("Exit {kind:?} requires an enclosing matching loop"))?;
             format!("break 'loop_{depth};")
         }
+        Stmt::Label(_)|Stmt::GoTo(_)|Stmt::GoSub(_)|Stmt::Return => return Err("jump requires control-flow lowering".into()),
         Stmt::Exit => if p.returns.is_some() { format!("return get(&v_{});", p.name) } else { "return;".into() },
     })
 }

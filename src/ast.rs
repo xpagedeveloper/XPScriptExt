@@ -23,6 +23,7 @@ pub enum Stmt {
     While { condition: Expr, body: Block },
     Do { before: Option<(bool, Expr)>, after: Option<(bool, Expr)>, body: Block },
     ExitLoop(LoopKind),
+    Label(String), GoTo(String), GoSub(String), Return,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LoopKind { For, While, Do }

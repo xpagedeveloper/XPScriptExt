@@ -34,3 +34,5 @@ The operator syntax is documented in docs/operators.md. Operators are language s
 If, Then, ElseIf, Else and End If are control-flow syntax, not callable built-ins. See docs/conditionals.md. Dedicated statement metadata remains part of the future language-symbol schema.
 
 Loop keywords are documented in docs/loops.md. They are language syntax, not built-in functions; the registered function count remains unchanged.
+
+Named labels, GoTo, GoSub and Return are language statements documented in docs/control-flow.md. They do not change the built-in function count.

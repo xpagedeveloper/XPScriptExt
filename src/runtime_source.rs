@@ -156,9 +156,21 @@ fn variant_binary(op: &str, a: V, b: V) -> V {
 
 // Bounds and step are evaluated once, as in XPscript's Range.
 // checked_add terminates a range at the signed 64-bit boundary without wrapping.
-fn for_range(start:V,end:V,step:V)->impl Iterator<Item=i64> {
+#[derive(Clone,Copy)]
+struct ForRange {next:Option<i64>,end:i64,step:i64}
+impl Iterator for ForRange {
+    type Item=i64;
+    fn next(&mut self)->Option<i64> {
+        let n=self.next?;
+        if (self.step>0 && n>self.end)||(self.step<0 && n<self.end) {
+            self.next=None;return None;
+        }
+        self.next=n.checked_add(self.step);
+        Some(n)
+    }
+}
+fn for_range(start:V,end:V,step:V)->ForRange {
     let (start,end,step)=(integer(&start),integer(&end),integer(&step));
     assert_ne!(step,0,"For Step cannot be zero");
-    std::iter::successors(Some(start),move |n|n.checked_add(step))
-        .take_while(move |n|if step>0 {*n<=end}else{*n>=end})
+    ForRange{next:Some(start),end,step}
 }

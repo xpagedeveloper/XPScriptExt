@@ -54,7 +54,7 @@ pub(crate) fn lex_text(source: &str) -> Result<Vec<Token>, String> {
                 Kind::Rel(match (c,next) {('<','=')|('=','<')=>"<=",('>','=')|('=','>')=>">=",_=>"<>"}.into())
             }
             '<' | '>' => Kind::Rel(c.to_string()),
-            '(' | ')' | ',' | '=' | '+' | '-' | '*' | '/' | '\\' | '&' => Kind::Sym(c),
+            '(' | ')' | ',' | ':' | '=' | '+' | '-' | '*' | '/' | '\\' | '&' => Kind::Sym(c),
             _ => return Err(format!("line {line}: unsupported character {c:?}")),
         };
         let newline = kind == Kind::Newline;
