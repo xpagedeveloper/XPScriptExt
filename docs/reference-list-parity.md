@@ -38,7 +38,9 @@ $env:XPSCRIPT_REFERENCE_COMPILER = 'C:\absolute\path\to\xpscriptc.dll'
 cargo test --locked --test reference_lists -- --ignored --nocapture
 ```
 
-The caller must supply the pinned compiler build. The harness does not verify its build provenance. The differential test is explicitly ignored in ordinary CI and must be run separately; absence of a reference compiler does not count as a differential pass.
+The caller must supply the pinned compiler build for local execution. The harness itself does not verify its build provenance. The differential test is explicitly ignored in ordinary compiler CI; absence of a reference compiler does not count as a differential pass.
+
+The dedicated [Linux list reference comparison](../.github/workflows/list-reference-comparison.yml) workflow runs on pushes to feature/list-reference-parity and supports manual dispatch. It fetches the exact public reference commit into an isolated runner temporary checkout, verifies HEAD, builds with .NET 10, and runs the ignored differential test. The workflow token has read-only contents permission; no checkout credentials are persisted, no reference repository pushes or mutations are performed, and the original source repository is not used as an output directory. .NET dependencies are confined to the comparison job and do not become XPScriptExt runtime or Cargo dependencies. A separate ordinary Linux compiler CI gate remains mandatory.
 
 ## Remaining differences
 
@@ -46,4 +48,4 @@ The caller must supply the pinned compiler build. The harness does not verify it
 - Native missing-key error 9 versus the reference KeyNotFoundException; reference error-number normalization and process exit behavior require executable comparison.
 - ListCount, explicit ByVal copying, indexed ByRef list elements and module/static lists are native extensions; they are covered by native regression tests rather than assumed to be reference-compatible.
 - Whole-list Variant values, nested collections, list-returning functions and class/object element semantics remain open.
-- Reference executable comparison and native Windows/macOS verification have not been performed. Linux native fixture CI is pending.
+- Reference executable comparison and native Windows/macOS verification have not yet been performed. Both Linux native fixture CI and the dedicated reference comparison workflow are pending.
