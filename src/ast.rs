@@ -52,4 +52,4 @@ pub struct Procedure {
     pub body: Block,
 }
 #[derive(Clone, Debug)]
-pub struct Program { pub constants: Vec<(usize, String, Option<Ty>, Expr)>, pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset, pub compare_no_case: bool }
+pub struct Program { pub module_variables: Vec<(usize, String, Ty)>, pub constants: Vec<(usize, String, Option<Ty>, Expr)>, pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset, pub compare_no_case: bool }

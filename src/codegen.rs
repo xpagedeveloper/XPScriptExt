@@ -61,6 +61,13 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         if procs.contains_key(name.as_str()){return Err(crate::debug::diagnostic(format!("line {line}: constant conflicts with procedure {name}")));}
         declare_constant(&mut module_scope,name,*ty,value).map_err(|e|format!("line {line}: {e}"))?;
     }
+    // Each generated program owns one slot per module declaration.
+    for (line,name,ty) in &program.module_variables {
+        if procs.contains_key(name.as_str()) || module_scope.insert(name.clone(),*ty).is_some(){
+            return Err(crate::debug::diagnostic(format!("line {line}: duplicate module declaration {name}")));
+        }
+        writeln!(out,"std::thread_local! {{ static m_{name}: Slot = slot(default_value(T::{ty:?})); }}").unwrap();
+    }
     for p in &program.procedures {
         let mut scope = module_scope.clone();
         let mut params = Vec::new();
@@ -72,6 +79,9 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         let ret = if p.returns.is_some() {"V"} else {"()"};
         writeln!(out, "\nfn p_{}({}) -> {ret} {{", p.name, params.join(", ")).unwrap();
         writeln!(out,"let __source_frame=SourceFrame::enter({:?});",p.spelling).unwrap();
+        for (_,name,_) in &program.module_variables {
+            writeln!(out,"let v_{name}=m_{name}.with(Clone::clone);").unwrap();
+        }
         if let Some(ty) = p.returns {
             if scope.insert(p.name.clone(), ty).is_some() { return Err(crate::debug::diagnostic("parameter conflicts with function result")); }
             writeln!(out, "let v_{} = slot(default_value(T::{ty:?}));", p.name).unwrap();

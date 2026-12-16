@@ -72,6 +72,7 @@ impl Parser {
             }
             self.eol()?;
         }
+        let mut module_variables = Vec::new();
         let mut constants = Vec::new();
         let mut procedures = Vec::new();
         while self.peek() != &Kind::Eof {
@@ -80,9 +81,15 @@ impl Parser {
                 let (name,ty,value)=self.constant()?;
                 constants.push((line,name,ty,value));
                 self.eol()?;
+            }else if self.word("dim") {
+                let line=self.line();
+                let name=self.name()?;
+                let ty=self.ty()?;
+                module_variables.push((line,name,ty));
+                self.eol()?;
             }else{procedures.push(self.proc()?);}
         }
-        Ok(Program { constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
+        Ok(Program { module_variables, constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
     }
     fn constant(&mut self)->Res<(String,Option<Ty>,Expr)>{
         let name=self.name()?;
