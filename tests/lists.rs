@@ -19,8 +19,8 @@ fn unsupported_list_forms_and_invalid_declarations(){
         "Sub Main()\nDim x List As Long\nx(1)=Null\nEnd Sub",
         "Sub Main()\nDim x List As Variant\nx=1\nEnd Sub",
         "Sub Main()\nDim x List As Variant\nReDim x(2)\nEnd Sub",
-        "Static Sub Main()\nDim x List As Long\nEnd Sub",
-        "Dim x List As Long\nSub Main()\nEnd Sub",
+        "Static Sub Main()\nDim x List As Long\nStatic X List As Long\nEnd Sub",
+        "Dim x List As Long\nPrivate X As Long\nSub Main()\nEnd Sub",
     ]{
         assert!(xpscriptext::compile(source).is_err(),"{source}");
     }
@@ -135,6 +135,37 @@ fn invalid_list_parameters_and_byval(){
         "Sub Main()\nCall Touch(ByVal(1,2))\nEnd Sub\nSub Touch(x As Long)\nEnd Sub",
         "Sub Main()\nPrint ByVal(1)\nEnd Sub",
         "Sub Main()\nEnd Sub\nSub Touch(x() List As Long)\nEnd Sub",
+    ]{
+        assert!(xpscriptext::compile(source).is_err(),"{source}");
+    }
+}
+
+#[test]
+fn persistent_lists_native(){
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/persistent-lists.xps");
+    for debug in [false,true]{
+        let mut cmd=std::process::Command::new(env!("CARGO_BIN_EXE_xpscriptext"));
+        cmd.arg("run").arg(&source);
+        if debug{cmd.arg("--debug");}
+        let out=cmd.output().unwrap();
+        assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n0\n0\n1\nTrue\nshared\n11\nlocal\n7\n12\n1\n2\n0\n1\n0\nTrue\n1\nTrue\nkey\n1\nkey\n2\n3\n3\n0\n1\n12\n0\n");
+    }
+}
+#[test]
+fn invalid_persistent_list_declarations(){
+    for source in [
+        "Public x List As Long\nPrivate X List As String\nSub Main()\nEnd Sub",
+        "Const x=1\nDim x List As Long\nSub Main()\nEnd Sub",
+        "Dim Main List As Long\nSub Main()\nEnd Sub",
+        "Static x List As Long\nSub Main()\nEnd Sub",
+        "Sub Main()\nStatic x List As Long\nDim X As Long\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nStatic X List As Long\nEnd Sub",
+        "Sub Main()\nOn Error Resume Next\nIf True Then\nStatic x List As Long\nEnd If\nStatic X As Long\nEnd Sub",
+        "Sub Main()\nEnd Sub\nSub Worker(x List As Long)\nStatic x List As Long\nEnd Sub",
+        "Sub Main()\nPrint ListCount(hidden)\nEnd Sub\nSub Worker()\nStatic hidden List As Long\nEnd Sub",
+        "Public x List As Long\nSub Main()\nReDim x(2)\nEnd Sub",
+        "Static Sub Main()\nIf True Then\nDim x List As Long\nEnd If\nDim X As Long\nEnd Sub",
     ]{
         assert!(xpscriptext::compile(source).is_err(),"{source}");
     }

@@ -190,6 +190,6 @@ See docs/constants.md. Calls, Variant constants, Null/Empty and full reference p
 - [x] 16c: IsElement and Erase (whole list and element). Linux CI run 49817931367 passed; merged in PR #43.
 - [x] 16d: ForAll aliases, ListTag and mutation semantics. Linux CI run 49821836171 passed; merged in PR #44.
 - [x] 16d.1: ListCount(list) extension, O(1) checked Long count via HashMap::len. Linux CI run 49821836171 passed; merged in PR #44.
-- [ ] 16e: Typed list parameters, indexed ByRef elements, same-type list assignment and explicit ByVal(expression) argument copying for existing scalar, Variant, array and list types. Deduplicate declaration and call-site copies. Linux CI pending. Future object copying and whole-list Variant returns remain open.
-- [ ] 16f: Module and persistent static lists.
+- [x] 16e: Typed list parameters, indexed ByRef elements, same-type list assignment and explicit ByVal(expression) argument copying for existing scalar, Variant, array and list types. Deduplicate declaration and call-site copies. Linux CI run 49834859795 passed; merged in PR #45. Future object copying and whole-list Variant returns remain open.
+- [ ] 16f: Module and persistent static lists. Native module initialization and persistent procedure slots, direct/CFG lowering, shadowing and recursion regression tests added; Linux CI pending. Pinned reference preprocessors do not explicitly lower these storage forms.
 - [ ] 16g: Reference fixtures and differential verification.

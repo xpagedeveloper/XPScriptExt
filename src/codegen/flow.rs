@@ -115,7 +115,7 @@ impl Graph {
                 self.connect(id,line,scope,target.exit);
             }
             Stmt::DimList(name,ty)=>{
-                if p.static_locals{return Err(crate::debug::diagnostic("static lists are not supported yet"));}
+                if p.static_locals{self.connect(id,line,scope,next);return Ok(());}
                 scope.types.insert_list(name,*ty)?;
                 let index=self.locals.len();self.locals.push(Ty::Variant);
                 scope.locals.insert(name.clone(),index);

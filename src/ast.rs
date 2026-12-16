@@ -18,6 +18,7 @@ pub enum Expr {
 #[derive(Clone, Debug)]
 pub enum Stmt {
     DimList(String, Ty),
+    StaticList(String, Ty),
     DimArray { name:String, ty:Ty, bounds:Vec<(Expr,Expr)> },
     ReDim { name:String, ty:Option<Ty>, bounds:Vec<(Expr,Expr)>, preserve:bool },
     ArrayAssign { name:String, indices:Vec<Expr>, value:Expr },
@@ -56,4 +57,4 @@ pub struct Procedure {
     pub static_locals: bool,
 }
 #[derive(Clone, Debug)]
-pub struct Program { pub module_variables: Vec<(usize, String, Ty, Option<Vec<(Expr,Expr)>>)>, pub constants: Vec<(usize, String, Option<Ty>, Expr)>, pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset, pub compare_no_case: bool }
+pub struct Program { pub module_variables: Vec<(usize, String, Ty, Option<Vec<(Expr,Expr)>>, bool)>, pub constants: Vec<(usize, String, Option<Ty>, Expr)>, pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset, pub compare_no_case: bool }

@@ -96,11 +96,14 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     }
     // Each generated program owns one slot per module declaration.
     let mut initialize_modules=String::new();
-    for (line,name,ty,bounds) in &program.module_variables {
+    for (line,name,ty,bounds,list) in &program.module_variables {
         if procs.contains_key(name.as_str()) || module_scope.contains_key(name){
             return Err(crate::debug::diagnostic(format!("line {line}: duplicate module declaration {name}")));
         }
-        let initial=if let Some(bounds)=bounds {
+        let initial=if *list{
+            module_scope.insert_list(name,*ty)?;
+            format!("list_new(T::{ty:?})")
+        }else if let Some(bounds)=bounds {
             let code=constant::array_bounds(bounds,&module_scope.constants).map_err(|e|format!("line {line}: {e}"))?;
             module_scope.insert_array(name,*ty)?;
             format!("array_new(T::{ty:?},{},{code})",bounds.is_empty())
@@ -126,7 +129,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         let ret = if p.returns.is_some() {"V"} else {"()"};
         writeln!(out, "\nfn p_{}({}) -> {ret} {{", p.name, params.join(", ")).unwrap();
         writeln!(out,"let __source_frame=SourceFrame::enter({:?});",p.spelling).unwrap();
-        for (_,name,_,_) in &program.module_variables {
+        for (_,name,_,_,_) in &program.module_variables {
             if scope.module_names.contains(name){
                 writeln!(out,"let v_{name}=m_{name}.with(Clone::clone);").unwrap();
             }
@@ -165,8 +168,8 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
 fn discover_static_names(body:&Block,static_locals:bool,names:&mut std::collections::HashSet<String>){
     for (_,stmt) in body{
         match stmt{
-            Stmt::Static(name,..)=>{names.insert(name.clone());}
-            Stmt::Dim(name,_)|Stmt::DimArray{name,..} if static_locals=>{names.insert(name.clone());}
+            Stmt::Static(name,..)|Stmt::StaticList(name,..)=>{names.insert(name.clone());}
+            Stmt::Dim(name,_)|Stmt::DimArray{name,..}|Stmt::DimList(name,_) if static_locals=>{names.insert(name.clone());}
             Stmt::If{branches,otherwise}=>{
                 for (_,_,block) in branches{discover_static_names(block,static_locals,names);}
                 discover_static_names(otherwise,static_locals,names);
@@ -186,16 +189,21 @@ fn discover_static_names(body:&Block,static_locals:bool,names:&mut std::collecti
 fn collect_static_slots(body:&Block,static_locals:bool,scope:&mut Scope,bound_scope:&mut Scope,out:&mut String)->Result<(),String>{
     for (line,stmt) in body {
         let declaration=match stmt {
-            Stmt::Static(name,ty,bounds)=>Some((name,*ty,bounds.as_deref())),
-            Stmt::Dim(name,ty) if static_locals=>Some((name,*ty,None)),
-            Stmt::DimArray{name,ty,bounds} if static_locals=>Some((name,*ty,Some(bounds.as_slice()))),
+            Stmt::Static(name,ty,bounds)=>Some((name,*ty,bounds.as_deref(),false)),
+            Stmt::StaticList(name,ty)=>Some((name,*ty,None,true)),
+            Stmt::Dim(name,ty) if static_locals=>Some((name,*ty,None,false)),
+            Stmt::DimList(name,ty) if static_locals=>Some((name,*ty,None,true)),
+            Stmt::DimArray{name,ty,bounds} if static_locals=>Some((name,*ty,Some(bounds.as_slice()),false)),
             _=>None,
         };
-        if let Some((name,ty,bounds))=declaration{
+        if let Some((name,ty,bounds,list))=declaration{
             if scope.has_local(name)||bound_scope.has_local(name){
                 return Err(crate::debug::diagnostic(format!("line {line}: duplicate static declaration {name}")));
             }
-            let initial=if let Some(bounds)=bounds {
+            let initial=if list{
+                scope.insert_list(name,ty)?;
+                format!("list_new(T::{ty:?})")
+            }else if let Some(bounds)=bounds {
                 let code=constant::array_bounds(bounds,&bound_scope.constants).map_err(|e|format!("line {line}: {e}"))?;
                 scope.insert_array(name,ty)?;
                 format!("array_new(T::{ty:?},{},{code})",bounds.is_empty())
@@ -304,10 +312,10 @@ fn declare_constant(scope:&mut Scope,name:&str,ty:Option<Ty>,value:&Expr)->Resul
 }
 fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>, loops: &[LoopKind]) -> Result<String, String> {
     Ok(match stmt {
-        Stmt::Static(..)=>String::new(),
+        Stmt::Static(..)|Stmt::StaticList(..)=>String::new(),
         Stmt::Const(n,ty,value)=>{declare_constant(scope,n,*ty,value)?;String::new()}
         Stmt::DimList(name,ty)=>{
-            if p.static_locals{return Err(crate::debug::diagnostic("static lists are not supported yet"));}
+            if p.static_locals{return Ok(String::new());}
             scope.insert_list(name,*ty)?;
             format!("let v_{name}=slot(list_new(T::{ty:?}));")
         }
