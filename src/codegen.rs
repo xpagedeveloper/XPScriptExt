@@ -50,6 +50,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     out.push_str(include_str!("random_runtime.rs"));
     out.push_str(include_str!("charset.rs"));
     writeln!(out, "const PROGRAM_CHARSET: Charset = Charset::{:?};", program.charset).unwrap();
+    writeln!(out, "const PROGRAM_COMPARE_NO_CASE: bool = {};", program.compare_no_case).unwrap();
     out.push_str(include_str!("encoding_runtime.rs"));
     out.push_str(include_str!("builtin_runtime.rs"));
     for p in &program.procedures {
