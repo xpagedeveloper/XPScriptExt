@@ -85,7 +85,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `CSng` — initial implementation; parity verification pending
 - [ ] `CStr` — initial implementation; parity verification pending
 - [ ] `CVar` — pending
-- [ ] `DataType` — pending
+- [ ] `DataType` — initial implementation; parity verification pending
 - [ ] `IsArray` — pending
 - [ ] `IsDate` — pending
 - [ ] `IsDefined` — pending
@@ -93,11 +93,11 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `IsEmpty` — pending
 - [ ] `IsList` — pending
 - [ ] `IsNull` — pending
-- [ ] `IsNumeric` — pending
+- [ ] `IsNumeric` — initial implementation; parity verification pending
 - [ ] `IsObject` — pending
-- [ ] `IsScalar` — pending
+- [ ] `IsScalar` — initial implementation; parity verification pending
 - [ ] `IsUnknown` — pending
-- [ ] `TypeName` — pending
+- [ ] `TypeName` — initial implementation; parity verification pending
 
 ## Arrays and lists
 
@@ -370,3 +370,10 @@ These unqualified function entries are not in the lists above. Verify each again
 - StrConv implements XPscript numeric modes 1/2/3 and string aliases upper/uppercase, lower/lowercase, proper/propercase. Unicode default casing and approximate title case are not full .NET CurrentCulture or LotusScript locale conversion parity. Other conversion flags remain pending.
 - LSet/RSet implement XPscript function forms, using UTF-16 widths, zero-clamped negative widths, left/right truncation and space padding. LotusScript assignment-statement forms and fixed-length strings remain pending. Allocation caps and lossy isolated-surrogate handling remain as documented.
 - Batch 3 positive and invalid-argument tests are part of the native regression suite.
+
+## Batch 4: scalar type identity
+
+- Runtime values now carry actual Byte/u8, Integer/i32, Long/i64, Single/f32, Double/f64, Boolean/bool and String payloads. Default values, assignments, conversions, ByVal/ByRef arguments and function returns preserve their scalar types. TypeName and DataType use XPscript's uppercase names and codes from XPScriptRuntimeSource.cs. Len and LenB return Integer per the reference.
+- IsScalar is true for every currently supported value. Array, Object, Variant, Null and Empty semantics remain pending. IsNumeric accepts invariant floating-point text; full culture-sensitive .NET NumberStyles.Any behavior is pending.
+- Unsuffixed integer literals use Integer when in range, otherwise Long. Integer arithmetic preserves explicit Long operands and widens overflow beyond Integer; mixed floating-point arithmetic still yields Double. Full reference expression promotion and literal suffix parity, Boolean numeric conversions, and structured runtime errors remain pending.
+- Type inspection regression covers declarations, conversions, arithmetic, function results and ByRef/ByVal parameters.

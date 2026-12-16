@@ -12,3 +12,5 @@ Fields: name, qualifiedName, kind, syntax, parameters, description, returnType, 
 Next: define a versioned schema for overloads, typed parameters, defaults, source references, availability/targets and deprecation; generate the five-column documentation and runnable samples; export symbols/describe in the original machine-interface envelope; add CI inventory/schema and doc drift checks; connect a future editor adapter. The current JSON is editor-shaped, not a drop-in replacement for the XPscript machine interface.
 
 Extended string functions use the same registry and JSON export. Byte-based functions document UTF-8 offsets and decoding; scalar alignment documents UTF-16 width. Full locale and statement syntax parity remain tracked in BUILTINS-TODO.md.
+
+Type inspection functions are exported with XPscript return types. Len/LenB metadata now reflects Integer return types. Scalar identity is represented by distinct runtime variants, not inferred from textual values.

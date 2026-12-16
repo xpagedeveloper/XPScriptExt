@@ -50,3 +50,11 @@ fn invalid_builtin_arguments_fail_at_runtime() {
         assert!(String::from_utf8_lossy(&out.stderr).contains("panicked"),"{expression}: {}",String::from_utf8_lossy(&out.stderr));
     }
 }
+
+#[test]
+fn scalar_type_inspection_regression() {
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/type-inspection.xps");
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(source).output().unwrap();
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),include_str!("type-inspection.expected").replace("\r\n","\n"));
+}

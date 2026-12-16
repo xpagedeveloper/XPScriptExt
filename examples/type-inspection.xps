@@ -1,0 +1,92 @@
+Option Declare
+Function ReturnSingle(ByVal value As Single) As Single
+    Print TypeName(value)
+    ReturnSingle = value
+End Function
+Sub Mutate(ByRef value As Byte)
+    value = 5
+    Print TypeName(value)
+End Sub
+Sub Main()
+    Dim b As Byte
+    Print TypeName(b)
+    Print DataType(b)
+    b = 255
+    Print TypeName(b)
+    Print DataType(b)
+    Print IsScalar(b)
+    Dim i As Integer
+    Print TypeName(i)
+    Print DataType(i)
+    i = 2147483647
+    Print TypeName(i)
+    Print DataType(i)
+    Print IsScalar(i)
+    Dim l As Long
+    Print TypeName(l)
+    Print DataType(l)
+    l = 2147483648
+    Print TypeName(l)
+    Print DataType(l)
+    Print IsScalar(l)
+    Dim s As Single
+    Print TypeName(s)
+    Print DataType(s)
+    s = 1.25
+    Print TypeName(s)
+    Print DataType(s)
+    Print IsScalar(s)
+    Dim d As Double
+    Print TypeName(d)
+    Print DataType(d)
+    d = 2.5
+    Print TypeName(d)
+    Print DataType(d)
+    Print IsScalar(d)
+    Dim flag As Boolean
+    Print TypeName(flag)
+    Print DataType(flag)
+    flag = True
+    Print TypeName(flag)
+    Print DataType(flag)
+    Print IsScalar(flag)
+    Dim st As String
+    Print TypeName(st)
+    Print DataType(st)
+    st = "123"
+    Print TypeName(st)
+    Print DataType(st)
+    Print IsScalar(st)
+    Print TypeName(1)
+    Print TypeName(2147483648)
+    Print TypeName(1.5)
+    Print TypeName(CByte(7))
+    Print TypeName(CInt(7))
+    Print TypeName(CLng(7))
+    Print TypeName(CSng(1.5))
+    Print TypeName(CDbl(1))
+    Print TypeName(CBool(1))
+    Print TypeName(CStr(1))
+    Print DataType(Len("a"))
+    Print DataType(LenB("å"))
+    Print DataType(Asc("A"))
+    Print DataType(Abs(1))
+    Print TypeName(1+2)
+    Print TypeName(CLng(1)+2)
+    Print TypeName(1/2)
+    Print TypeName(2147483647+1)
+    Print IsNumeric(" 1.25 ")
+    Print IsNumeric("-1.2e3")
+    Print IsNumeric("12a")
+    Print IsNumeric("")
+    Print IsNumeric(True)
+    Print IsNumeric(CByte(5))
+    Print IsNumeric(CSng(1.1))
+    Print TypeName(ReturnSingle(1.1))
+    Print CStr(CSng(1.1))
+    Print String(2,CByte(65))
+    Print TypeName(DataType("x"))
+    Call Mutate(b)
+    Print TypeName(b)
+    Print b
+End Sub

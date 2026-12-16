@@ -120,8 +120,8 @@ fn align_text(s: &str, width: usize, right: bool) -> String {
 fn builtin(name: &str, args: Vec<V>) -> V {
     let a = &args[0];
     match name {
-        "len" => V::Int(text(a).encode_utf16().count() as i64),
-        "lenb" => V::Int(text(a).len() as i64),
+        "len" => V::Integer(i32::try_from(text(a).encode_utf16().count()).expect("Integer overflow")),
+        "lenb" => V::Integer(i32::try_from(text(a).len()).expect("Integer overflow")),
         "left" => V::Str(slice_text(&text(a), 0, count(&args[1]))),
         "right" => {
             let s = text(a);
@@ -146,13 +146,13 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         }
         "strreverse" => V::Str(text(a).chars().rev().collect()),
 
-        "asc" => V::Int(text(a).encode_utf16().next().unwrap_or(0) as i64),
+        "asc" => V::Integer(i32::from(text(a).encode_utf16().next().unwrap_or(0))),
         "chr" => V::Str(code_unit(integer(a)).to_string()),
-        "uni" => V::Int(text(a).chars().next().map(|c| c as i64).unwrap_or(0)),
+        "uni" => V::Integer(text(a).chars().next().map(|c| c as i32).unwrap_or(0)),
         "uchr" => V::Str(char::from_u32(u32::try_from(integer(a)).expect("invalid Unicode scalar")).expect("invalid Unicode scalar").to_string()),
         "string" => {
             let ch = match &args[1] {
-                V::Int(n) => code_unit(*n),
+                v if integral(v).is_some() => code_unit(integer(v)),
                 v => text(v).encode_utf16().next().map(|c| code_unit(c as i64)).unwrap_or('\0'),
             };
             V::Str(repeat_char(ch,count(a)))
@@ -165,13 +165,13 @@ fn builtin(name: &str, args: Vec<V>) -> V {
             let h:Vec<u16>=text(source).encode_utf16().collect();
             let n:Vec<u16>=text(needle).encode_utf16().collect();
             assert!(start <= h.len(), "InStr start out of range");
-            V::Int(find_units(&h,&n,start,compare_mode(mode)).map(|i|i as i64+1).unwrap_or(0))
+            V::Integer(find_units(&h,&n,start,compare_mode(mode)).map(|i|i32::try_from(i+1).expect("Integer overflow")).unwrap_or(0))
         }
         "strcompare" | "strcomp" => {
             let ci=compare_mode(args.get(2));
             let x=text(a); let y=text(&args[1]);
             let ordering=x.encode_utf16().map(|c|fold_unit(c,ci)).cmp(y.encode_utf16().map(|c|fold_unit(c,ci)));
-            V::Int(match ordering { std::cmp::Ordering::Less=>-1,std::cmp::Ordering::Equal=>0,std::cmp::Ordering::Greater=>1 })
+            V::Integer(match ordering { std::cmp::Ordering::Less=>-1,std::cmp::Ordering::Equal=>0,std::cmp::Ordering::Greater=>1 })
         }
         "strtoken" => {
             let s=text(a); let d=text(&args[1]); let i=integer(&args[2]);
@@ -184,10 +184,10 @@ fn builtin(name: &str, args: Vec<V>) -> V {
             let index=if d.is_empty(){None}else if name.ends_with("back"){s.rfind(&d)}else{s.find(&d)};
             V::Str(match (left,index) {(true,Some(i))=>s[..i].to_owned(),(false,Some(i))=>s[i+d.len()..].to_owned(),(true,None)=>s,(false,None)=>String::new()})
         }
-        "val" => V::Float(decimal_prefix(&text(a))),
+        "val" => V::Double(decimal_prefix(&text(a))),
         "str" => {
             let s=text(a);
-            let numeric=match a {V::Int(n)=>Some(*n as f64),V::Float(n)=>Some(*n),V::Str(s)=>s.trim().parse::<f64>().ok(),_=>None};
+            let numeric=if is_numeric(a) {Some(number(a))}else{None};
             V::Str(if numeric.is_some_and(|n|n>=0.0) {format!(" {s}")}else{s})
         }
         "hex" => V::Str(format!("{:X}",integer(a) as u64)),
@@ -198,7 +198,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
             assert!((0..=15).contains(&digits),"Round digits out of range");
             assert!(n.is_finite(),"invalid Round input");
             let scale=10f64.powi(digits as i32);
-            V::Float(if n.abs()>=1e16 {n}else{(n*scale).round_ties_even()/scale})
+            V::Double(if n.abs()>=1e16 {n}else{(n*scale).round_ties_even()/scale})
         }
 
 
@@ -220,7 +220,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
             let found=if needle.is_empty() {Some(start.min(hay.len()))}
                 else if start>hay.len(){None}
                 else {hay[start..].windows(needle.len()).position(|w|w==needle).map(|p|start+p)};
-            V::Int(found.map(|p|p as i64+1).unwrap_or(0))
+            V::Integer(found.map(|p|i32::try_from(p+1).expect("Integer overflow")).unwrap_or(0))
         }
         "strconv" => {
             let s=text(a);
@@ -236,10 +236,14 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         }
         "lset" | "rset" => V::Str(align_text(&text(a),byte_count(&args[1]),name=="rset")),
 
+        "typename" => V::Str(type_info(a).0.to_owned()),
+        "datatype" => V::Integer(type_info(a).1),
+        "isnumeric" => V::Bool(is_numeric(a)),
+        "isscalar" => V::Bool(true),
         "sgn" => {
             let n = number(a);
             assert!(n.is_finite(), "invalid numeric argument");
-            V::Int(if n < 0.0 {-1} else if n > 0.0 {1} else {0})
+            V::Integer(if n < 0.0 {-1} else if n > 0.0 {1} else {0})
         }
         _ => {
             let n = number(a);
@@ -252,7 +256,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
                 _ => unreachable!("unregistered builtin"),
             };
             assert!(result.is_finite(), "invalid numeric result");
-            V::Float(result)
+            V::Double(result)
         }
     }
 }
