@@ -1,0 +1,16 @@
+forward
+3
+worker
+inner
+worker-resumed
+returned
+100
+8
+4
+1
+2
+loop-jumps
+11
+12
+4
+done

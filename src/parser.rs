@@ -28,7 +28,7 @@ impl Parser {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
                 "dim"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|
-                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
+                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
     }
@@ -100,7 +100,16 @@ impl Parser {
         }
     }
     fn statement(&mut self, function: bool, inline: bool) -> Res<Stmt> {
-        Ok(if self.word("if") {
+        Ok(if matches!(self.peek(),Kind::Word(_)) && self.tokens.get(self.pos+1).is_some_and(|t|t.kind==Kind::Sym(':')) {
+            if inline {return self.err("labels require a separate line");}
+            let name=self.name()?;self.need_sym(':')?;Stmt::Label(name)
+        } else if self.word("goto") {
+            Stmt::GoTo(self.name()?)
+        } else if self.word("gosub") {
+            Stmt::GoSub(self.name()?)
+        } else if self.word("return") {
+            Stmt::Return
+        } else if self.word("if") {
             self.if_statement(function,inline)?
         } else if self.word("for") {
             if inline {return self.err("For requires a multiline block");}

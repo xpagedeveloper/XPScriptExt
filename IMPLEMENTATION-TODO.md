@@ -24,6 +24,19 @@ For each language feature, record the reference topic, expected behavior, XPscri
 - [ ] 09 Standard library functions in reference order; filesystem, archives, images, HTTP, SMTP/IMAP, databases, desktop.
 - [ ] 10 Native FFI, dependency audit/license/SBOM, packaging, CI targets and compatibility corpus.
 
+## Revised control-flow priority
+
+Before Select Case, arrays, filesystem and further library expansion:
+
+- [ ] 12a Procedure-local labels, CFG lowering, GoTo, GoSub and Return. Initial implementation on a dedicated branch; reference parity pending.
+- [ ] 12b Structured runtime errors, explicit Error statement and error numbers/descriptions with physical source locations.
+- [ ] 12c Procedure-local On Error GoTo handler and On Error GoTo 0, error propagation across Function/Sub calls.
+- [ ] 12d On Error Resume Next, Resume, Resume Next and Resume label, including nested statement/loop continuation targets.
+- [ ] 12e Err, Error/Error$, Erl and reference error corpus.
+- [ ] 13 Select Case, then arrays and remaining language/library work.
+
+Keep ordinary procedures on direct Rust code generation. Procedures requiring arbitrary control transfer use a native CFG; add structured error edges rather than treating Rust panics as script exceptions. No interpreter dependency. Do not mark reference parity complete before testing.
+
 ## CLI parity (implement individually, no silent no-op)
 | Reference argument | Status / acceptance |
 |---|---|
@@ -93,3 +106,7 @@ Implemented multiline If/Then/ElseIf/Else/End If, inline If with optional Else, 
 ## Task 11: Loops
 
 Implemented For/To/Step/Next (optional matching variable), While/Wend, unconditional Do/Loop and pre-test/post-test While/Until forms, nested loops, and Exit For/Do/While. For evaluates bounds and step once, uses checked signed 64-bit iteration and assigns each yielded value to the declared variable. Zero step fails. A zero-iteration range leaves the variable unchanged. Loop conditions reuse the If condition runtime. Matching labelled exits are validated at compile time. Select Case, ForAll, fractional-step loops and full reference parity remain pending. See docs/loops.md.
+
+## Task 12a: Native jump control flow
+
+Initial procedure-local named labels, GoTo, GoSub, Return, compile-time label resolution and native CFG lowering. Structured If/For/While/Do statements lower to explicit branches and continuation edges in jump procedures. Per-call GoSub continuation stacks preserve loop state and active nested locals; procedure variables remain shared. Ordinary procedures retain direct Rust code generation. Labels inside structured blocks, numeric labels and error edges are pending. See docs/control-flow.md.

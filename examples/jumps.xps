@@ -1,0 +1,86 @@
+Option Declare
+
+Function JumpResult(ByVal value As Long) As Long
+    If value = 0 Then GoTo ZeroValue
+    GoSub Calculate
+    GoTo Finish
+ZeroValue:
+    JumpResult = 100
+    Exit Function
+Calculate:
+    JumpResult = value * 2
+    Return
+Finish:
+End Function
+
+Function Recursion(ByVal n As Long) As Long
+    If n = 0 Then
+        Recursion = 0
+        Exit Function
+    End If
+    GoSub Work
+    Exit Function
+Work:
+    Recursion = Recursion(n - 1) + 1
+    Return
+End Function
+
+Sub Main()
+    Dim n As Long
+    Dim i As Long
+    Dim j As Long
+    GoTo Start
+    Print "wrong"
+Start:
+    Print "forward"
+Again:
+    n = n + 1
+    If n < 3 Then GoTo aGaIn
+    Print n
+    GoSub Worker
+    Print "returned"
+    GoTo AfterWorker
+Worker:
+    Print "worker"
+    GoSub Inner
+    Print "worker-resumed"
+    Return
+Inner:
+    Print "inner"
+    Return
+AfterWorker:
+    Print JumpResult(0)
+    Print JumpResult(4)
+    Print Recursion(4)
+    For i = 1 To 3
+        If i = 2 Then GoTo AfterFor
+        Print i
+    Next
+AfterFor:
+    Print i
+    While True
+        GoTo AfterWhile
+    Wend
+AfterWhile:
+    Do
+        GoTo AfterDo
+    Loop
+AfterDo:
+    Print "loop-jumps"
+    n = 0
+    For i = 1 To 2
+        Dim localValue As Long
+        localValue = i + 10
+        GoSub CountWork
+        Print localValue
+    Next
+    Print n
+    GoTo Done
+CountWork:
+    For j = 1 To 2
+        n = n + 1
+    Next
+    Return
+Done:
+    Print "done"
+End Sub
