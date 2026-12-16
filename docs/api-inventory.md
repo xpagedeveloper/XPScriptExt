@@ -32,3 +32,5 @@ Week and WeekOfYear are Integer-returning ISO 8601 aliases. DatePart("ww") is in
 The operator syntax is documented in docs/operators.md. Operators are language syntax, not callable built-ins; the function count is unchanged. Dedicated operator metadata is deferred until the language-symbol schema is expanded.
 
 If, Then, ElseIf, Else and End If are control-flow syntax, not callable built-ins. See docs/conditionals.md. Dedicated statement metadata remains part of the future language-symbol schema.
+
+Loop keywords are documented in docs/loops.md. They are language syntax, not built-in functions; the registered function count remains unchanged.

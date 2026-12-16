@@ -152,3 +152,13 @@ fn variant_binary(op: &str, a: V, b: V) -> V {
     assert!(n.is_finite(),"invalid floating point result");
     V::Double(n)
 }
+
+
+// Bounds and step are evaluated once, as in XPscript's Range.
+// checked_add terminates a range at the signed 64-bit boundary without wrapping.
+fn for_range(start:V,end:V,step:V)->impl Iterator<Item=i64> {
+    let (start,end,step)=(integer(&start),integer(&end),integer(&step));
+    assert_ne!(step,0,"For Step cannot be zero");
+    std::iter::successors(Some(start),move |n|n.checked_add(step))
+        .take_while(move |n|if step>0 {*n<=end}else{*n>=end})
+}

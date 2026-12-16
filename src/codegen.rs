@@ -35,7 +35,7 @@ pub fn generate(program: &Program) -> Result<String, String> {
             if scope.insert(p.name.clone(), ty).is_some() { return Err("parameter conflicts with function result".into()); }
             writeln!(out, "let v_{} = slot(default_value(T::{ty:?}));", p.name).unwrap();
         }
-        out.push_str(&emit_block(&p.body,p,&mut scope,&procs)?);
+        out.push_str(&emit_block(&p.body,p,&mut scope,&procs,&[])?);
         if p.returns.is_some() { writeln!(out, "get(&v_{})", p.name).unwrap(); }
         out.push_str("}\n");
     }
@@ -43,10 +43,10 @@ pub fn generate(program: &Program) -> Result<String, String> {
     Ok(out)
 }
 
-fn emit_block(body:&Block,p:&Procedure,scope:&mut Scope,procs:&Procs<'_>)->Result<String,String> {
+fn emit_block(body:&Block,p:&Procedure,scope:&mut Scope,procs:&Procs<'_>,loops:&[LoopKind])->Result<String,String> {
     let mut out=String::new();
     for (line,stmt) in body {
-        let code=statement(stmt,p,scope,procs).map_err(|e|format!("line {line}: {e}"))?;
+        let code=statement(stmt,p,scope,procs,loops).map_err(|e|format!("line {line}: {e}"))?;
         writeln!(out,"{code}").unwrap();
     }
     Ok(out)
@@ -69,7 +69,7 @@ fn condition(e:&Expr,scope:&Scope,procs:&Procs<'_>,short:bool)->Result<String,St
     }
     Ok(format!("condition_value(&{})",expr(e,scope,procs)?))
 }
-fn statement(stmt: &Stmt, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>) -> Result<String, String> {
+fn statement(stmt: &Stmt, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>, loops: &[LoopKind]) -> Result<String, String> {
     Ok(match stmt {
         Stmt::Dim(n, ty) => {
             if scope.insert(n.clone(), *ty).is_some() { return Err(format!("duplicate variable {n}")); }
@@ -86,15 +86,52 @@ fn statement(stmt: &Stmt, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>) -
             let mut code=String::new();
             for (i,(line,cond,body)) in branches.iter().enumerate() {
                 let test=condition(cond,scope,procs,contains_comparison(cond)).map_err(|e|format!("condition at line {line}: {e}"))?;
-                let branch=emit_block(body,p,&mut scope.clone(),procs)?;
+                let branch=emit_block(body,p,&mut scope.clone(),procs,loops)?;
                 let prefix=if i==0 {"if"}else{"else if"};
                 writeln!(code,"{prefix} {test} {{\n{branch}}}").unwrap();
             }
             if !otherwise.is_empty() {
-                let branch=emit_block(otherwise,p,&mut scope.clone(),procs)?;
+                let branch=emit_block(otherwise,p,&mut scope.clone(),procs,loops)?;
                 writeln!(code,"else {{\n{branch}}}").unwrap();
             }
             code
+        }
+        Stmt::For{variable,start,end,step,body} => {
+            let ty=scope.get(variable).ok_or_else(||format!("undeclared For variable {variable}"))?;
+            if !matches!(ty,Ty::Byte|Ty::Integer|Ty::Long|Ty::Single|Ty::Double|Ty::Currency|Ty::Variant) {
+                return Err("For requires a numeric or Variant variable".into());
+            }
+            let start=expr(start,scope,procs)?;
+            let end=expr(end,scope,procs)?;
+            let step=expr(step,scope,procs)?;
+            let depth=loops.len();
+            let mut nested=loops.to_vec();nested.push(LoopKind::For);
+            let code=emit_block(body,p,&mut scope.clone(),procs,&nested)?;
+            format!("'loop_{depth}: for __value in for_range({start},{end},{step}) {{\nput(&v_{variable},T::{ty:?},V::Long(__value));\n{code}}}")
+        }
+        Stmt::While{condition:cond,body} => {
+            let test=condition(cond,scope,procs,contains_comparison(cond))?;
+            let depth=loops.len();
+            let mut nested=loops.to_vec();nested.push(LoopKind::While);
+            let code=emit_block(body,p,&mut scope.clone(),procs,&nested)?;
+            format!("'loop_{depth}: while {test} {{\n{code}}}")
+        }
+        Stmt::Do{before,after,body} => {
+            let depth=loops.len();
+            let mut nested=loops.to_vec();nested.push(LoopKind::Do);
+            let code=emit_block(body,p,&mut scope.clone(),procs,&nested)?;
+            let test=|c:&Option<(bool,Expr)>|->Result<String,String>{
+                if let Some((until,e))=c {
+                    let test=condition(e,scope,procs,contains_comparison(e))?;
+                    let stop=if *until {test}else{format!("!({test})")};
+                    Ok(format!("if {stop} {{break 'loop_{depth};}}\n"))
+                }else{Ok(String::new())}
+            };
+            format!("'loop_{depth}: loop {{\n{}{code}{}}}",test(before)?,test(after)?)
+        }
+        Stmt::ExitLoop(kind) => {
+            let depth=loops.iter().rposition(|k|k==kind).ok_or_else(||format!("Exit {kind:?} requires an enclosing matching loop"))?;
+            format!("break 'loop_{depth};")
         }
         Stmt::Exit => if p.returns.is_some() { format!("return get(&v_{});", p.name) } else { "return;".into() },
     })

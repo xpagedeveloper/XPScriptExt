@@ -19,7 +19,13 @@ pub enum Expr {
 pub enum Stmt {
     Dim(String, Ty), Assign(String, Expr), Print(Expr), Call(String, Vec<Expr>), Exit,
     If { branches: Vec<(usize, Expr, Block)>, otherwise: Block },
+    For { variable: String, start: Expr, end: Expr, step: Expr, body: Block },
+    While { condition: Expr, body: Block },
+    Do { before: Option<(bool, Expr)>, after: Option<(bool, Expr)>, body: Block },
+    ExitLoop(LoopKind),
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LoopKind { For, While, Do }
 pub type Block = Vec<(usize, Stmt)>;
 #[derive(Clone, Debug)]
 pub struct Param { pub name: String, pub ty: Ty, pub by_ref: bool }

@@ -28,7 +28,7 @@ impl Parser {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
                 "dim"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|
-                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"for"|"next"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
+                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
     }
@@ -92,7 +92,7 @@ impl Parser {
     fn block(&mut self, function: bool) -> Res<Block> {
         let mut body=Vec::new();
         loop {
-            if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"end"|"else"|"elseif")) {return Ok(body);}
+            if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"end"|"else"|"elseif"|"next"|"wend"|"loop")) {return Ok(body);}
             if self.peek()==&Kind::Eof {return self.err("missing block terminator");}
             let line=self.line();
             body.push((line,self.statement(function,false)?));
@@ -102,6 +102,32 @@ impl Parser {
     fn statement(&mut self, function: bool, inline: bool) -> Res<Stmt> {
         Ok(if self.word("if") {
             self.if_statement(function,inline)?
+        } else if self.word("for") {
+            if inline {return self.err("For requires a multiline block");}
+            let variable=self.name()?;self.need_sym('=')?;
+            let start=self.expr(0)?;self.need_word("to")?;
+            let end=self.expr(0)?;
+            let step=if self.word("step"){self.expr(0)?}else{Expr::Int(1)};
+            self.eol()?;
+            let body=self.block(function)?;
+            self.need_word("next")?;
+            if !matches!(self.peek(),Kind::Newline|Kind::Eof) {
+                let name=self.name()?;
+                if name!=variable {return self.err("Next variable does not match For");}
+            }
+            Stmt::For{variable,start,end,step,body}
+        } else if self.word("while") {
+            if inline {return self.err("While requires a multiline block");}
+            let condition=self.expr(0)?;self.eol()?;
+            let body=self.block(function)?;self.need_word("wend")?;
+            Stmt::While{condition,body}
+        } else if self.word("do") {
+            if inline {return self.err("Do requires a multiline block");}
+            let before=self.loop_condition()?;self.eol()?;
+            let body=self.block(function)?;self.need_word("loop")?;
+            let after=self.loop_condition()?;
+            if before.is_some() && after.is_some(){return self.err("Do cannot have both pre-test and post-test conditions");}
+            Stmt::Do{before,after,body}
         } else if self.word("dim") {
             Stmt::Dim(self.name()?,self.ty()?)
         } else if self.word("print") {
@@ -114,10 +140,18 @@ impl Parser {
         } else if self.word("call") {
             let n=self.name()?;Stmt::Call(n,self.args()?)
         } else if self.word("exit") {
-            self.need_word(if function {"function"} else {"sub"})?;Stmt::Exit
+            if self.word("for"){Stmt::ExitLoop(LoopKind::For)}
+            else if self.word("while"){Stmt::ExitLoop(LoopKind::While)}
+            else if self.word("do"){Stmt::ExitLoop(LoopKind::Do)}
+            else {self.need_word(if function {"function"} else {"sub"})?;Stmt::Exit}
         } else {
             let n=self.name()?;self.need_sym('=')?;Stmt::Assign(n,self.expr(0)?)
         })
+    }
+    fn loop_condition(&mut self)->Res<Option<(bool,Expr)>> {
+        if self.word("while"){Ok(Some((false,self.expr(0)?)))}
+        else if self.word("until"){Ok(Some((true,self.expr(0)?)))}
+        else{Ok(None)}
     }
     fn if_statement(&mut self,function:bool,inline:bool)->Res<Stmt> {
         let line=self.line();
