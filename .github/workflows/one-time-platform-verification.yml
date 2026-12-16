@@ -1,0 +1,70 @@
+name: One-time Windows and macOS verification
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - verify/windows-macos-once
+    paths:
+      - .github/workflows/one-time-platform-verification.yml
+permissions:
+  contents: read
+jobs:
+  native-verification:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal
+      - name: Record toolchain
+        run: rustc -vV
+      - name: Compile compiler (Windows PowerShell)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/build.ps1 -Configuration Release -SkipTests
+      - name: Compile compiler (macOS)
+        if: runner.os == 'macOS'
+        run: cargo build --release --locked
+      - name: Unit and native compilation tests
+        run: cargo test --locked
+      - name: Native smoke test (Windows PowerShell)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+          New-Item -ItemType Directory -Path $tmp | Out-Null
+          try {
+            $exe = Join-Path $tmp 'scalars.exe'
+            ./scripts/compile.ps1 -Source examples/scalars.xps -Output $exe
+            $expected = "XPScript: 42`nTrue`n3.5"
+            $actual = (& $exe) -join "`n"
+            if ($LASTEXITCODE -ne 0 -or $actual -cne $expected) { throw "Compiled executable smoke test failed: $actual" }
+            $actual = (& ./target/release/xpscriptext.exe run examples/scalars.xps) -join "`n"
+            if ($LASTEXITCODE -ne 0 -or $actual -cne $expected) { throw "Run smoke test failed: $actual" }
+            & ./target/release/xpscriptext.exe validate examples/scalars.xps
+            if ($LASTEXITCODE -ne 0) { throw "Validation failed" }
+          } finally {
+            Remove-Item -LiteralPath $tmp -Recurse -Force
+          }
+      - name: Native smoke test (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          target/release/xpscriptext compile examples/scalars.xps -o "$tmp/scalars"
+          printf 'XPScript: 42\nTrue\n3.5\n' > "$tmp/expected"
+          "$tmp/scalars" > "$tmp/actual"
+          diff -u "$tmp/expected" "$tmp/actual"
+          target/release/xpscriptext run examples/scalars.xps > "$tmp/actual"
+          diff -u "$tmp/expected" "$tmp/actual"
+          target/release/xpscriptext validate examples/scalars.xps
