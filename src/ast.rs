@@ -51,6 +51,7 @@ pub struct Param { pub name: String, pub ty: Ty, pub by_ref: bool, pub array:boo
 pub struct Procedure {
     pub name: String, pub spelling: String, pub params: Vec<Param>, pub returns: Option<Ty>,
     pub body: Block,
+    pub static_locals: bool,
     pub static_variables: Vec<(usize, String, Ty, Option<Vec<(Expr,Expr)>>)>,
 }
 #[derive(Clone, Debug)]

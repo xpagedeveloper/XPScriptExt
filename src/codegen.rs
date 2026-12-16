@@ -197,10 +197,12 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
         Stmt::Static(..)=>return Err(crate::debug::diagnostic("Static requires a procedure-level declaration")),
         Stmt::Const(n,ty,value)=>{declare_constant(scope,n,*ty,value)?;String::new()}
         Stmt::Dim(n, ty) => {
+            if p.static_locals{return Err(crate::debug::diagnostic("Dim in a Static procedure requires a procedure-level declaration"));}
             if scope.insert(n.clone(), *ty).is_some() { return Err(crate::debug::diagnostic(format!("duplicate variable {n}"))); }
             format!("let v_{n} = slot(default_value(T::{ty:?}));")
         }
         Stmt::DimArray{name,ty,bounds}=>{
+            if p.static_locals{return Err(crate::debug::diagnostic("Dim in a Static procedure requires a procedure-level declaration"));}
             let code=bounds_code(bounds,scope,procs)?;
             scope.insert_array(name,*ty)?;
             format!("let v_{name}=slot(array_new(T::{ty:?},{},{code}));",bounds.is_empty())

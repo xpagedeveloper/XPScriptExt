@@ -175,6 +175,7 @@ All ten scoped functions (Array, Split, Join, ArrayAppend, ArrayGetIndex, ArrayR
 
 - [x] 15a: Initial native constants. Procedure-local and module-level declarations, inferred and explicit scalar types, compile-time scalar expressions, immutable reads, earlier constant aliases and ByRef temporary copies. Linux implementation CI run 49777961002 passed.
 - [x] 15b: Initial module-level scalar variables and fixed/dynamic arrays. Persistent shared slots, compile-time fixed bounds and native debug coverage. Linux CI run 49785068580 passed; merged in PR #35.
-- [ ] 15c: Static procedure variables. Individual procedure-level scalar and array declarations retain storage across calls; Linux CI pending. Static Sub/Function modifiers, procedure-local constant bounds, nested declarations and full reference parity remain pending.
+- [x] 15c: Initial Static declarations. Individual procedure-level scalar and array declarations retain storage across calls. Linux CI run 49787496377 passed; merged in PR #36.
+- [ ] 15d: Static Sub/Function modifiers. Procedure-level Dim variables use persistent slots; parameters and function results retain per-call semantics. CI pending. Nested declarations, procedure-local constant bounds, shadowing and reference parity remain open.
 
 See docs/constants.md. Calls, Variant constants, Null/Empty, shadowing and full reference parity remain open. Native Windows and macOS verification remains pending. The existing local-clock adapter is isolated as an emitted-only fragment without changing its code.
