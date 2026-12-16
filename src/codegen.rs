@@ -1,4 +1,5 @@
 mod flow;
+mod constant;
 use crate::ast::*;
 use std::collections::HashMap;
 use std::fmt::Write;
@@ -6,7 +7,7 @@ use std::fmt::Write;
 #[derive(Clone,Default)]
 struct Scope {
     types:HashMap<String,Ty>,
-    constants:HashMap<String,String>,
+    constants:HashMap<String,constant::Value>,
     arrays:std::collections::HashSet<String>,
 }
 impl Scope {
@@ -47,6 +48,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     out.push_str("];\n");
     out.push_str(include_str!("currency_runtime.rs"));
     out.push_str(include_str!("date_runtime.rs"));
+    out.push_str(include_str!("local_clock_runtime.rs"));
     out.push_str(include_str!("operator_runtime.rs"));
     out.push_str(include_str!("random_runtime.rs"));
     out.push_str(include_str!("charset.rs"));
@@ -144,23 +146,10 @@ fn indices_code(indices:&[Expr],scope:&Scope,procs:&Procs<'_>)->Result<String,St
     let values=indices.iter().map(|e|expr(e,scope,procs)).collect::<Result<Vec<_>,_>>()?;
     Ok(format!("vec![{}]",values.join(",")))
 }
-// Literal constants have no runtime slot and cannot be mutated through aliases.
 fn declare_constant(scope:&mut Scope,name:&str,ty:Option<Ty>,value:&Expr)->Result<(),String>{
-    let invalid=||crate::debug::diagnostic("unsupported constant initializer or type");
     if scope.contains_key(name){return Err(crate::debug::diagnostic(format!("duplicate declaration {name}")));}
-    let code=match (ty,value){
-        (None,Expr::Int(n))=>format!("int_literal({n}i64)"),
-        (Some(Ty::Byte),Expr::Int(n))=>format!("V::Byte({}u8)",u8::try_from(*n).map_err(|_|invalid())?),
-        (Some(Ty::Integer),Expr::Int(n))=>format!("V::Integer({}i32)",i32::try_from(*n).map_err(|_|invalid())?),
-        (Some(Ty::Long),Expr::Int(n))=>format!("V::Long({n}i64)"),
-        (None|Some(Ty::Double),Expr::Float(n,_)) if n.is_finite()=>format!("V::Double({n:?}f64)"),
-        (Some(Ty::Single),Expr::Float(n,_)) if (*n as f32).is_finite()=>format!("V::Single({:?}f32)",*n as f32),
-        (None|Some(Ty::String),Expr::Text(s))=>format!("V::Str({s:?}.to_owned())"),
-        (None|Some(Ty::Boolean),Expr::Bool(b))=>format!("V::Bool({b})"),
-        (None,Expr::Var(n))=>scope.constants.get(n).cloned().ok_or_else(invalid)?,
-        _=>return Err(invalid()),
-    };
-    scope.constants.insert(name.to_owned(),code);
+    let value=constant::evaluate(value,ty,&scope.constants)?;
+    scope.constants.insert(name.to_owned(),value);
     Ok(())
 }
 fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>, loops: &[LoopKind]) -> Result<String, String> {
@@ -315,7 +304,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
         Expr::Bool(b) => format!("V::Bool({b})"),
         Expr::Null => "V::Null".into(), Expr::Empty => "V::Empty".into(),
         Expr::Var(n) => {
-            if let Some(code)=scope.constants.get(n){return Ok(code.clone());}
+            if let Some(code)=scope.constants.get(n){return Ok(code.emit());}
             if !scope.contains_key(n) {
                 if matches!(n.as_str(),"rnd"|"now"|"today"|"date"|"time"|"timer"|"err"|"erl"|"error"|"error$"|"errfunc"|"errfile") { return call(n, &[], scope, procs, true); }
                 return Err(crate::debug::diagnostic(format!("undeclared variable {n}")));

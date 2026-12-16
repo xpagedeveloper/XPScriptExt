@@ -176,3 +176,5 @@ All ten scoped functions (Array, Split, Join, ArrayAppend, ArrayGetIndex, ArrayR
 Initial procedure-local literal constants, inferred and selected explicit scalar types, immutable reads, earlier constant aliases and ByRef temporary copies. Compile-time constant expressions, module scope, additional explicit conversions and reference parity remain pending. See docs/constants.md. CI verification pending.
 
 Module-level literal constants and earlier module aliases are now supported across procedures. Local name shadowing and compile-time expression evaluation remain pending. Initial procedure-local implementation passed Linux CI run 49773495122; module extension requires a fresh run.
+
+Compile-time scalar expression evaluation reuses checked native runtime operations. The existing clock adapter is isolated as an emitted-only fragment without changing its code. Explicit scalar conversions include Currency and Date. Calls, Variant constants, Null/Empty, shadowing and reference parity remain open. Linux CI run 49775594217 verified the preceding module-constant commit; expression evaluation requires fresh CI.

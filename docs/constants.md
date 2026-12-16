@@ -1,6 +1,6 @@
 # Constants
 
-Initial module and procedure-local scalar constants use `Const name [As type] = literal`.
+Initial module and procedure-local scalar constants use `Const name [As type] = expression`.
 Integer, Long, Double, String and Boolean literals support inference. Explicit Byte,
 Integer, Long, Single, Double, String and Boolean declarations accept matching
 literal categories with range checks. An inferred constant may alias an earlier
@@ -38,3 +38,5 @@ hello
 True
 2147483648
 ```
+
+Initializers accept earlier constants and scalar unary and binary operators. Evaluation takes place during compilation; overflow and division by zero are compile errors. Explicit scalar conversions reuse native runtime semantics, including Currency and Date. Calls, Null, Empty and Variant constants remain unsupported. The local-clock implementation is unchanged and excluded from the compiler evaluator.

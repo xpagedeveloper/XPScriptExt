@@ -194,7 +194,7 @@ pub fn json(search: &str) -> String {
         }
     }
     if "const".contains(&search.to_ascii_lowercase()) {
-        rows.push(r#"{"name":"Const","qualifiedName":"Const","kind":"keyword","syntax":"Const name [As type] = literal","parameters":"declaration","description":"Declare an immutable module or procedure-local scalar constant.","returnType":"Void","writable":false,"source":"src/parser.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/constants.md"}"#.into());
+        rows.push(r#"{"name":"Const","qualifiedName":"Const","kind":"keyword","syntax":"Const name [As type] = expression","parameters":"declaration","description":"Declare an immutable module or procedure-local scalar constant.","returnType":"Void","writable":false,"source":"src/parser.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/constants.md"}"#.into());
     }
     format!("[{}]", rows.join(","))
 }

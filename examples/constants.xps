@@ -12,6 +12,12 @@ Sub Main()
     Print greeting
     Print flag
     Print wide
+    Const calculated = (answer + 8) * 2
+    Const negative = -5
+    Const decimalValue As Currency = 0.1 + 0.2
+    Print calculated
+    Print negative
+    Print decimalValue
     Print baseValue
     Call ShowBase()
 End Sub
