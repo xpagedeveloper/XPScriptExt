@@ -191,3 +191,33 @@ fn join_array(args:&[V])->V{
         V::Str(result)
     }else{V::Str(text(&args[0]))}
 }
+
+fn array_append(args:&[V])->V{
+    let source=array_ref(&args[0]);
+    let source=source.borrow();
+    source.allocated();
+    if source.bounds.len()!=1{script_error(13,"ArrayAppend requires a one-dimensional array");}
+    let low=source.bounds[0].0;
+    let mut data=source.data.clone();
+    if matches!(&args[1],V::Array(_)){
+        data.extend(array_snapshot(args[1].clone()));
+    }else{
+        data.push(args[1].clone());
+    }
+    array_result(T::Variant,low,data)
+}
+fn array_get_index(args:&[V])->V{
+    let source=array_ref(&args[0]);
+    let source=source.borrow();
+    source.allocated();
+    if source.bounds.len()!=1{script_error(13,"ArrayGetIndex requires a one-dimensional array");}
+    let ignore_case=args.get(2).map(integer).unwrap_or(0)&1!=0;
+    let target=text(&args[1]);
+    let target=if ignore_case{target.to_lowercase()}else{target};
+    for (offset,item) in source.data.iter().enumerate(){
+        let value=text(item);
+        let value=if ignore_case{value.to_lowercase()}else{value};
+        if value==target{return V::Long(i64::from(source.bounds[0].0)+offset as i64);}
+    }
+    V::Null
+}
