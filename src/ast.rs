@@ -1,17 +1,17 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Ty { Byte, Integer, Long, Single, Double, Boolean, String }
+pub enum Ty { Byte, Integer, Long, Single, Double, Boolean, String, Variant }
 impl Ty {
     pub fn parse(s: &str) -> Option<Self> {
         Some(match s {
             "byte" => Self::Byte, "integer" => Self::Integer, "long" => Self::Long,
             "single" => Self::Single, "double" => Self::Double,
-            "boolean" => Self::Boolean, "string" => Self::String, _ => return None,
+            "boolean" => Self::Boolean, "string" => Self::String, "variant" => Self::Variant, _ => return None,
         })
     }
 }
 #[derive(Clone, Debug)]
 pub enum Expr {
-    Int(i64), Float(f64), Text(String), Bool(bool), Var(String),
+    Int(i64), Float(f64), Text(String), Bool(bool), Null, Empty, Var(String),
     Call(String, Vec<Expr>), Unary(String, Box<Expr>),
     Binary(String, Box<Expr>, Box<Expr>),
 }

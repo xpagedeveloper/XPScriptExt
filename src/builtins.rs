@@ -84,6 +84,10 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "FromBase64", min: 1, max: 2, parameters: "text [, charset]", returns: "String", description: "Alias for Base64Decode.", section: "encoding", conversion: None },
     Builtin { name: "UrlEncode", min: 1, max: 1, parameters: "text", returns: "String", description: "Percent-encode UTF-8 text.", section: "encoding", conversion: None },
     Builtin { name: "UrlDecode", min: 1, max: 1, parameters: "text", returns: "String", description: "Decode percent-encoded UTF-8 and plus signs.", section: "encoding", conversion: None },
+    Builtin { name: "CVar", min: 1, max: 1, parameters: "value", returns: "Variant", description: "Preserve the runtime value and its type in a Variant.", section: "conversion", conversion: Some(Ty::Variant) },
+    Builtin { name: "IsNull", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test for the explicit Null value.", section: "conversion", conversion: None },
+    Builtin { name: "IsEmpty", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test for an uninitialized or explicit Empty Variant.", section: "conversion", conversion: None },
+    Builtin { name: "IsUnknown", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "XPscript alias for IsEmpty.", section: "conversion", conversion: None },
 ];
 pub fn find(name: &str) -> Option<&'static Builtin> {
     BUILTINS.iter().find(|b| b.name.eq_ignore_ascii_case(name))

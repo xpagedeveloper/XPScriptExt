@@ -28,7 +28,7 @@ impl Parser {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
                 "dim"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|
-                "byval"|"byref"|"true"|"false"|"if"|"then"|"else"|"for"|"next"|"mod"|"application") => Ok(s),
+                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"else"|"for"|"next"|"mod"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
     }
@@ -129,6 +129,9 @@ impl Parser {
             Kind::Float(n) => Expr::Float(n),
             Kind::Text(s) => Expr::Text(s),
             Kind::Word(s) if s == "true" || s == "false" => Expr::Bool(s == "true"),
+            Kind::Word(s) if s == "null" => Expr::Null,
+            Kind::Word(s) if s == "empty" => Expr::Empty,
+            Kind::Word(s) if s == "nothing" => return self.err("Nothing requires an object reference"),
             Kind::Word(s) => {
                 if self.peek() == &Kind::Sym('(') { Expr::Call(s, self.args()?) } else { Expr::Var(s) }
             }

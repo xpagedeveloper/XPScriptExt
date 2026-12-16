@@ -1,0 +1,63 @@
+Option Declare
+Function CopyValue(ByVal value As Variant) As Variant
+    CopyValue = value
+    value = Empty
+End Function
+Sub SetNull(ByRef value As Variant)
+    value = Null
+End Sub
+Sub Main()
+    Dim v As Variant
+    Print TypeName(v)
+    Print DataType(v)
+    Print IsEmpty(v)
+    Print IsNull(v)
+    Print IsUnknown(v)
+    Print IsScalar(v)
+    Print IsNumeric(v)
+    Print CInt(v)
+    Print "[" & CStr(v) & "]"
+    Print IsEmpty(v+1)
+    Print v-1
+    Print v*5
+    Print v/2
+    Print v Mod 5
+    Print TypeName(Empty)
+    Print TypeName(Null)
+    Print DataType(Null)
+    Print IsNull(Null)
+    Print IsEmpty(Null)
+    Print IsUnknown(Null)
+    Print IsNumeric(Null)
+    Print IsScalar(Null)
+    Print IsNull(Null+1)
+    Print IsNull(2*Null)
+    Print IsNull(Null/0)
+    Print IsNull(Null Mod 2)
+    Print IsNull(Null-2)
+    Print IsNull(-Null)
+    Print IsNull(+Null)
+    Print IsNull(Null & Null)
+    Print Null & "x"
+    Print "x" & Null
+    Print "[" & CStr(Null) & "]"
+    Print TypeName(CVar(CByte(9)))
+    Print TypeName(CVar(Null))
+    Print TypeName(CVar(Empty))
+    v = CLng(42)
+    Print TypeName(v)
+    Print v
+    Print TypeName(v+1)
+    Print TypeName(v \ 2)
+    Print v+1
+    Print "1"+v
+    Print v+"1"
+    Print v+"x"
+    Print TypeName(CopyValue(v))
+    Print TypeName(CopyValue(Null))
+    Call SetNull(v)
+    Print TypeName(v)
+    Print IsNull(v)
+    v = Empty
+    Print TypeName(v)
+End Sub

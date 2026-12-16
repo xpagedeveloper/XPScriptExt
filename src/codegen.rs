@@ -51,7 +51,8 @@ fn statement(stmt: &Stmt, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>) -
         }
         Stmt::Assign(n, e) => {
             let ty = scope.get(n).ok_or_else(|| format!("undeclared variable {n}"))?;
-            format!("put(&v_{n}, T::{ty:?}, {});", expr(e, scope, procs)?)
+            if *ty != Ty::Variant && matches!(e,Expr::Null) { return Err("Null requires a Variant target".into()); }
+            format!("put(&v_{n}, T::{ty:?}, {});", expr_mode(e, scope, procs, *ty==Ty::Variant)?)
         }
         Stmt::Print(e) => format!("println!(\"{{}}\", text(&{}));", expr(e, scope, procs)?),
         Stmt::Call(n, args) => format!("let _ = {};", call(n, args, scope, procs, false)?),
@@ -59,11 +60,26 @@ fn statement(stmt: &Stmt, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>) -
     })
 }
 fn expr(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> Result<String, String> {
+    expr_mode(e,scope,procs,false)
+}
+fn dynamic(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> bool {
+    match e {
+        Expr::Null | Expr::Empty => true,
+        Expr::Var(n) => scope.get(n)==Some(&Ty::Variant),
+        Expr::Call(n,_) => procs.get(n.as_str()).map(|p|p.returns==Some(Ty::Variant)).unwrap_or(n=="cvar"),
+        Expr::Unary(_,a) => dynamic(a,scope,procs),
+        Expr::Binary(_,a,b) => dynamic(a,scope,procs)||dynamic(b,scope,procs),
+        _=>false,
+    }
+}
+fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Result<String, String> {
+    let variant=variant||dynamic(e,scope,procs);
     Ok(match e {
         Expr::Int(n) => format!("int_literal({n}i64)"),
         Expr::Float(n) => format!("V::Double({n:?}f64)"),
         Expr::Text(s) => format!("V::Str({s:?}.to_owned())"),
         Expr::Bool(b) => format!("V::Bool({b})"),
+        Expr::Null => "V::Null".into(), Expr::Empty => "V::Empty".into(),
         Expr::Var(n) => {
             if !scope.contains_key(n) {
                 if n == "rnd" { return call(n, &[], scope, procs, true); }
@@ -72,8 +88,8 @@ fn expr(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> Result<String, String> {
             format!("get(&v_{n})")
         }
         Expr::Call(n, args) => call(n, args, scope, procs, true)?,
-        Expr::Unary(op, e) => format!("unary({op:?}, {})", expr(e, scope, procs)?),
-        Expr::Binary(op, a, b) => format!("binary({op:?}, {}, {})", expr(a, scope, procs)?, expr(b, scope, procs)?),
+        Expr::Unary(op, e) => format!("{}({op:?}, {})", if variant {"variant_unary"} else {"unary"}, expr_mode(e, scope, procs,variant)?),
+        Expr::Binary(op, a, b) => format!("{}({op:?}, {}, {})", if variant {"variant_binary"} else {"binary"}, expr_mode(a, scope, procs,variant)?, expr_mode(b, scope, procs,variant)?),
     })
 }
 fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -> Result<String, String> {
@@ -90,7 +106,8 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
                     continue;
                 }
             }
-            result.push(format!("slot(coerce(T::{:?}, {}))", param.ty, expr(arg, scope, procs)?));
+            if param.ty!=Ty::Variant && matches!(arg,Expr::Null) { return Err("Null requires a Variant parameter".into()); }
+            result.push(format!("slot(assign_value(T::{:?}, {}))", param.ty, expr(arg, scope, procs)?));
         }
         return Ok(format!("p_{n}({})", result.join(", ")));
     }
