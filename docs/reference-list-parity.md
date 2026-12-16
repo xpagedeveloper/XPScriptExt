@@ -45,7 +45,15 @@ The dedicated [Linux list reference comparison](../.github/workflows/list-refere
 ## Remaining differences
 
 - Invariant tag conversion and exact string equality versus current-culture conversion and comparison. Unicode/culture parity is not established.
-- Native missing-key error 9 versus the reference KeyNotFoundException; reference error-number normalization and process exit behavior require executable comparison.
+- Native missing-key error 9 versus the reference KeyNotFoundException. The uncaught missing-key fixture matched stdout and exit code 1; handled error-number normalization remains unverified.
 - ListCount, explicit ByVal copying, indexed ByRef list elements and module/static lists are native extensions; they are covered by native regression tests rather than assumed to be reference-compatible.
 - Whole-list Variant values, nested collections, list-returning functions and class/object element semantics remain open.
-- Reference executable comparison and native Windows/macOS verification have not yet been performed. Both Linux native fixture CI and the dedicated reference comparison workflow are pending.
+- Native Windows/macOS verification remains pending. The Linux executable comparison passed for the six fixtures listed above, using the pinned reference and .NET SDK 10.0.405.
+
+## Recorded verification
+
+Commit `b917ba2c2ddc3fb6ecd5b17109ce05568c0cc231` passed [Linux compiler tests (49843445952)](https://github.com/xpagedeveloper/XPScriptExt/actions/runs/49843445952) and [Linux list reference comparison (49843446156)](https://github.com/xpagedeveloper/XPScriptExt/actions/runs/49843446156) on 2026-12-16. The reference build verified the pinned checkout HEAD. All six fixtures matched stdout and exact exit codes in normal and native debug modes (12 comparisons). Four successful fixtures exited 0; both negative fixtures exited 1. The reference executable was built and run without reference debug mode. Negative diagnostic wording differs: the reference includes the absent tag, and XPScriptExt includes its typed error 9 or 13 and source location. Handled Err-number parity is not established by these comparisons.
+
+The reference build emitted NU1902 and NU1903 for System.Security.Cryptography.Pkcs 10.0.0 ([GHSA-2fmv-rv2c-59x7](https://github.com/advisories/GHSA-2fmv-rv2c-59x7), [GHSA-846f-f764-76mx](https://github.com/advisories/GHSA-846f-f764-76mx)). No reference dependency was modified or warning suppressed. The comparison uses only trusted repository fixtures in an isolated hosted runner, with read-only repository permissions and no persisted checkout credentials. These NuGet dependencies are not XPScriptExt Cargo or runtime dependencies. Remediation belongs to the reference repository owner.
+
+The recorded runs apply to the stated commit; this documentation-only follow-up still requires fresh CI before merge.
