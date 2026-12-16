@@ -10,12 +10,12 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `Chr` — initial implementation; parity verification pending
 - [ ] `FullTrim` — initial implementation; parity verification pending
 - [ ] `InStr` — initial implementation; parity verification pending
-- [ ] `InStrB` — pending
+- [ ] `InStrB` — initial implementation; parity verification pending
 - [ ] `InStrBP` — pending
 - [ ] `InStrC` — pending
 - [ ] `LCase` — initial implementation; parity verification pending
 - [ ] `Left` — initial implementation; parity verification pending
-- [ ] `LeftB` — pending
+- [ ] `LeftB` — initial implementation; parity verification pending
 - [ ] `LeftBP` — pending
 - [ ] `LeftC` — pending
 - [ ] `Len` — initial implementation; parity verification pending
@@ -24,19 +24,19 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `LenC` — pending
 - [ ] `LTrim` — initial implementation; parity verification pending
 - [ ] `Mid` — initial implementation; parity verification pending
-- [ ] `MidB` — pending
+- [ ] `MidB` — initial implementation; parity verification pending
 - [ ] `MidBP` — pending
 - [ ] `MidC` — pending
 - [ ] `Replace` — initial implementation; parity verification pending
 - [ ] `Right` — initial implementation; parity verification pending
-- [ ] `RightB` — pending
+- [ ] `RightB` — initial implementation; parity verification pending
 - [ ] `RightBP` — pending
 - [ ] `RightC` — pending
 - [ ] `RTrim` — initial implementation; parity verification pending
 - [ ] `Space` — initial implementation; parity verification pending
 - [ ] `Str` — initial implementation; parity verification pending
 - [ ] `StrCompare` — initial implementation; parity verification pending
-- [ ] `StrConv` — pending
+- [ ] `StrConv` — initial implementation; parity verification pending
 - [ ] `StrLeft` — initial implementation; parity verification pending
 - [ ] `StrLeftBack` — initial implementation; parity verification pending
 - [ ] `StrRight` — initial implementation; parity verification pending
@@ -193,8 +193,8 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `UrlDecode` — pending
 - [ ] `RegexValidate` — pending
 - [ ] `RegexMatch` — pending
-- [ ] `LSet` — pending
-- [ ] `RSet` — pending
+- [ ] `LSet` — initial implementation; parity verification pending
+- [ ] `RSet` — initial implementation; parity verification pending
 
 ## XPscript extensions: Conversion and arrays
 
@@ -363,3 +363,10 @@ These unqualified function entries are not in the lists above. Verify each again
 - Val parses invariant decimal prefixes including exponent; Str uses current scalar formatting, not full locale support. Round uses ties-to-even and 0..15 digits; exact floating-point parity needs testing.
 - String/Replace have bootstrap allocation limits. Invalid inputs currently fail through runtime panics rather than LotusScript error codes.
 - Reference: XPscript XPScriptRuntimeSource.cs and ReferenceRuntimeExtensionsSource.cs at the pinned reference commit; HCL StrToken and Option Compare documentation.
+
+## Batch 3 compatibility notes
+
+- LeftB, RightB, MidB and InStrB follow the XPscript ReferenceRuntimeExtensionsSource.cs implementation at the pinned reference revision: UTF-8 (modern .NET Encoding.Default), one-based byte positions, clamped counts, replacement decoding for incomplete UTF-8, and empty needle handling. Invalid 32-bit count conversions fail. Non-UTF-8 legacy LotusScript encodings remain pending.
+- StrConv implements XPscript numeric modes 1/2/3 and string aliases upper/uppercase, lower/lowercase, proper/propercase. Unicode default casing and approximate title case are not full .NET CurrentCulture or LotusScript locale conversion parity. Other conversion flags remain pending.
+- LSet/RSet implement XPscript function forms, using UTF-16 widths, zero-clamped negative widths, left/right truncation and space padding. LotusScript assignment-statement forms and fixed-length strings remain pending. Allocation caps and lossy isolated-surrogate handling remain as documented.
+- Batch 3 positive and invalid-argument tests are part of the native regression suite.
