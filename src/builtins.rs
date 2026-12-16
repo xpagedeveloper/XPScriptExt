@@ -125,6 +125,8 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "LBound", min: 1, max: 2, parameters: "array [, dimension]", returns: "Integer", description: "Return the lower bound of an allocated array dimension.", section: "array", conversion: None },
     Builtin { name: "UBound", min: 1, max: 2, parameters: "array [, dimension]", returns: "Integer", description: "Return the upper bound of an allocated array dimension.", section: "array", conversion: None },
     Builtin { name: "IsArray", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test whether a value contains an array.", section: "array", conversion: None },
+    Builtin { name: "Split", min: 1, max: 4, parameters: "text [, delimiter [, count [, compare]]]", returns: "String array", description: "Split text into an allocated string array.", section: "array", conversion: None },
+    Builtin { name: "Join", min: 1, max: 2, parameters: "values [, delimiter]", returns: "String", description: "Join array elements using a delimiter.", section: "array", conversion: None },
 ];
 pub fn find(name: &str) -> Option<&'static Builtin> {
     BUILTINS.iter().find(|b| b.name.eq_ignore_ascii_case(name))
