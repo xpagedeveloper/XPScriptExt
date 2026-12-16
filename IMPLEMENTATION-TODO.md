@@ -81,3 +81,7 @@ Shared BOM-aware text input decoding is implemented and used by compiler source 
 Task 8a implements initial date/time library, normalized constructors, component getters and host-local clock adapters. Task 8b covers Weekday, WeekdayName, MonthName, DateAdd, DateDiff, DatePart and Timer. See BUILTINS-TODO.md.
 
 Task 8b adds calendar functions and ISO Week/WeekOfYear. See BUILTINS-TODO.md and docs/calendar-functions.md. Comparison/logical operators follow.
+
+## Task 9: Comparison and logical operators
+
+Implemented relational =, <>, <, <=, >, >= (including XPscript reversed spellings), logical Not/And/Or/Xor/Eqv/Imp, Boolean and signed 64-bit bitwise forms, and explicit expression precedence. Comparisons support Date, numeric, String and Variant operands; Null comparison results remain Null. Locale comparison and full coercion parity remain open. Conditional statements, Like, object identity and exponentiation are separate tasks. See docs/operators.md.

@@ -86,6 +86,7 @@ fn is_numeric(v: &V) -> bool {
     }
 }
 fn unary(op: &str, v: V) -> V {
+    if op=="not" {return logical_not(v);}
     if matches!(&v,V::Null) { return V::Null; }
     if matches!(&v,V::Empty) { return V::Double(0.0); }
     if matches!(&v,V::Currency(_)) {return currency_unary(op,v);}
@@ -96,6 +97,8 @@ fn unary(op: &str, v: V) -> V {
     match v { V::Single(n) => V::Single(-n), _ => V::Double(-number(&v)) }
 }
 fn binary(op: &str, a: V, b: V) -> V {
+    if relational(op) {return relate(op,a,b,false);}
+    if logical(op) {return logic(op,a,b);}
     if op == "&" {
         if matches!(&a,V::Null) && matches!(&b,V::Null) { return V::Null; }
         return V::Str(text(&a) + &text(&b));
@@ -124,10 +127,13 @@ fn binary(op: &str, a: V, b: V) -> V {
 
 // Dynamic arithmetic follows the Variant result rules, rather than a typed target.
 fn variant_unary(op: &str, v: V) -> V {
+    if op=="not" {return logical_not(v);}
     if matches!(&v,V::Null) { return V::Null; }
     V::Double(if op=="+" { number(&v) } else { -number(&v) })
 }
 fn variant_binary(op: &str, a: V, b: V) -> V {
+    if relational(op) {return relate(op,a,b,true);}
+    if logical(op) {return logic(op,a,b);}
     if op=="&" || matches!(&a,V::Null) || matches!(&b,V::Null) {
         return binary(op,a,b);
     }
