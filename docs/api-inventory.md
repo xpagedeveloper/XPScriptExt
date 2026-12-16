@@ -1,0 +1,12 @@
+# Machine-readable API inventory
+
+The original XPscript VS Code extension is generated from reference docs, not runtime reflection. [generate-catalog.mjs](https://github.com/xpagedeveloper/XPScript-visual-code-plugin/blob/main/scripts/generate-catalog.mjs) scans top-level Markdown tables with Member/Command and Syntax columns, takes parameters and description, infers owner/kind, deduplicates qualified names case-insensitively and writes src/generated/apiCatalog.ts. Its npm generate:catalog pipeline augments the catalog, synchronizes public APIs, incorporates Astro docs and parameter help, and filters removed APIs. Snippets are generated separately from .xps files. XPscript also validates docs with scripts/validate-intellisense-api-docs.ps1; docs/intellisense-api-reference.md requires five columns (Member, Syntax, Parameters, Description, Example). Its compiler symbol catalog supports a narrower compiler-owned machine interface.
+
+For XPScriptExt, src/builtins.rs is the initial source of truth for implemented builtin signatures, arity checks and IntelliSense metadata. It emits editor-shaped JSON using:
+
+    xpscriptext symbols --result-format json
+    xpscriptext symbols --search mid --result-format json
+
+Fields: name, qualifiedName, kind, syntax, parameters, description, returnType, writable, source, section, minArgs, maxArgs, status. Only registered functions appear. Pending functions remain in BUILTINS-TODO.md; do not advertise unimplemented functions as working. No changes were made to XPscript or the VS Code plugin.
+
+Next: define a versioned schema for overloads, typed parameters, defaults, source references, availability/targets and deprecation; generate the five-column documentation and runnable samples; export symbols/describe in the original machine-interface envelope; add CI inventory/schema and doc drift checks; connect a future editor adapter. The current JSON is editor-shaped, not a drop-in replacement for the XPscript machine interface.

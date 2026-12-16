@@ -1,0 +1,143 @@
+use crate::{ast::*, lexer::{Kind, Token}};
+type Res<T> = Result<T, String>;
+
+pub fn parse(tokens: Vec<Token>) -> Res<Program> { Parser { tokens, pos: 0 }.program() }
+struct Parser { tokens: Vec<Token>, pos: usize }
+impl Parser {
+    fn peek(&self) -> &Kind { &self.tokens[self.pos].kind }
+    fn line(&self) -> usize { self.tokens[self.pos].line }
+    fn err<T>(&self, msg: &str) -> Res<T> { Err(format!("line {}: {msg}", self.line())) }
+    fn take(&mut self) -> Kind {
+        let k = self.peek().clone();
+        if k != Kind::Eof { self.pos += 1; }
+        k
+    }
+    fn word(&mut self, w: &str) -> bool {
+        if matches!(self.peek(), Kind::Word(s) if s == w) { self.take(); true } else { false }
+    }
+    fn need_word(&mut self, w: &str) -> Res<()> {
+        if self.word(w) { Ok(()) } else { self.err(&format!("expected {w}")) }
+    }
+    fn sym(&mut self, c: char) -> bool {
+        if self.peek() == &Kind::Sym(c) { self.take(); true } else { false }
+    }
+    fn need_sym(&mut self, c: char) -> Res<()> {
+        if self.sym(c) { Ok(()) } else { self.err(&format!("expected {c}")) }
+    }
+    fn name(&mut self) -> Res<String> {
+        match self.take() {
+            Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
+                "dim"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|
+                "byval"|"byref"|"true"|"false"|"if"|"then"|"else"|"for"|"next"|"mod"|"application") => Ok(s),
+            _ => self.err("expected non-reserved identifier"),
+        }
+    }
+    fn ty(&mut self) -> Res<Ty> {
+        self.need_word("as")?;
+        match self.take() {
+            Kind::Word(s) => Ty::parse(&s).ok_or_else(|| format!("line {}: unsupported type {s}", self.line())),
+            _ => self.err("expected scalar type"),
+        }
+    }
+    fn blanks(&mut self) { while self.peek() == &Kind::Newline { self.take(); } }
+    fn eol(&mut self) -> Res<()> {
+        if matches!(self.peek(), Kind::Newline | Kind::Eof) { self.blanks(); Ok(()) } else { self.err("expected end of line") }
+    }
+    fn program(&mut self) -> Res<Program> {
+        self.blanks();
+        if self.word("option") { self.need_word("declare")?; self.eol()?; }
+        let mut procedures = Vec::new();
+        while self.peek() != &Kind::Eof { procedures.push(self.proc()?); }
+        Ok(Program { procedures })
+    }
+    fn proc(&mut self) -> Res<Procedure> {
+        let function = if self.word("function") { true } else { self.need_word("sub")?; false };
+        let name = self.name()?;
+        self.need_sym('(')?;
+        let mut params = Vec::new();
+        if !self.sym(')') {
+            loop {
+                let by_ref = if self.word("byval") { false } else { self.word("byref"); true };
+                let name = self.name()?;
+                let ty = self.ty()?;
+                params.push(Param { name, ty, by_ref });
+                if self.sym(')') { break; }
+                self.need_sym(',')?;
+            }
+        }
+        let returns = if function { Some(self.ty()?) } else { None };
+        self.eol()?;
+        let mut body = Vec::new();
+        loop {
+            let line = self.line();
+            if self.word("end") {
+                self.need_word(if function {"function"} else {"sub"})?;
+                self.eol()?;
+                break;
+            }
+            if self.peek() == &Kind::Eof { return self.err("missing procedure terminator"); }
+            let stmt = if self.word("dim") {
+                Stmt::Dim(self.name()?, self.ty()?)
+            } else if self.word("print") {
+                Stmt::Print(self.expr(0)?)
+            } else if self.word("call") {
+                let n = self.name()?; Stmt::Call(n, self.args()?)
+            } else if self.word("exit") {
+                self.need_word(if function {"function"} else {"sub"})?; Stmt::Exit
+            } else {
+                let n = self.name()?; self.need_sym('=')?; Stmt::Assign(n, self.expr(0)?)
+            };
+            self.eol()?;
+            body.push((line, stmt));
+        }
+        Ok(Procedure { name, params, returns, body })
+    }
+    fn args(&mut self) -> Res<Vec<Expr>> {
+        self.need_sym('(')?;
+        let mut args = Vec::new();
+        if self.sym(')') { return Ok(args); }
+        loop {
+            args.push(self.expr(0)?);
+            if self.sym(')') { return Ok(args); }
+            self.need_sym(',')?;
+        }
+    }
+    fn expr(&mut self, min: u8) -> Res<Expr> {
+        let mut left = match self.take() {
+            Kind::Int(n) => Expr::Int(n),
+            Kind::Float(n) => Expr::Float(n),
+            Kind::Text(s) => Expr::Text(s),
+            Kind::Word(s) if s == "true" || s == "false" => Expr::Bool(s == "true"),
+            Kind::Word(s) => {
+                if self.peek() == &Kind::Sym('(') { Expr::Call(s, self.args()?) } else { Expr::Var(s) }
+            }
+            Kind::Sym(c @ ('+' | '-')) => Expr::Unary(c.to_string(), Box::new(self.expr(4)?)),
+            Kind::Sym('(') => { let e = self.expr(0)?; self.need_sym(')')?; e }
+            _ => return self.err("expected expression"),
+        };
+        loop {
+            let (op, prec) = match self.peek() {
+                Kind::Sym('&') => ("&", 1),
+                Kind::Sym('+') => ("+", 2), Kind::Sym('-') => ("-", 2),
+                Kind::Sym('*') => ("*", 3), Kind::Sym('/') => ("/", 3),
+                Kind::Sym('\\') => ("\\", 3), Kind::Word(s) if s == "mod" => ("mod", 3),
+                _ => break,
+            };
+            if prec < min { break; }
+            self.take();
+            left = Expr::Binary(op.into(), Box::new(left), Box::new(self.expr(prec + 1)?));
+        }
+        Ok(left)
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lexer::lex;
+    #[test] fn parses_function() {
+        let p = parse(lex("Function F(x As Long) As Long\nF = x + 2 * 3\nEnd Function\nSub Main()\nPrint F(1)\nEnd Sub").unwrap()).unwrap();
+        assert!(p.procedures[0].params[0].by_ref);
+        assert!(matches!(&p.procedures[0].body[0].1, Stmt::Assign(_, Expr::Binary(op, _, _)) if op == "+"));
+    }
+    #[test] fn missing_end() { assert!(parse(lex("Sub Main()\n").unwrap()).is_err()); }
+}

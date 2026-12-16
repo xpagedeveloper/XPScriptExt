@@ -1,0 +1,108 @@
+use crate::ast::*;
+use std::collections::HashMap;
+use std::fmt::Write;
+
+type Scope = HashMap<String, Ty>;
+type Procs<'a> = HashMap<&'a str, &'a Procedure>;
+
+pub fn generate(program: &Program) -> Result<String, String> {
+    let mut procs = Procs::new();
+    for p in &program.procedures {
+        if procs.insert(&p.name, p).is_some() { return Err(format!("duplicate procedure {}", p.name)); }
+    }
+    let main = procs.get("main").ok_or("missing Sub Main()")?;
+    if main.returns.is_some() || !main.params.is_empty() { return Err("entry point must be Sub Main()".into()); }
+    let mut out = String::from("#![allow(dead_code, unused_variables, unreachable_code)]\n");
+    out.push_str(include_str!("runtime_source.rs"));
+    out.push_str(include_str!("builtin_runtime.rs"));
+    for p in &program.procedures {
+        let mut scope = Scope::new();
+        let mut params = Vec::new();
+        for arg in &p.params {
+            if scope.insert(arg.name.clone(), arg.ty).is_some() { return Err(format!("duplicate parameter {}", arg.name)); }
+            params.push(format!("v_{}: Slot", arg.name));
+        }
+        let ret = if p.returns.is_some() {"V"} else {"()"};
+        writeln!(out, "\nfn p_{}({}) -> {ret} {{", p.name, params.join(", ")).unwrap();
+        if let Some(ty) = p.returns {
+            if scope.insert(p.name.clone(), ty).is_some() { return Err("parameter conflicts with function result".into()); }
+            writeln!(out, "let v_{} = slot(default_value(T::{ty:?}));", p.name).unwrap();
+        }
+        for (line, stmt) in &p.body {
+            let code = statement(stmt, p, &mut scope, &procs).map_err(|e| format!("line {line}: {e}"))?;
+            writeln!(out, "{code}").unwrap();
+        }
+        if p.returns.is_some() { writeln!(out, "get(&v_{})", p.name).unwrap(); }
+        out.push_str("}\n");
+    }
+    out.push_str("fn main() { p_main(); }\n");
+    Ok(out)
+}
+
+fn statement(stmt: &Stmt, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>) -> Result<String, String> {
+    Ok(match stmt {
+        Stmt::Dim(n, ty) => {
+            if scope.insert(n.clone(), *ty).is_some() { return Err(format!("duplicate variable {n}")); }
+            format!("let v_{n} = slot(default_value(T::{ty:?}));")
+        }
+        Stmt::Assign(n, e) => {
+            let ty = scope.get(n).ok_or_else(|| format!("undeclared variable {n}"))?;
+            format!("put(&v_{n}, T::{ty:?}, {});", expr(e, scope, procs)?)
+        }
+        Stmt::Print(e) => format!("println!(\"{{}}\", text(&{}));", expr(e, scope, procs)?),
+        Stmt::Call(n, args) => format!("let _ = {};", call(n, args, scope, procs, false)?),
+        Stmt::Exit => if p.returns.is_some() { format!("return get(&v_{});", p.name) } else { "return;".into() },
+    })
+}
+fn expr(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> Result<String, String> {
+    Ok(match e {
+        Expr::Int(n) => format!("V::Int({n}i64)"),
+        Expr::Float(n) => format!("V::Float({n:?}f64)"),
+        Expr::Text(s) => format!("V::Str({s:?}.to_owned())"),
+        Expr::Bool(b) => format!("V::Bool({b})"),
+        Expr::Var(n) => {
+            if !scope.contains_key(n) { return Err(format!("undeclared variable {n}")); }
+            format!("get(&v_{n})")
+        }
+        Expr::Call(n, args) => call(n, args, scope, procs, true)?,
+        Expr::Unary(op, e) => format!("unary({op:?}, {})", expr(e, scope, procs)?),
+        Expr::Binary(op, a, b) => format!("binary({op:?}, {}, {})", expr(a, scope, procs)?, expr(b, scope, procs)?),
+    })
+}
+fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -> Result<String, String> {
+    if let Some(p) = procs.get(n) {
+        if value && p.returns.is_none() { return Err(format!("Sub {n} cannot return a value")); }
+        if p.params.len() != args.len() { return Err(format!("wrong argument count for {n}")); }
+        let mut result = Vec::new();
+        for (param, arg) in p.params.iter().zip(args) {
+            if param.by_ref {
+                if let Expr::Var(name) = arg {
+                    let ty = scope.get(name).ok_or_else(|| format!("undeclared variable {name}"))?;
+                    if *ty != param.ty { return Err(format!("ByRef type mismatch for {name}")); }
+                    result.push(format!("v_{name}.clone()"));
+                    continue;
+                }
+            }
+            result.push(format!("slot(coerce(T::{:?}, {}))", param.ty, expr(arg, scope, procs)?));
+        }
+        return Ok(format!("p_{n}({})", result.join(", ")));
+    }
+    if let Some(b) = crate::builtins::find(n) {
+        if args.len() < b.min || args.len() > b.max {
+            return Err(format!("{} expects {}..={} arguments, got {}", b.name, b.min, b.max, args.len()));
+        }
+        if let Some(ty) = b.conversion {
+            return Ok(format!("coerce(T::{ty:?}, {})", expr(&args[0], scope, procs)?));
+        }
+        let values = args.iter().map(|a| expr(a, scope, procs)).collect::<Result<Vec<_>, _>>()?;
+        return Ok(format!("builtin({n:?}, vec![{}])", values.join(", ")));
+    }
+    Err(format!("unknown procedure or builtin {n}"))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test] fn rejects_missing_entry() { assert!(crate::compile("Sub F()\nEnd Sub").is_err()); }
+    #[test] fn rejects_unknown_variable() { assert!(crate::compile("Sub Main()\nPrint x\nEnd Sub").is_err()); }
+    #[test] fn rejects_wrong_arity() { assert!(crate::compile("Sub Main()\nCall F()\nEnd Sub\nSub F(x As Long)\nEnd Sub").is_err()); }
+}

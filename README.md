@@ -1,0 +1,54 @@
+# XPScriptExt
+
+A new BASIC-style native compiler written in Rust, using [XPscript](https://github.com/xpagedeveloper/XPscript/tree/394720a6a7fd7ee3c9be1dba78d051682758306f) as a read-only language and CLI reference.
+
+## Language reference
+
+The primary BASIC language reference is [HCL Domino Designer 14.0.0 LotusScript Language Reference](https://help.hcl-software.com/dom_designer/14.0.0/basic/LSAZ_CHAPTER_7_STATEMENTS_BUILTIN_FUNCTIONS_SUBS_DATA_TYPES_AND_DIRECTIVES.html). XPscript remains the read-only compatibility reference for its extensions, CLI, runtime APIs and intentional deviations from LotusScript. See the implementation TODO for compatibility rules.
+
+## Bootstrap
+
+Lexer -> AST parser -> scoped semantic checks -> Rust source generation -> rustc -> native executable.
+
+Initial syntax: Option Declare, typed Dim, assignment, Print, Sub Main, Function with function-name return, Call, explicit ByVal and default ByRef, Exit, basic arithmetic and concatenation, conversion functions. Scalar types: Byte, Integer, Long, Single, Double, Boolean, String. Case-insensitive ASCII identifiers. Full XPScript compatibility is not claimed. No external Cargo dependencies.
+
+See [implementation TODO](IMPLEMENTATION-TODO.md) for individual compatibility and CLI milestones.
+
+## Linux build and tests
+
+Install stable Rust and the system C linker, then:
+
+~~~sh
+cargo build --release --locked
+cargo test --locked
+target/release/xpscriptext run examples/scalars.xps
+target/release/xpscriptext compile examples/scalars.xps -o /tmp/xps-ext-example
+~~~
+
+GitHub Actions uses only Ubuntu for automated build, unit tests, native compile/run integration tests, and release smoke tests.
+
+## Windows PowerShell
+
+Install Rust stable and Visual Studio C++ Build Tools (MSVC). From the repository root:
+
+~~~powershell
+.\scripts\build.ps1
+.\scripts\compile.ps1 -Source .\examples\scalars.xps -Output .\scalars.exe
+.\scalars.exe
+.\target\release\xpscriptext.exe run .\examples\scalars.xps
+~~~
+
+The bootstrap refuses to overwrite an existing output file. Use a new output path or explicitly remove a previous output you own.
+
+## Current CLI
+
+~~~text
+xpscriptext compile SOURCE [-o OUTPUT | --output OUTPUT]
+xpscriptext SOURCE [-o OUTPUT]
+xpscriptext run SOURCE [--Args "first second"]
+xpscriptext validate SOURCE
+~~~
+
+Runtime argument forwarding is implemented; the Application object is pending. Other reference CLI flags are rejected until implemented, including --runtime, --single-file, --security and --platform. This backend emits native binaries; a separate .NET runtime is not required. Cross-target packaging and runtime behavior are not yet implemented.
+
+This is an initial implementation, not verified compatibility with XPscript. Numeric conversions and type widths are provisional. Unsupported constructs fail explicitly where recognized. Source diagnostics currently use line numbers. No changes are made to the original XPscript repository.

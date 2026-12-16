@@ -1,0 +1,34 @@
+name: Linux compiler tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal
+      - name: Compile compiler
+        run: cargo +stable build --release --locked
+      - name: Unit and native compilation tests
+        run: cargo +stable test --locked
+      - name: Release compiler smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          target/release/xpscriptext compile examples/scalars.xps -o "$tmp/scalars"
+          printf 'XPScript: 42\nTrue\n3.5\n' > "$tmp/expected"
+          "$tmp/scalars" > "$tmp/actual"
+          diff -u "$tmp/expected" "$tmp/actual"
+          target/release/xpscriptext run examples/scalars.xps > "$tmp/actual"
+          diff -u "$tmp/expected" "$tmp/actual"
+          target/release/xpscriptext validate examples/scalars.xps

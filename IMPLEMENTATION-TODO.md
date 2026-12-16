@@ -1,0 +1,63 @@
+# Compiler implementation TODO
+
+Reference only: [XPscript](https://github.com/xpagedeveloper/XPscript/tree/394720a6a7fd7ee3c9be1dba78d051682758306f). Never write to that repository. Reference CLI: docs/cli-reference.md and src/XPScript.Compiler/XPScriptCompilerCommandLine.cs; grammar: docs/language.md, docs/language-reference.md and samples/byval-copy-semantics.xps.
+
+Each item requires positive and negative tests; unsupported features must fail explicitly. Do not mark parity complete until tested against the reference.
+
+## Normative references and compatibility
+
+- [HCL Domino Designer 14.0.0 LotusScript Language Reference](https://help.hcl-software.com/dom_designer/14.0.0/basic/LSAZ_CHAPTER_7_STATEMENTS_BUILTIN_FUNCTIONS_SUBS_DATA_TYPES_AND_DIRECTIVES.html): primary baseline for BASIC language statements, built-in functions and subs, data types, directives and their semantics.
+- XPscript: read-only reference for XPscript-specific behavior, extensions, application/runtime APIs and CLI parameters. Keep its existing behavior where it intentionally differs from LotusScript; record divergences explicitly rather than silently changing compatibility.
+- XPScriptExt: independent Rust implementation. Do not copy HCL documentation verbatim; record links and implement original code and tests.
+
+For each language feature, record the reference topic, expected behavior, XPscript deviations if any, implementation status and positive/negative regression tests. Verify scalar type widths, defaults, overflow, conversions and parameter passing first. In particular, do not assume the bootstrap Integer/Long widths match LotusScript or XPscript. Keep unresolved differences open until verified.
+
+## Language
+- [ ] 01 Lexer implemented for ASCII identifiers, comments, escaped strings, CRLF/LF and physical line numbers. Full spans and reference parity pending.
+- [ ] 02 Initial AST and parser implemented; verify compatibility: Option Declare, Dim, assignment, Print, scalar types, arithmetic, Sub Main, Function, Call, ByVal, ByRef (default), function-name return.
+- [ ] 03 Initial semantic validation, local symbols, native Rust backend and scalar runtime implemented; CI verification pending.
+- [ ] 04 Numeric conversion parity, Byte/Integer/Long/Single/Double/Boolean/String, Currency, Date, Variant and Object; default values, overflow and coercion.
+- [ ] 05 Optional parameters, Exit Sub/Function, comparison and logical operators, If/ElseIf/Else.
+- [ ] 06 For/Next, Do/Loop, While/Wend, Select Case.
+- [ ] 07 Constants, module state, Static, arrays, lists, types/classes, property and object semantics.
+- [ ] 08 Includes, source maps, error handling, GoTo/GoSub and compiler diagnostics.
+- [ ] 09 Standard library functions in reference order; filesystem, archives, images, HTTP, SMTP/IMAP, databases, desktop.
+- [ ] 10 Native FFI, dependency audit/license/SBOM, packaging, CI targets and compatibility corpus.
+
+## CLI parity (implement individually, no silent no-op)
+| Reference argument | Status / acceptance |
+|---|---|
+| compile SOURCE, bare SOURCE, xpscriptc SOURCE | implemented initial native build; xpscriptc alias pending |
+| run SOURCE | implemented isolated compile/run and process exit propagation; CI pending |
+| -o / --output PATH | implemented output path; refuses existing output in bootstrap |
+| --Args STRING | reference quote splitting and process forwarding implemented; Application.Args/ArgCount/CommandLine pending |
+| Application.ExitCode | pending writable exit status |
+| --info | pending quiet run default, progress to stderr; security warn implication |
+| --platform / --rid RID | pending six desktop RIDs and toolchain validation |
+| --runtime true/false | pending define native equivalent (no .NET runtime) |
+| --single-file / --singlefile true/false | pending native packaging semantics |
+| --result-format text/json/xml | pending diagnostic schema parity |
+| validate SOURCE / --stdin / --filename | file validation implemented; --stdin/--filename pending |
+| --debug / --no-daemon | pending debugging and cache semantics |
+| --security off/warn/strict | pending actual Cargo and native dependency audit |
+| --restricted / repeatable --source-root | pending include sandbox |
+| --preprocessor SPEC | pending explicit trusted preprocessing design |
+| --target webiis / --embed-assets | pending deployment and assets |
+| dependencies / security / patch | pending Cargo-backed dependency governance |
+| describe / symbols / explain / mcp | pending machine interface |
+| web / fastcgi / service / openapi | pending hosts and scaffolding |
+
+Native backend design: Rust source generation via AST, no interpreter requirement at deployment. Initially no third-party crates. Track unsupported syntax rather than silently accepting it. Reference default parameters are ByRef, not ByVal. CLI flag syntax takes precedence over inconsistent examples in the cheat sheet.
+
+## Build and verification
+- [ ] Ubuntu GitHub Actions: locked release compilation and unit/integration tests; verify successful run.
+- [ ] Windows PowerShell build and compile scripts: local validation on Windows MSVC toolchain pending.
+- [ ] Verify numeric widths, boolean conversion, formatting, mixed string arithmetic and ByRef temporary semantics against XPscript. Bootstrap uses Byte=u8, Integer=i32, Long=i64, Single=f32, Double=f64; these are provisional until parity tests pass.
+- [ ] Complete source-span diagnostics and reject unsupported language features with dedicated errors.
+- [ ] Add runtime Application members, then --info, platform/RID and remaining options individually.
+
+## Built-in library and editor metadata
+
+- [BUILTINS-TODO.md](BUILTINS-TODO.md): individual LotusScript functions, XPscript extensions and editor inventory candidates.
+- [Machine-readable API inventory](docs/api-inventory.md): reference editor generation and compiler-owned inventory architecture.
+- [ ] Initial built-in string/math functions and symbol JSON export: verify Linux CI and complete reference parity.
