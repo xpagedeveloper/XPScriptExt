@@ -1,12 +1,17 @@
 # Module state
 
-A scalar `Dim name As type` declaration outside a procedure creates one persistent slot per native program execution. Procedures share the slot, including recursive calls, direct lowering and control-flow graph lowering. ByRef parameters alias the slot. New program executions start with the normal scalar defaults. Module arrays, name shadowing and full reference parity remain pending.
+A `Dim name As type` declaration outside a procedure creates one persistent slot per native program execution. Procedures share the slot, including recursive calls, direct lowering and control-flow graph lowering. ByRef scalar parameters and element aliases use existing slot semantics.
+
+Module arrays support fixed and dynamic declarations, indexed access, ReDim, ReDim Preserve and Erase. Fixed bounds must be constant expressions and are checked at compile time. Module slots are initialized in declaration order before Main, with allocation failures reported as typed script errors. New executions start with fresh state. Name shadowing and full reference parity remain pending.
 
 ```xps
 Option Declare
 Dim counter As Long
 Dim labelText As String
 Dim total As Currency
+Const upper = 2
+Dim fixed(1 To upper) As Long
+Dim dynamicValues() As Long
 
 Sub Main()
     Print counter
@@ -22,6 +27,18 @@ Sub Main()
     Print labelText
     Call Recurse(3)
     Print counter
+    Call AllocateArrays()
+    Call Change(fixed(1))
+    Call ModifyArrays()
+    Print fixed(1)
+    Print dynamicValues(2)
+    Print UBound(dynamicValues)
+    Erase fixed
+    Print fixed(1)
+    Erase dynamicValues
+    On Error Resume Next
+    Print dynamicValues(2)
+    Print Err()
 End Sub
 
 Sub Increment()
@@ -45,6 +62,18 @@ Sub Recurse(ByVal depth As Integer)
         Call Recurse(depth - 1)
     End If
 End Sub
+
+Sub AllocateArrays()
+    fixed(1) = 5
+    ReDim dynamicValues(1 To 2)
+    dynamicValues(2) = 7
+End Sub
+
+Sub ModifyArrays()
+    On Error Resume Next
+    ReDim Preserve dynamicValues(1 To 3)
+    dynamicValues(2) = dynamicValues(2) + 1
+End Sub
 ```
 
 Expected output:
@@ -58,4 +87,9 @@ Expected output:
 0.3
 shared
 16
+15
+8
+3
+0
+9
 ```

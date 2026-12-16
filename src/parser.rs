@@ -84,8 +84,9 @@ impl Parser {
             }else if self.word("dim") {
                 let line=self.line();
                 let name=self.name()?;
+                let bounds=if self.peek()==&Kind::Sym('('){Some(self.array_bounds()?)}else{None};
                 let ty=self.ty()?;
-                module_variables.push((line,name,ty));
+                module_variables.push((line,name,ty,bounds));
                 self.eol()?;
             }else{procedures.push(self.proc()?);}
         }

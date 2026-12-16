@@ -2,6 +2,9 @@ Option Declare
 Dim counter As Long
 Dim labelText As String
 Dim total As Currency
+Const upper = 2
+Dim fixed(1 To upper) As Long
+Dim dynamicValues() As Long
 
 Sub Main()
     Print counter
@@ -17,6 +20,18 @@ Sub Main()
     Print labelText
     Call Recurse(3)
     Print counter
+    Call AllocateArrays()
+    Call Change(fixed(1))
+    Call ModifyArrays()
+    Print fixed(1)
+    Print dynamicValues(2)
+    Print UBound(dynamicValues)
+    Erase fixed
+    Print fixed(1)
+    Erase dynamicValues
+    On Error Resume Next
+    Print dynamicValues(2)
+    Print Err()
 End Sub
 
 Sub Increment()
@@ -39,4 +54,16 @@ Sub Recurse(ByVal depth As Integer)
         counter = counter + 1
         Call Recurse(depth - 1)
     End If
+End Sub
+
+Sub AllocateArrays()
+    fixed(1) = 5
+    ReDim dynamicValues(1 To 2)
+    dynamicValues(2) = 7
+End Sub
+
+Sub ModifyArrays()
+    On Error Resume Next
+    ReDim Preserve dynamicValues(1 To 3)
+    dynamicValues(2) = dynamicValues(2) + 1
 End Sub

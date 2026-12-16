@@ -65,3 +65,13 @@ pub(super) fn evaluate(e:&Expr,ty:Option<Ty>,values:&HashMap<String,Value>)->Res
         Value(match ty{Some(t)=>assign_value(target(t),v),None=>v})
     }).map_err(|e|crate::debug::diagnostic(format!("constant initializer: {}",e.description)))
 }
+
+pub(super) fn array_bounds(bounds:&[(Expr,Expr)],values:&HashMap<String,Value>)->Result<String,String>{
+    if bounds.is_empty(){return Ok("vec![]".into());}
+    catch_script(||{
+        let evaluated=bounds.iter().map(|(low,high)|(eval(low,values,false),eval(high,values,false))).collect();
+        let (dimensions,_)=array_dimensions(evaluated);
+        let code=dimensions.iter().map(|(low,high)|format!("(V::Integer({low}),V::Integer({high}))")).collect::<Vec<_>>().join(",");
+        format!("vec![{code}]")
+    }).map_err(|e|crate::debug::diagnostic(format!("module array bounds: {}",e.description)))
+}
