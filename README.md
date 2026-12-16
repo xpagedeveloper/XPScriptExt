@@ -56,3 +56,7 @@ This is an initial implementation, not verified compatibility with XPscript. Num
 ## Filesystem portability
 
 All compiler and runtime filesystem functionality targets Linux, Windows and macOS. See [the filesystem portability contract](docs/filesystem-portability.md) for required behavior and platform tests. Linux remains the standard automated compiler test platform; native Windows/macOS verification is required for a full portability claim.
+
+## Coding agent skill
+
+[Ponytail](https://github.com/DietrichGebert/ponytail) is available as a repository-local skill at `.agents/skills/ponytail/SKILL.md` (MIT, pinned upstream revision `c01848810e995f356b91dfcf5d1d24fa8c5dda67`). [AGENTS.md](AGENTS.md) applies its minimal-complete-change rules while preserving project compatibility, regression testing, security and branch/merge requirements. No agent hooks or new Cargo dependencies are installed.
