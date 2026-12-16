@@ -24,7 +24,7 @@ pub(crate) fn lex_text(source: &str) -> Result<Vec<Token>, String> {
                     match chars.next() {
                         Some('"') if chars.peek() == Some(&'"') => { chars.next(); s.push('"'); }
                         Some('"') => break,
-                        None | Some('\n' | '\r') => return Err(format!("line {line}: unterminated string")),
+                        None | Some('\n' | '\r') => return Err(crate::debug::diagnostic(format!("line {line}: unterminated string"))),
                         Some(c) => s.push(c),
                     }
                 }
@@ -45,11 +45,11 @@ pub(crate) fn lex_text(source: &str) -> Result<Vec<Token>, String> {
                 if chars.peek() == Some(&'.') {
                     s.push(chars.next().unwrap());
                     while chars.peek().is_some_and(|c| c.is_ascii_digit()) { s.push(chars.next().unwrap()); }
-                    let n: f64 = s.parse().map_err(|_| format!("line {line}: invalid number"))?;
-                    if !n.is_finite() { return Err(format!("line {line}: non-finite number")); }
+                    let n: f64 = s.parse().map_err(|_| crate::debug::diagnostic(format!("line {line}: invalid number")))?;
+                    if !n.is_finite() { return Err(crate::debug::diagnostic(format!("line {line}: non-finite number"))); }
                     Kind::Float(n, s)
                 } else {
-                    Kind::Int(s.parse().map_err(|_| format!("line {line}: integer out of range"))?)
+                    Kind::Int(s.parse().map_err(|_| crate::debug::diagnostic(format!("line {line}: integer out of range")))?)
                 }
             }
             '<' | '>' | '=' if chars.peek().is_some_and(|n| matches!((c,*n),('<','=')|('>','=')|('<','>')|('>','<')|('=','<')|('=','>'))) => {
@@ -58,7 +58,7 @@ pub(crate) fn lex_text(source: &str) -> Result<Vec<Token>, String> {
             }
             '<' | '>' => Kind::Rel(c.to_string()),
             '(' | ')' | ',' | ':' | '=' | '+' | '-' | '*' | '/' | '\\' | '&' => Kind::Sym(c),
-            _ => return Err(format!("line {line}: unsupported character {c:?}")),
+            _ => return Err(crate::debug::diagnostic(format!("line {line}: unsupported character {c:?}"))),
         };
         let newline = kind == Kind::Newline;
         tokens.push(Token { kind, line, spelling });

@@ -1,3 +1,4 @@
+pub mod debug;
 pub mod ast;
 pub mod lexer;
 pub mod parser;
@@ -19,7 +20,13 @@ mod source;
 
 /// Compile a source file and its includes using file-local source locations.
 pub fn compile_file(path: &std::path::Path) -> Result<String, String> {
+    let start=std::time::Instant::now();
+    debug::trace(format_args!("loading and lexing {}",path.display()));
     let (tokens,files)=source::load(path)?;
+    debug::trace(format_args!("parsing {} tokens from {} source file(s)",tokens.len(),files.len()));
     let program=parser::parse(tokens).map_err(|e|source::remap_error(e,&files))?;
-    codegen::generate_with_sources(&program,&files).map_err(|e|source::remap_error(e,&files))
+    debug::trace(format_args!("generating Rust for {} procedure(s)",program.procedures.len()));
+    let code=codegen::generate_with_sources(&program,&files).map_err(|e|source::remap_error(e,&files))?;
+    debug::trace(format_args!("generated {} Rust bytes in {:?}",code.len(),start.elapsed()));
+    Ok(code)
 }

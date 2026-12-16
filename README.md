@@ -72,3 +72,7 @@ All project documentation and development records are written in English. Use Po
 ## Built-in reference
 
 See the [individual function documentation](docs/functions/README.md) for executable examples, syntax and expected outputs. The [machine-readable API catalog](docs/api.json) is synchronized with `xpscriptext symbols --result-format json`. CI checks registry coverage and executes the documented examples.
+
+## Debug diagnostics
+
+Use `xpscriptext run --debug source.xps`, `xpscriptext compile source.xps --debug`, or `xpscriptext validate source.xps --debug` to diagnose compiler internals. Debug logging goes to stderr, preserves XPScript error semantics and does not change the symbol catalog. See [native debug diagnostics](docs/debug.md).

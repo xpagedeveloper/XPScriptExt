@@ -51,7 +51,8 @@ Keep ordinary procedures on direct Rust code generation. Procedures requiring ar
 | --single-file / --singlefile true/false | pending native packaging semantics |
 | --result-format text/json/xml | pending diagnostic schema parity |
 | validate SOURCE / --stdin / --filename | file validation implemented; --stdin/--filename pending |
-| --debug / --no-daemon | pending debugging and cache semantics |
+| --debug | Initial native diagnostic mode: compiler phases, Rust error sites and backtraces; normal script error handling unchanged |
+| --no-daemon | pending cache semantics |
 | --security off/warn/strict | pending actual Cargo and native dependency audit |
 | --restricted / repeatable --source-root | pending include sandbox |
 | --preprocessor SPEC | pending explicit trusted preprocessing design |
@@ -130,3 +131,7 @@ Implemented Err, Erl, Error and Error$ (bare and callable forms; Error/Error$ ac
 ## Source includes and error origin inspection
 
 Implemented compile-time Include with native relative and absolute .xps paths, nested include expansion, include-once identity, cycle rejection, BOM-aware input and file-local source mapping. ErrFunc and ErrFile return the original failing procedure spelling and source file name; Erl remains physical and include-local. All CLI compilation modes use the same path-aware loader. See docs/source-includes.md. Restricted source roots, complete multi-file diagnostic spans and native Windows/macOS verification remain pending.
+
+## Native debug diagnostics
+
+Initial --debug for compile, run, validate, and bare-source compilation. Compiler diagnostics include Rust source file/line/column, native rustc diagnostics remain visible, and failed native builds retain generated Rust locally. Debug executables include native debug symbols and an unexpected-panic hook. Typed script errors, error numbers, handlers, resume targets and error origin APIs are unchanged. See docs/debug.md. The --info, dependency auditing, daemon/cache and complete reference CLI parity tasks remain pending.

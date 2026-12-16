@@ -6,7 +6,8 @@ struct Parser { tokens: Vec<Token>, pos: usize }
 impl Parser {
     fn peek(&self) -> &Kind { &self.tokens[self.pos].kind }
     fn line(&self) -> usize { self.tokens[self.pos].line }
-    fn err<T>(&self, msg: &str) -> Res<T> { Err(format!("line {}: {msg}", self.line())) }
+    #[track_caller]
+    fn err<T>(&self, msg: &str) -> Res<T> { Err(crate::debug::diagnostic(format!("line {}: {msg}", self.line()))) }
     fn take(&mut self) -> Kind {
         let k = self.peek().clone();
         if k != Kind::Eof { self.pos += 1; }
@@ -35,7 +36,7 @@ impl Parser {
     fn ty(&mut self) -> Res<Ty> {
         self.need_word("as")?;
         match self.take() {
-            Kind::Word(s) => Ty::parse(&s).ok_or_else(|| format!("line {}: unsupported type {s}", self.line())),
+            Kind::Word(s) => Ty::parse(&s).ok_or_else(|| crate::debug::diagnostic(format!("line {}: unsupported type {s}", self.line()))),
             _ => self.err("expected scalar type"),
         }
     }
@@ -56,7 +57,7 @@ impl Parser {
                 let line = self.line();
                 let Kind::Text(name) = self.take() else { return self.err("Option Charset requires a quoted charset name"); };
                 charset = Some(crate::charset::Charset::parse(&name)
-                    .ok_or_else(|| format!("line {line}: unsupported charset {name:?}"))?);
+                    .ok_or_else(|| crate::debug::diagnostic(format!("line {line}: unsupported charset {name:?}")))?);
             } else {
                 return self.err("expected Option Declare or Option Charset");
             }

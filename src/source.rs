@@ -25,27 +25,28 @@ struct Loader {
 }
 impl Loader {
     fn expand(&mut self,path:&Path)->Result<(),String> {
-        let path=fs::canonicalize(path).map_err(|e|format!("{}: {e}",path.display()))?;
-        let meta=fs::metadata(&path).map_err(|e|format!("{}: {e}",path.display()))?;
-        if !meta.is_file(){return Err(format!("{}: source must be a regular file",path.display()));}
+        let path=fs::canonicalize(path).map_err(|e|crate::debug::diagnostic(format!("{}: {e}",path.display())))?;
+        crate::debug::trace(format_args!("source {}",path.display()));
+        let meta=fs::metadata(&path).map_err(|e|crate::debug::diagnostic(format!("{}: {e}",path.display())))?;
+        if !meta.is_file(){return Err(crate::debug::diagnostic(format!("{}: source must be a regular file",path.display())));}
         let key=identity(&path,&meta);
         if let Some(i)=self.stack.iter().position(|(id,_)|id==&key){
             let mut chain:Vec<_>=self.stack[i..].iter().map(|(_,p)|p.display().to_string()).collect();
             chain.push(path.display().to_string());
-            return Err(format!("Include cycle detected: {}",chain.join(" -> ")));
+            return Err(crate::debug::diagnostic(format!("Include cycle detected: {}",chain.join(" -> "))));
         }
         if self.seen.contains(&key){return Ok(());}
-        if self.stack.len()>=128{return Err("Include nesting exceeds 128 files".into());}
+        if self.stack.len()>=128{return Err(crate::debug::diagnostic("Include nesting exceeds 128 files"));}
         self.seen.insert(key.clone());
         self.stack.push((key,path.clone()));
-        let bytes=fs::read(&path).map_err(|e|format!("{}: {e}",path.display()))?;
-        let text=decode_text_input(&bytes,Charset::Utf8).map_err(|e|format!("{}: {e}",path.display()))?;
+        let bytes=fs::read(&path).map_err(|e|crate::debug::diagnostic(format!("{}: {e}",path.display())))?;
+        let text=decode_text_input(&bytes,Charset::Utf8).map_err(|e|crate::debug::diagnostic(format!("{}: {e}",path.display())))?;
         // Normalize lone CR as well as CRLF, so physical source lines remain consistent.
         let text=text.replace("\r\n","\n").replace('\r',"\n");
         let mut tokens=lexer::lex_text(&text).map_err(|e|format!("{}: {e}",path.display()))?;
         let eof=tokens.pop().expect("lexer always emits EOF");
         let first=self.next_line;
-        self.next_line=self.next_line.checked_add(eof.line).ok_or("source line overflow")?;
+        self.next_line=self.next_line.checked_add(eof.line).ok_or_else(||crate::debug::diagnostic("source line overflow"))?;
         self.files.push(SourceFile{path:path.clone(),first,lines:eof.line});
         // Each physical file gets disjoint line IDs before recursion; the order of tokens
         // is the textual expansion order, not the numerical order of those IDs.
@@ -57,24 +58,24 @@ impl Loader {
             if matches!(line.first().map(|t|&t.kind),Some(Kind::Word(s)) if s=="include"){
                 let site=format!("{}({})",path.display(),line[0].line);
                 let [_,Token{kind:Kind::Text(name),..}]=line else {
-                    return Err(format!("{site}: expected Include \"file.xps\""));
+                    return Err(crate::debug::diagnostic(format!("{site}: expected Include \"file.xps\"")));
                 };
-                if name.is_empty(){return Err(format!("{site}: Include requires a source path"));}
+                if name.is_empty(){return Err(crate::debug::diagnostic(format!("{site}: Include requires a source path")));}
                 let target=Path::new(name);
                 if !target.extension().and_then(|e|e.to_str()).is_some_and(|e|e.eq_ignore_ascii_case("xps")){
-                    return Err(format!("{site}: Include requires a .xps source file"));
+                    return Err(crate::debug::diagnostic(format!("{site}: Include requires a .xps source file")));
                 }
                 // Do not reinterpret a foreign Windows drive/UNC path as a Unix filename.
                 #[cfg(not(windows))]
                 if name.as_bytes().get(1)==Some(&b':')||name.starts_with('\\'){
-                    return Err(format!("{site}: Windows path is not a native absolute path"));
+                    return Err(crate::debug::diagnostic(format!("{site}: Windows path is not a native absolute path")));
                 }
                 #[cfg(windows)]
                 if target.has_root()&&!target.is_absolute() ||
                     matches!(target.components().next(),Some(std::path::Component::Prefix(_)))&&!target.is_absolute(){
-                    return Err(format!("{site}: Include requires a relative or fully qualified absolute path"));
+                    return Err(crate::debug::diagnostic(format!("{site}: Include requires a relative or fully qualified absolute path")));
                 }
-                let target=if target.is_absolute(){target.to_path_buf()}else{path.parent().ok_or("source has no parent directory")?.join(target)};
+                let target=if target.is_absolute(){target.to_path_buf()}else{path.parent().ok_or_else(||crate::debug::diagnostic("source has no parent directory"))?.join(target)};
                 self.expand(&target).map_err(|e|format!("{site}: {e}"))?;
             }else{
                 self.tokens.extend(line.iter().cloned().map(|mut t|{t.line+=first-1;t}));

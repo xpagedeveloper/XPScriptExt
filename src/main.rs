@@ -1,15 +1,26 @@
 use std::{env, fs, path::{Path, PathBuf}, process::{Command, ExitCode}, time::{SystemTime, UNIX_EPOCH}};
 
-struct Temp(PathBuf);
+use xpscriptext::debug;
+
+struct Temp(PathBuf, bool);
 impl Temp {
     fn new() -> Result<Self, String> {
         let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?.as_nanos();
         let path = env::temp_dir().join(format!("xpscriptext-{}-{stamp}", std::process::id()));
-        fs::create_dir(&path).map_err(|e| e.to_string())?;
-        Ok(Self(path))
+        let mut builder=fs::DirBuilder::new();
+        #[cfg(unix)] { use std::os::unix::fs::DirBuilderExt; builder.mode(0o700); }
+        builder.create(&path).map_err(|e| e.to_string())?;
+        Ok(Self(path,false))
     }
 }
-impl Drop for Temp { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
+impl Drop for Temp {
+    fn drop(&mut self) {
+        if self.1 {
+            use std::io::Write;
+            let _=writeln!(std::io::stderr().lock(),"[xps debug] retained generated source directory: {}",self.0.display());
+        }else{let _=fs::remove_dir_all(&self.0);}
+    }
+}
 
 fn split_args(s: &str) -> Result<Vec<String>, String> {
     let mut args = Vec::new();
@@ -27,7 +38,10 @@ fn split_args(s: &str) -> Result<Vec<String>, String> {
 }
 fn execute() -> Result<i32, String> {
     let mut args = env::args().skip(1).peekable();
+    let mut debug_mode=false;
+    if args.peek().is_some_and(|s|s=="--debug"){args.next();debug_mode=true;}
     if args.peek().map(String::as_str) == Some("symbols") {
+        if debug_mode{return Err("--debug is supported for compile, run and validate".into());}
         args.next();
         let mut search = String::new();
         let mut format = "text".to_string();
@@ -54,7 +68,7 @@ fn execute() -> Result<i32, String> {
     }
 
     if args.peek().is_none() || matches!(args.peek().map(String::as_str), Some("--help" | "-h")) {
-        println!("xpscriptext compile SOURCE [-o OUTPUT]\nxpscriptext run SOURCE [--Args \"arg1 arg2\"]\nxpscriptext validate SOURCE\nxpscriptext symbols [--search TEXT] [--result-format text|json]");
+        println!("xpscriptext compile SOURCE [-o OUTPUT] [--debug]\nxpscriptext run SOURCE [--Args \"arg1 arg2\"] [--debug]\nxpscriptext validate SOURCE [--debug]\nxpscriptext symbols [--search TEXT] [--result-format text|json]");
         return Ok(0);
     }
     let cmd = if matches!(args.peek().map(String::as_str), Some("compile" | "run" | "validate")) { args.next().unwrap() } else { "compile".into() };
@@ -64,6 +78,7 @@ fn execute() -> Result<i32, String> {
     let mut args_seen = false;
     while let Some(a) = args.next() {
         match a.as_str() {
+            "--debug" if !debug_mode => debug_mode=true,
             "-o" | "--output" if cmd == "compile" && output.is_none() => {
                 output = Some(PathBuf::from(args.next().ok_or("missing output path")?));
             }
@@ -76,20 +91,36 @@ fn execute() -> Result<i32, String> {
         }
     }
     let source = source.ok_or("missing source path")?;
+    if debug_mode{debug::install_compiler_panic_hook();}
+    debug::with_enabled(debug_mode,||run_command(&cmd,source,output,program_args))
+}
+fn run_command(cmd:&str,source:PathBuf,output:Option<PathBuf>,program_args:Vec<String>)->Result<i32,String>{
+    debug::trace(format_args!("command {cmd}; source {}",source.display()));
     let code = xpscriptext::compile_file(&source)?;
-    let temp = Temp::new()?;
+    let mut temp = Temp::new().map_err(debug::diagnostic)?;
     let generated = temp.0.join("generated.rs");
-    fs::write(&generated, code).map_err(|e| e.to_string())?;
+    fs::write(&generated, code).map_err(|e|debug::diagnostic(format!("{}: {e}",generated.display())))?;
     let executable = temp.0.join(if cfg!(windows) { "app.exe" } else { "app" });
     let compiler = env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
+    debug::trace(format_args!("native compiler {:?}; generated Rust {}",compiler,generated.display()));
     let mut rustc = Command::new(compiler);
     rustc.arg("--edition=2021").arg("--crate-name=xps_app").arg("-C").arg("opt-level=2");
     if cmd == "validate" { rustc.arg("--emit=metadata"); }
-    let status = rustc.arg(&generated).arg("-o").arg(&executable).status().map_err(|e| format!("rustc: {e}"))?;
-    if !status.success() { return Err("native compilation failed".into()); }
+    if debug::enabled(){rustc.args(["-C","debuginfo=2"]);}
+    // Preserve the actual Rust input only when an opt-in native build fails.
+    temp.1=debug::enabled();
+    let start=std::time::Instant::now();
+    let status = rustc.arg(&generated).arg("-o").arg(&executable).status().map_err(|e|debug::diagnostic(format!("rustc: {e}")))?;
+    debug::trace(format_args!("rustc {status} after {:?}",start.elapsed()));
+    if !status.success() { return Err(debug::diagnostic("native compilation failed")); }
+    temp.1=false;
     if cmd == "validate" { println!("Validation succeeded"); return Ok(0); }
     if cmd == "run" {
-        let status = Command::new(&executable).args(program_args).status().map_err(|e| e.to_string())?;
+        debug::trace("executing native program");
+        let status = Command::new(&executable).args(program_args).status().map_err(|e|debug::diagnostic(e.to_string()))?;
+        debug::trace(format_args!("native program {status}"));
+        // Script errors exit 1. Retain generated source for abnormal native failures.
+        temp.1=debug::enabled()&&!status.success()&&status.code()!=Some(1);
         return Ok(status.code().unwrap_or(1));
     }
     let out = output.unwrap_or_else(|| {
