@@ -17,7 +17,7 @@ fn resume_error_paths() {
     for (program,stdout,error) in [
         ("Sub Main()\nResume\nEnd Sub\n","",Some("XPScript error 20")),
         ("Sub Main()\nOn Error Resume Next\nError 5\nOn Error GoTo 0\nError 123\nEnd Sub\n","",Some("XPScript error 123")),
-        ("Sub Main()\nDim n As Long\nOn Error GoTo H\nIf n = 0 Then Error 5\nPrint \"retried\"\nExit Sub\nH:\nn = 1\nResume 0\nEnd Sub\n","retried\n",None),
+        ("Sub Main()\nDim n As Long\nOn Error GoTo H\nPrint 1 / n\nPrint \"retried\"\nExit Sub\nH:\nn = 1\nResume 0\nEnd Sub\n","1\nretried\n",None),
         ("Sub Main()\nOn Error GoTo H\nError 5\nError 5\nPrint \"twice\"\nExit Sub\nH:\nPrint \"caught\"\nResume Next\nEnd Sub\n","caught\ncaught\ntwice\n",None),
         ("Sub Main()\nOn Error Resume Next\nOn Error GoTo H\nError 5\nPrint \"wrong\"\nH:\nPrint \"goto\"\nEnd Sub\n","goto\n",None),
         ("Sub Main()\nOn Error GoTo H\nOn Error Resume Next\nError 5\nPrint \"next\"\nExit Sub\nH:\nPrint \"wrong\"\nEnd Sub\n","next\n",None),
