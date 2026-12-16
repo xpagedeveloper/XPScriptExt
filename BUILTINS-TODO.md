@@ -109,6 +109,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `Join` — initial implementation; Linux verified; full reference parity pending
 - [ ] `LBound` — pending
 - [ ] `ListTag` — initial list ForAll alias implementation; parity verification pending
+- [ ] `ListCount` — XPScriptExt extension; constant-time Long entry count; Linux CI pending
 - [x] `Split` — initial implementation; Linux verified; full reference parity pending
 - [ ] `UBound` — pending
 

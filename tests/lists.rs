@@ -78,3 +78,29 @@ fn invalid_list_iteration(){
         assert!(xpscriptext::compile(source).is_err(),"{source}");
     }
 }
+
+#[test]
+fn list_count_native(){
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/list-count.xps");
+    for debug in [false,true]{
+        let mut cmd=std::process::Command::new(env!("CARGO_BIN_EXE_xpscriptext"));
+        cmd.arg("run").arg(&source);
+        if debug{cmd.arg("--debug");}
+        let out=cmd.output().unwrap();
+        assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n3\n3\n3\n2\n0\n0\n2\n2\n1\n");
+    }
+}
+#[test]
+fn invalid_list_count(){
+    for source in [
+        "Sub Main()\nPrint ListCount()\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nPrint ListCount(x,x)\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nPrint ListCount(x(1))\nEnd Sub",
+        "Sub Main()\nDim x As Variant\nPrint ListCount(x)\nEnd Sub",
+        "Sub Main()\nDim x(2) As Long\nPrint ListCount(x)\nEnd Sub",
+        "Sub Main()\nPrint ListCount(1)\nEnd Sub",
+    ]{
+        assert!(xpscriptext::compile(source).is_err(),"{source}");
+    }
+}

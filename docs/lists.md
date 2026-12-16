@@ -75,3 +75,7 @@ second
 ```
 
 The native loop follows the reference LSList.Aliases snapshot-key behavior. Existing array ForAll retains its separate value-snapshot semantics.
+
+## ListCount
+
+The XPScriptExt extension `ListCount(list)` returns a Long containing the number of stored entries. It uses HashMap::len in constant time. Null and Empty values count as entries; replacing an existing key leaves the count unchanged. Erase updates the count through the same map. See [ListCount](functions/listcount.md).

@@ -157,6 +157,7 @@ Current implemented functions and statements, with complete runnable programs an
 | [IsArray](isarray.md) | `IsArray(value)` | Boolean | Test whether a value contains an array. |
 | [IsElement](iselement.md) | `IsElement(list(tag))` | Boolean | Test whether a list contains a tag without reading its value. |
 | [ListTag](listtag.md) | `ListTag(item)` | String | Return the string tag of an active list ForAll alias. |
+| [ListCount](listcount.md) | `ListCount(list)` | Long | Return the number of entries in a list. |
 | [Split](split.md) | `Split(text [, delimiter [, count [, compare]]])` | String array | Split text into an allocated string array. |
 | [Join](join.md) | `Join(values [, delimiter])` | String | Join array elements using a delimiter. |
 | [Array](array.md) | `Array(value1, value2, ...)` | Variant | Create an allocated Variant array from values. |

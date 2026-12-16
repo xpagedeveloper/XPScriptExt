@@ -127,6 +127,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "IsArray", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test whether a value contains an array.", section: "array", conversion: None },
     Builtin { name: "IsElement", min: 1, max: 1, parameters: "list(tag)", returns: "Boolean", description: "Test whether a list contains a tag without reading its value.", section: "list", conversion: None },
     Builtin { name: "ListTag", min: 1, max: 1, parameters: "item", returns: "String", description: "Return the string tag of an active list ForAll alias.", section: "list", conversion: None },
+    Builtin { name: "ListCount", min: 1, max: 1, parameters: "list", returns: "Long", description: "Return the number of entries in a list.", section: "list", conversion: None },
     Builtin { name: "Split", min: 1, max: 4, parameters: "text [, delimiter [, count [, compare]]]", returns: "String array", description: "Split text into an allocated string array.", section: "array", conversion: None },
     Builtin { name: "Join", min: 1, max: 2, parameters: "values [, delimiter]", returns: "String", description: "Join array elements using a delimiter.", section: "array", conversion: None },
     Builtin { name: "Array", min: 0, max: 32768, parameters: "value1, value2, ...", returns: "Variant", description: "Create an allocated Variant array from values.", section: "array", conversion: None },

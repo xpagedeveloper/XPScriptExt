@@ -1,0 +1,31 @@
+Option Declare
+Sub Main()
+    Dim entries List As Variant
+    Print ListCount(entries)
+    entries("name") = "Fredrik"
+    entries("empty") = Empty
+    entries("null") = Null
+    Print ListCount(entries)
+    entries("name") = "Changed"
+    Print ListCount(entries)
+    Erase entries("missing")
+    Print ListCount(entries)
+    Erase entries("empty")
+    Print ListCount(entries)
+    Erase entries
+    Print ListCount(entries)
+    Call Managed()
+End Sub
+Sub Managed()
+    On Error Resume Next
+    Dim entries List As Long
+    Print ListCount(entries)
+    entries("first") = 1
+    entries("second") = 2
+    ForAll item In entries
+        item = item + 1
+        Print ListCount(entries)
+    End ForAll
+    Erase entries("first")
+    Print ListCount(entries)
+End Sub

@@ -71,3 +71,8 @@ fn list_forall_advance(list:&Slot,snapshot:&Slot,cursor:&Slot,tag:&Slot)->bool{
     }
     false
 }
+
+fn list_count(value:&V)->V{
+    let count=list_ref(value).borrow().values.len();
+    V::Long(i64::try_from(count).unwrap_or_else(|_|script_error(6,"list count overflow")))
+}

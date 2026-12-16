@@ -563,6 +563,12 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
             let values = args.iter().map(|a| expr(a, scope, procs)).collect::<Result<Vec<_>, _>>()?;
             return Ok(format!("randomize(vec![{}])", values.join(", ")));
         }
+        if n=="listcount" {
+            if let Expr::Var(name)=&args[0]{
+                if scope.list_type(name).is_some(){return Ok(format!("list_count(&get(&v_{name}))"));}
+            }
+            return Err(crate::debug::diagnostic("ListCount requires a declared list"));
+        }
         if n=="listtag" {
             if let Expr::Var(name)=&args[0]{
                 if scope.list_aliases.contains(name){return Ok(format!("list_tag(&v_{name})"));}
