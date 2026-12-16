@@ -1,0 +1,160 @@
+Option Declare
+
+Function Pick(ByRef calls As Long, ByVal value As Long) As Long
+    calls = calls + 1
+    Pick = value
+End Function
+
+Function Grade(ByVal n As Long) As String
+    Select Case n
+    Case Is < 0
+        Grade = "negative"
+    Case 0, 1
+        Grade = "low"
+    Case 2 To 5
+        Grade = "range"
+    Case Is >= 6
+        Grade = "high"
+    Case Else
+        Grade = "fallback"
+    End Select
+End Function
+
+Sub Direct()
+    Dim n As Long
+    Dim calls As Long
+    Dim i As Long
+    For n = -1 To 6
+        Print Grade(n)
+    Next
+    Select Case Pick(calls,3)
+    Case 1
+        Print "wrong"
+    Case 3, Pick(calls,99)
+        Print "selected"
+    Case Else
+        Print "wrong"
+    End Select
+    Print calls
+    Select Case "02"
+    Case 2
+        Print "numeric text"
+    End Select
+    Select Case "b"
+    Case "a" To "c"
+        Print "string range"
+    End Select
+    Select Case CDate("2024-02-29")
+    Case CDate("2024-02-28") To CDate("2024-03-01")
+        Print "date range"
+    End Select
+    Select Case CLng("9223372036854775807")
+    Case CLng("9223372036854775806")
+        Print "wrong"
+    Case Is => CLng("9223372036854775807")
+        Print "exact long"
+    End Select
+    Select Case CCur("1.234567890123456789")
+    Case CCur("1.234567890123456788")
+        Print "wrong"
+    Case CCur("1.234567890123456789")
+        Print "exact currency"
+    End Select
+    Select Case Empty
+    Case 0
+        Print "wrong"
+    Case Empty
+        Print "empty"
+    End Select
+    Select Case Null
+    Case Null
+        Print "null"
+    End Select
+    Select Case 7
+    Case 8
+        Print "wrong"
+    Case Else
+        Print "fallback"
+    End Select
+    Select Case 1
+    Case 1
+        Select Case 2
+        Case 2
+            Dim localValue As Long
+            localValue = 42
+            Print localValue
+        End Select
+    Case 1
+        Print "wrong"
+    End Select
+    Select Case 0
+    Case Else
+        Print "else only"
+    End Select
+    Select Case Pick(calls,0)
+    End Select
+    Print calls
+    Select Case 1
+    Case 1
+    Case Else
+        Print "wrong"
+    End Select
+    For i = 1 To 3
+        Select Case i
+        Case 2
+            Exit For
+        Case Else
+            Print i
+        End Select
+    Next
+    Print i
+End Sub
+
+Sub Flow()
+    Dim divisor As Long
+    Dim calls As Long
+    On Error GoTo Handler
+    Select Case Pick(calls,2)
+    Case 10 / divisor
+        Print "wrong"
+    Case 2
+        GoSub Worker
+        Print "returned"
+    End Select
+    Print calls
+    Exit Sub
+Handler:
+    divisor = 2
+    Resume
+Worker:
+    Select Case 9
+    Case 9
+        Print "worker"
+    End Select
+    Return
+End Sub
+
+Sub Main()
+    Call Direct()
+    Call Flow()
+    On Error Resume Next
+    Select Case 1 / 0
+    Case Else
+        Print "wrong"
+    End Select
+    Print Err()
+    Select Case 1
+    Case 1 / 0
+        Print "wrong"
+    Case Else
+        Print "wrong"
+    End Select
+    Print Err()
+    Select Case 1
+    Case 1
+        Error 77
+        Print "body continued"
+    End Select
+    Print Err()
+    Print "done"
+End Sub

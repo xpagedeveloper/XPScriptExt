@@ -29,7 +29,7 @@ impl Parser {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
                 "dim"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
-                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"error$"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
+                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"select"|"case"|"is"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"error$"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
     }
@@ -94,7 +94,7 @@ impl Parser {
     fn block(&mut self, function: bool) -> Res<Block> {
         let mut body=Vec::new();
         loop {
-            if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"end"|"else"|"elseif"|"next"|"wend"|"loop")) {return Ok(body);}
+            if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"end"|"else"|"elseif"|"next"|"wend"|"loop"|"case")) {return Ok(body);}
             if self.peek()==&Kind::Eof {return self.err("missing block terminator");}
             let line=self.line();
             body.push((line,self.statement(function,false)?));
@@ -130,6 +130,9 @@ impl Parser {
             Stmt::Raise{number,description}
         } else if self.word("if") {
             self.if_statement(function,inline)?
+        } else if self.word("select") {
+            if inline{return self.err("Select Case requires a multiline block");}
+            self.select_statement(function)?
         } else if self.word("for") {
             if inline {return self.err("For requires a multiline block");}
             let variable=self.name()?;self.need_sym('=')?;
@@ -175,6 +178,36 @@ impl Parser {
         } else {
             let n=self.name()?;self.need_sym('=')?;Stmt::Assign(n,self.expr(0)?)
         })
+    }
+    fn select_statement(&mut self,function:bool)->Res<Stmt>{
+        self.need_word("case")?;
+        let selector=self.expr(0)?;self.eol()?;
+        let mut cases=Vec::new();
+        let mut otherwise=Vec::new();
+        while matches!(self.peek(),Kind::Word(s) if s=="case"){
+            let line=self.line();self.take();
+            if self.word("else"){
+                self.eol()?;otherwise=self.block(function)?;
+                if matches!(self.peek(),Kind::Word(s) if s=="case"){return self.err("Case Else must be the final Case");}
+                break;
+            }
+            let mut conditions=Vec::new();
+            loop{
+                let c=if self.word("is"){
+                    let op=match self.take(){Kind::Sym('=')=>"=".to_owned(),Kind::Rel(op)=>op,_=>return self.err("expected Case Is comparison operator")};
+                    CaseCondition::Rel(op,self.expr(0)?)
+                }else{
+                    let start=self.expr(0)?;
+                    if self.word("to"){CaseCondition::Range(start,self.expr(0)?)}else{CaseCondition::Equal(start)}
+                };
+                conditions.push(c);
+                if !self.sym(','){break;}
+            }
+            self.eol()?;
+            cases.push(CaseArm{line,conditions,body:self.block(function)?});
+        }
+        self.need_word("end")?;self.need_word("select")?;
+        Ok(Stmt::Select{selector,cases,otherwise})
     }
     fn loop_condition(&mut self)->Res<Option<(bool,Expr)>> {
         if self.word("while"){Ok(Some((false,self.expr(0)?)))}

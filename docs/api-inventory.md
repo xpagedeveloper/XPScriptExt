@@ -57,3 +57,5 @@ PowerShell (UTF-8 without BOM):
     [IO.File]::WriteAllText((Join-Path $PWD 'docs/api.json'), ($json -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
 
 CI checks snapshot equality, page coverage, signatures and native execution of all documented examples. The editor plugin remains read-only.
+
+Select Case, Case, Case Else and End Select are exported as language keywords, separate from the 112 registered built-ins. Their arity fields refer to the grammar parameter (one expression or condition list), not callable function arguments. See [Select Case](select-case.md).
