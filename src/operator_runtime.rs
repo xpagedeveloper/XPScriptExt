@@ -77,3 +77,36 @@ fn condition_value(v:&V)->bool {
         _=>number(v)!=0.0,
     }
 }
+
+
+// Select Case uses the reference's case-comparison rules, not Variant arithmetic.
+// Empty is CLR-null-like; numeric text participates in numeric matching.
+fn select_order(a:&V,b:&V)->Ordering{
+    match (a,b){
+        (V::Empty,V::Empty)=>return Ordering::Equal,
+        (V::Empty,_)=>return Ordering::Less,
+        (_,V::Empty)=>return Ordering::Greater,
+        _=>{}
+    }
+    if is_numeric(a)&&is_numeric(b){
+        // Keep exact comparisons for supported native integral/decimal values.
+        return numeric_order(a,b);
+    }
+    if matches!(a,V::Date(_))||matches!(b,V::Date(_)){
+        return date_value(a).cmp(&date_value(b));
+    }
+    // shortcut: ordinal UTF-16 until locale/Option Compare support.
+    text(a).encode_utf16().cmp(text(b).encode_utf16())
+}
+fn select_compare(value:&V,op:&str,other:V)->bool{
+    let order=select_order(value,&other);
+    match op{
+        "="=>order==Ordering::Equal,"<>"=>order!=Ordering::Equal,
+        "<"=>order==Ordering::Less,"<="=>order!=Ordering::Greater,
+        ">"=>order==Ordering::Greater,">="=>order!=Ordering::Less,
+        _=>unreachable!("invalid Case Is comparison"),
+    }
+}
+fn select_between(value:&V,low:V,high:V)->bool{
+    select_order(value,&low)!=Ordering::Less && select_order(value,&high)!=Ordering::Greater
+}

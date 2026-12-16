@@ -140,6 +140,12 @@ pub fn documentation_path(name:&str)->String {
     let slug=if name.eq_ignore_ascii_case("Error$"){"error-dollar".to_owned()}else{name.to_ascii_lowercase()};
     format!("docs/functions/{slug}.md")
 }
+pub const SELECT_SYMBOLS:&[(&str,&str,&str,&str,usize)]=&[
+    ("Select Case","Select Case expression","expression","Evaluate a selector once and execute the first matching Case arm.",1),
+    ("Case","Case conditionList","conditionList","Match a value, inclusive range, relational condition or comma-separated conditions.",1),
+    ("Case Else","Case Else","","Execute when no earlier Case matches.",0),
+    ("End Select","End Select","","Terminate a Select Case block.",0),
+];
 pub fn json(search: &str) -> String {
     let mut rows = BUILTINS.iter().filter(|b| b.name.to_ascii_lowercase().contains(&search.to_ascii_lowercase())).map(|b| {
         let syntax = if b.returns == "Void" { format!("{} {}", b.name, b.parameters) } else { format!("{}({})", b.name, b.parameters) };
@@ -153,6 +159,11 @@ pub fn json(search: &str) -> String {
     }
     if INCLUDE_DIRECTIVE.to_ascii_lowercase().contains(&search.to_ascii_lowercase()) {
         rows.push(format!(r#"{{"name":{},"qualifiedName":{},"kind":"directive","syntax":{},"parameters":"path","description":{},"returnType":"Void","writable":false,"source":"src/source.rs","section":"source","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/source-includes.md"}}"#,quote(INCLUDE_DIRECTIVE),quote(INCLUDE_DIRECTIVE),quote(INCLUDE_SYNTAX),quote(INCLUDE_DESCRIPTION)));
+    }
+    for &(name,syntax,parameters,description,arity) in SELECT_SYMBOLS {
+        if name.to_ascii_lowercase().contains(&search.to_ascii_lowercase()){
+            rows.push(format!(r#"{{"name":{},"qualifiedName":{},"kind":"keyword","syntax":{},"parameters":{},"description":{},"returnType":"Void","writable":false,"source":"src/parser.rs","section":"control-flow","minArgs":{},"maxArgs":{},"status":"initial","documentation":"docs/select-case.md"}}"#,quote(name),quote(name),quote(syntax),quote(parameters),quote(description),arity,arity));
+        }
     }
     format!("[{}]", rows.join(","))
 }

@@ -18,7 +18,7 @@ For each language feature, record the reference topic, expected behavior, XPscri
 - [ ] 03 Initial semantic validation, local symbols, native Rust backend and scalar runtime implemented; CI verification pending.
 - [ ] 04 Numeric conversion parity, Byte/Integer/Long/Single/Double/Boolean/String, Currency, Date, Variant and Object; default values, overflow and coercion.
 - [ ] 05 Optional parameters, Exit Sub/Function, comparison and logical operators, If/ElseIf/Else.
-- [ ] 06 For/Next, Do/Loop, While/Wend, Select Case.
+- [x] 06 For/Next, Do/Loop, While/Wend, Select Case (initial implementation).
 - [ ] 07 Constants, module state, Static, arrays, lists, types/classes, property and object semantics.
 - [ ] 08 Includes, source maps, error handling, GoTo/GoSub and compiler diagnostics. Initial Include and error origin implementation added; restricted source roots and full reference parity pending.
 - [ ] 09 Standard library functions in reference order; filesystem, archives, images, HTTP, SMTP/IMAP, databases, desktop.
@@ -33,7 +33,8 @@ Before Select Case, arrays, filesystem and further library expansion:
 - [x] 12c Procedure-local On Error GoTo handler and On Error GoTo 0, error propagation across Function/Sub calls. Initial implementation merged and Linux verified.
 - [x] 12d On Error Resume Next, Resume, Resume Next and Resume label, including nested statement/loop continuation targets. Initial implementation merged and Linux verified.
 - [x] 12e Err, Error/Error$, Erl and native error regression corpus. Initial implementation complete; full external reference parity is tracked separately.
-- [ ] 13 Select Case, then arrays and remaining language/library work.
+- [x] 13 Select Case. Initial implementation; locale and full reference parity pending.
+- [ ] 14 Arrays and remaining language/library work.
 
 Keep ordinary procedures on direct Rust code generation. Procedures requiring arbitrary control transfer use a native CFG; add structured error edges rather than treating Rust panics as script exceptions. No interpreter dependency. Do not mark reference parity complete before testing.
 
@@ -135,3 +136,7 @@ Implemented compile-time Include with native relative and absolute .xps paths, n
 ## Native debug diagnostics
 
 Initial --debug for compile, run, validate, and bare-source compilation. Compiler diagnostics include Rust source file/line/column, native rustc diagnostics remain visible, and failed native builds retain generated Rust locally. Debug executables include native debug symbols and an unexpected-panic hook. Typed script errors, error numbers, handlers, resume targets and error origin APIs are unchanged. See docs/debug.md. The --info, dependency auditing, daemon/cache and complete reference CLI parity tasks remain pending.
+
+## Task 13: Select Case
+
+Implemented native Select Case with value lists, inclusive ranges, relational comparisons, Case Else, nested selections and direct/CFG lowering. Selector evaluation happens once. Case tests and statements retain physical source locations. Retry uses the saved selector, and Resume Next after a failed selector or Case test exits the selection. Added native regressions and four language keyword symbols. Locale/Option Compare, colon-separated statements and full reference parity remain pending.

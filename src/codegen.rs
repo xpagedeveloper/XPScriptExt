@@ -95,6 +95,19 @@ fn condition(e:&Expr,scope:&Scope,procs:&Procs<'_>,short:bool)->Result<String,St
 fn condition_at(e:&Expr,line:usize,scope:&Scope,procs:&Procs<'_>)->Result<String,String> {
     Ok(format!("{{set_source_line({line}); {}}}",condition(e,scope,procs,contains_comparison(e))?))
 }
+fn case_test(arm:&CaseArm,selector:&str,scope:&Scope,procs:&Procs<'_>)->Result<String,String>{
+    let mut tests=Vec::new();
+    for c in &arm.conditions{
+        let test=match c{
+            CaseCondition::Equal(e)=>format!("select_compare(&{selector},\"=\",{})",expr(e,scope,procs)?),
+            CaseCondition::Range(a,b)=>format!("select_between(&{selector},{},{})",expr(a,scope,procs)?,expr(b,scope,procs)?),
+            CaseCondition::Rel(op,e)=>format!("select_compare(&{selector},{op:?},{})",expr(e,scope,procs)?),
+        };
+        tests.push(test);
+    }
+    // Case conditions are considered in order; a match selects the arm once.
+    Ok(tests.join(" || "))
+}
 fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>, loops: &[LoopKind]) -> Result<String, String> {
     Ok(match stmt {
         Stmt::Dim(n, ty) => {
@@ -120,6 +133,22 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                 let branch=emit_block(otherwise,p,&mut scope.clone(),procs,loops)?;
                 writeln!(code,"else {{\n{branch}}}").unwrap();
             }
+            code
+        }
+        Stmt::Select{selector,cases,otherwise}=>{
+            let value=expr(selector,scope,procs)?;
+            let mut code=format!("{{let __selector={value};\n");
+            for (i,arm) in cases.iter().enumerate(){
+                let test=case_test(arm,"__selector",scope,procs).map_err(|e|format!("case at line {}: {e}",arm.line))?;
+                let branch=emit_block(&arm.body,p,&mut scope.clone(),procs,loops)?;
+                let prefix=if i==0{"if"}else{"else if"};
+                writeln!(code,"{prefix} {{set_source_line({}); {test}}} {{\n{branch}}}",arm.line).unwrap();
+            }
+            if !otherwise.is_empty(){
+                let branch=emit_block(otherwise,p,&mut scope.clone(),procs,loops)?;
+                if cases.is_empty(){code.push_str(&branch);}else{writeln!(code,"else {{\n{branch}}}").unwrap();}
+            }
+            code.push('}');
             code
         }
         Stmt::For{variable,start,end,step,body} => {

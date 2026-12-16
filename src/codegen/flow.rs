@@ -1,7 +1,7 @@
 //! Native CFG lowering for procedures containing labels or arbitrary jumps.
 //! Edges are resolved at compile time. The generated Rust dispatches native blocks,
 //! not source strings or bytecode instructions.
-use super::{condition,contains_comparison,expr,statement,Procs,Scope};
+use super::{case_test,condition,contains_comparison,expr,statement,Procs,Scope};
 use crate::ast::*;
 use std::collections::{BTreeMap,HashMap};
 use std::fmt::Write;
@@ -10,6 +10,7 @@ pub(super) fn required(body:&Block)->bool {
     body.iter().any(|(_,s)|match s {
         Stmt::Label(_)|Stmt::GoTo(_)|Stmt::GoSub(_)|Stmt::Return|Stmt::OnError{..}|Stmt::OnErrorResumeNext|Stmt::Resume(_)=>true,
         Stmt::If{branches,otherwise}=>branches.iter().any(|(_,_,b)|required(b))||required(otherwise),
+        Stmt::Select{cases,otherwise,..}=>cases.iter().any(|arm|required(&arm.body))||required(otherwise),
         Stmt::For{body,..}|Stmt::While{body,..}|Stmt::Do{body,..}=>required(body),
         _=>false,
     })
@@ -125,6 +126,26 @@ impl Graph {
                     current=no;
                 }
                 if !otherwise.is_empty(){self.lower_block(otherwise,scope.clone(),loops,current,next,false,p,procs)?;}
+            }
+            Stmt::Select{selector,cases,otherwise}=>{
+                let value=expr(selector,&scope.types,procs)?;
+                let index=self.locals.len();self.locals.push(Ty::Variant);
+                let mut selected=scope.clone();selected.nested.push(index);
+                let mut current=self.alloc();
+                self.set(id,line,scope,format!("put(&__locals[{index}],T::Variant,{value});"),Edge::Next(current));
+                for (i,arm) in cases.iter().enumerate(){
+                    let yes=self.alloc();
+                    let no=if i+1==cases.len()&&otherwise.is_empty(){next}else{self.alloc()};
+                    let test=case_test(arm,&format!("get(&__locals[{index}])"),&scope.types,procs)
+                        .map_err(|e|format!("case at line {}: {e}",arm.line))?;
+                    self.test(current,arm.line,&selected,test,yes,no);
+                    self.nodes[current].after=next;
+                    self.lower_block(&arm.body,selected.clone(),loops,yes,next,false,p,procs)?;
+                    current=no;
+                }
+                if !otherwise.is_empty()||cases.is_empty(){
+                    self.lower_block(otherwise,selected,loops,current,next,false,p,procs)?;
+                }
             }
             Stmt::While{condition:e,body}=>{
                 let yes=self.alloc();

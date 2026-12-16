@@ -145,3 +145,5 @@ Current implemented functions and statements, with complete runnable programs an
 | [Uni](uni.md) | `Uni(text)` | Integer | Return first Unicode scalar or zero. |
 
 [Include](../source-includes.md) | [Option Charset](../text-encoding.md) | [API JSON](../api.json)
+
+[Select Case language reference](../select-case.md)
