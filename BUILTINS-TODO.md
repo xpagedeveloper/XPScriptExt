@@ -78,7 +78,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `CBool` — initial implementation; parity verification pending
 - [ ] `CByte` — initial implementation; parity verification pending
 - [ ] `CCur` — initial implementation; parity verification pending
-- [ ] `CDat` — pending
+- [ ] `CDat` — initial implementation; parity verification pending
 - [ ] `CDbl` — initial implementation; parity verification pending
 - [ ] `CInt` — initial implementation; parity verification pending
 - [ ] `CLng` — initial implementation; parity verification pending
@@ -87,7 +87,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `CVar` — initial implementation; parity verification pending
 - [ ] `DataType` — initial implementation; parity verification pending
 - [ ] `IsArray` — pending
-- [ ] `IsDate` — pending
+- [ ] `IsDate` — initial implementation; parity verification pending
 - [ ] `IsDefined` — pending
 - [ ] `IsElement` — pending
 - [ ] `IsEmpty` — initial implementation; parity verification pending
@@ -198,8 +198,8 @@ Each entry requires a verified signature, implementation, positive and negative 
 
 ## XPscript extensions: Conversion and arrays
 
-- [ ] `CDate` — pending
-- [ ] `CVDate` — pending
+- [ ] `CDate` — initial implementation; parity verification pending
+- [ ] `CVDate` — initial implementation; parity verification pending
 - [ ] `CType` — pending
 - [ ] `Array` — pending
 - [ ] `Explode` — pending
@@ -405,3 +405,7 @@ Distinct V::Null and V::Empty, Variant declarations/parameters/results, CVar, Is
 ## Task 7b: Currency
 
 XPscript uses CLR decimal (96-bit coefficient, scale 0..28), rather than LotusScript's legacy four-decimal storage. XPScriptExt implements checked decimal storage with the same coefficient/scale bounds, decimal literal spelling in Currency assignments/parameters/CCur, exact addition/subtraction/multiplication within intermediate limits, decimal division and ties-to-even rounding, invariant parsing/formatting, and DataType 6 / TypeName CURRENCY. Variant preserves the contained Currency type; existing XPscript-style dynamic arithmetic still converts to Double. Explicit Double/Single conversions and existing Double-returning math functions are not decimal arithmetic. Checked i128 intermediates can reject some extreme valid CLR decimal operations; full CLR precision/rounding, locale parsing and reference parity remain pending. No new dependency. Native regression tests cover decimals, rounding, overflow, conversions and ByVal/ByRef.
+
+## Task 7c: Date
+
+Date stores Gregorian calendar date/time in milliseconds from year 1 through 9999, with the XPscript default of 0001-01-01. CDate, CDat and CVDate support OLE Automation serials, numeric strings, Empty and invariant ISO date/time text. CDbl converts Date to an OLE Automation serial with its negative-fraction convention. IsDate checks Date values and supported text. DataType 7 and TypeName DATE preserve identity in Variant and procedure arguments. ISO formatting is deterministic rather than locale-dependent. Null and invalid dates fail explicitly. Locale-dependent parsing, sub-millisecond precision, date comparisons and calendar arithmetic remain pending. Date/time functions are the next task. Reference: XPScriptRuntimeSource.cs, ReferenceRuntimeExtensionsSource.cs and AdvancedXPScriptTranspiler.cs at the pinned XPscript revision.

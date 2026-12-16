@@ -1,9 +1,9 @@
 // Embedded native scalar runtime. Not a bytecode interpreter.
 use std::{cell::RefCell, rc::Rc};
 #[derive(Clone, Debug)]
-enum V { Byte(u8), Integer(i32), Long(i64), Single(f32), Double(f64), Bool(bool), Str(String), Currency(Decimal), Null, Empty }
+enum V { Byte(u8), Integer(i32), Long(i64), Single(f32), Double(f64), Bool(bool), Str(String), Currency(Decimal), Date(BasicDate), Null, Empty }
 #[derive(Clone, Copy)]
-enum T { Byte, Integer, Long, Single, Double, Boolean, String, Variant, Currency }
+enum T { Byte, Integer, Long, Single, Double, Boolean, String, Variant, Currency, Date }
 type Slot = Rc<RefCell<V>>;
 fn slot(v: V) -> Slot { Rc::new(RefCell::new(v)) }
 fn get(s: &Slot) -> V { s.borrow().clone() }
@@ -21,14 +21,14 @@ fn default_value(t: T) -> V {
     match t {
         T::Byte => V::Byte(0), T::Integer => V::Integer(0), T::Long => V::Long(0),
         T::Single => V::Single(0.0), T::Double => V::Double(0.0),
-        T::Boolean => V::Bool(false), T::String => V::Str(String::new()), T::Variant => V::Empty, T::Currency => V::Currency(Decimal::ZERO),
+        T::Boolean => V::Bool(false), T::String => V::Str(String::new()), T::Variant => V::Empty, T::Currency => V::Currency(Decimal::ZERO), T::Date => V::Date(BasicDate::MIN),
     }
 }
 fn text(v: &V) -> String {
     match v {
         V::Byte(n) => n.to_string(), V::Integer(n) => n.to_string(), V::Long(n) => n.to_string(),
         V::Single(n) => n.to_string(), V::Double(n) => n.to_string(),
-        V::Bool(b) => if *b {"True"} else {"False"}.into(), V::Str(s) => s.clone(), V::Null | V::Empty => String::new(), V::Currency(d) => d.render(),
+        V::Bool(b) => if *b {"True"} else {"False"}.into(), V::Str(s) => s.clone(), V::Null | V::Empty => String::new(), V::Currency(d) => d.render(), V::Date(d) => d.render(),
     }
 }
 fn number(v: &V) -> f64 {
@@ -39,6 +39,7 @@ fn number(v: &V) -> f64 {
         V::Str(s) => s.trim().parse().expect("invalid numeric conversion"),
         V::Empty => 0.0, V::Null => panic!("cannot convert Null to a number"),
         V::Currency(d) => d.render().parse().expect("invalid Currency"),
+        V::Date(_) => panic!("Date requires explicit CDbl conversion"),
     }
 }
 fn integer(v: &V) -> i64 {
@@ -55,12 +56,12 @@ fn coerce(t: T, v: V) -> V {
         T::Integer => V::Integer(i32::try_from(integer(&v)).expect("Integer overflow")),
         T::Long => V::Long(integer(&v)),
         T::Single => { let n = number(&v) as f32; assert!(n.is_finite(), "Single overflow"); V::Single(n) }
-        T::Double => { let n = number(&v); assert!(n.is_finite(), "Double overflow"); V::Double(n) }
+        T::Double => { let n = if let V::Date(d)=&v {d.to_oa()}else{number(&v)}; assert!(n.is_finite(), "Double overflow"); V::Double(n) }
         T::Boolean => V::Bool(match &v {
             V::Bool(b) => *b, V::Str(s) if s.eq_ignore_ascii_case("true") => true,
             V::Str(s) if s.eq_ignore_ascii_case("false") => false, _ => number(&v) != 0.0,
         }),
-        T::String => V::Str(text(&v)), T::Variant => v, T::Currency => V::Currency(decimal(&v)),
+        T::String => V::Str(text(&v)), T::Variant => v, T::Currency => V::Currency(decimal(&v)), T::Date => V::Date(date_value(&v)),
     }
 }
 fn assign_value(t: T, v: V) -> V {
@@ -73,12 +74,12 @@ fn type_info(v: &V) -> (&'static str, i32) {
         V::Byte(_) => ("BYTE",17), V::Integer(_) => ("INTEGER",2), V::Long(_) => ("LONG",3),
         V::Single(_) => ("SINGLE",4), V::Double(_) => ("DOUBLE",5),
         V::Bool(_) => ("BOOLEAN",11), V::Str(_) => ("STRING",8),
-        V::Empty => ("EMPTY",0), V::Null => ("NULL",1), V::Currency(_) => ("CURRENCY",6),
+        V::Empty => ("EMPTY",0), V::Null => ("NULL",1), V::Currency(_) => ("CURRENCY",6), V::Date(_) => ("DATE",7),
     }
 }
 fn is_numeric(v: &V) -> bool {
     match v {
-        V::Bool(_) | V::Empty | V::Null => false,
+        V::Bool(_) | V::Empty | V::Null | V::Date(_) => false,
         // Invariant decimal syntax; culture-specific NumberStyles.Any forms are pending.
         V::Str(s) => s.trim().parse::<f64>().is_ok(),
         _ => true,

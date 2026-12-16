@@ -1,11 +1,11 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Ty { Byte, Integer, Long, Single, Double, Boolean, String, Variant, Currency }
+pub enum Ty { Byte, Integer, Long, Single, Double, Boolean, String, Variant, Currency, Date }
 impl Ty {
     pub fn parse(s: &str) -> Option<Self> {
         Some(match s {
             "byte" => Self::Byte, "integer" => Self::Integer, "long" => Self::Long,
             "single" => Self::Single, "double" => Self::Double,
-            "boolean" => Self::Boolean, "string" => Self::String, "variant" => Self::Variant, "currency" => Self::Currency, _ => return None,
+            "boolean" => Self::Boolean, "string" => Self::String, "variant" => Self::Variant, "currency" => Self::Currency, "date" => Self::Date, _ => return None,
         })
     }
 }

@@ -22,3 +22,5 @@ Encoding entries describe explicit charset support. Byte-string functions use th
 CVar returns Variant while retaining the contained runtime type; IsNull, IsEmpty and IsUnknown are Boolean functions. Null and Empty are language literals, not callable functions.
 
 CCur returns Currency with runtime type code 6. The typed decimal representation retains up to 28 decimal places, subject to the 96-bit coefficient bound. See BUILTINS-TODO.md for range/precision limitations.
+
+CDate, CDat and CVDate return Date (runtime type code 7). IsDate returns Boolean. CDbl supports the Date-to-OLE Automation conversion. Date parsing currently supports invariant ISO text, not all culture-specific formats.

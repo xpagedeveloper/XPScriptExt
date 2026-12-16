@@ -91,6 +91,7 @@ fn decimal(v: &V) -> Decimal {
     match v {
         V::Currency(d)=>*d,
         V::Null=>panic!("cannot convert Null to Currency"),
+        V::Date(_)=>panic!("cannot convert Date to Currency"),
         V::Empty=>Decimal::ZERO,
         V::Bool(b)=>Decimal::fit(if *b {1} else {0},0),
         _=>Decimal::parse(&text(v)),
