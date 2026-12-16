@@ -81,3 +81,5 @@ Array, Split, Join, ArrayAppend, ArrayGetIndex, ArrayReplace, ArrayUnique, Array
 Option Compare Case (default) and Option Compare NoCase set the default comparison for ArrayGetIndex, ArrayUnique and ArraySort. Explicit compare arguments override the default for search and uniqueness. This is initial array-library support, not a general implementation of Option Compare for all string operators. Invariant comparison, empty-array behavior and fixed-array splice restrictions are documented compatibility differences pending full reference-corpus verification.
 
 For list membership and list-specific forms of `Erase`, see [Native Lists](lists.md). Indexed Erase is not supported for arrays.
+
+ForAll over a declared list uses live element aliases instead of the array value snapshot. See [Native Lists](lists.md).

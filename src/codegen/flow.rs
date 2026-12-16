@@ -20,11 +20,16 @@ pub(super) fn required(body:&Block)->bool {
 struct Bindings {
     types:Scope,
     locals:BTreeMap<String,usize>,
+    list_aliases:BTreeMap<String,(usize,usize)>,
     nested:Vec<usize>,
 }
 impl Bindings {
     fn aliases(&self)->String {
-        self.locals.iter().map(|(n,i)|format!("let v_{n}=__locals[{i}].clone();\n")).collect()
+        let mut code:String=self.locals.iter().map(|(n,i)|format!("let v_{n}=__locals[{i}].clone();\n")).collect();
+        for (name,(list,tag)) in &self.list_aliases{
+            writeln!(code,"let v_{name}=Slot::ListElement(get(&__locals[{list}]),text(&get(&__locals[{tag}])));").unwrap();
+        }
+        code
     }
 }
 #[derive(Clone,Copy)]
@@ -186,6 +191,25 @@ impl Graph {
                 self.lower_block(body,scope.clone(),&inner,entry,bottom,false,p,procs)?;
             }
             Stmt::ForAll{variable,collection,body}=>{
+                if let Some((name,ty))=scope.types.list_collection(collection){
+                    let mut inner=scope.clone();
+                    if inner.types.insert(variable.clone(),ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate ForAll alias {variable}")));}
+                    inner.types.list_aliases.insert(variable.clone());
+                    let list=self.locals.len();self.locals.push(Ty::Variant);
+                    let snapshot=self.locals.len();self.locals.push(Ty::Variant);
+                    let cursor=self.locals.len();self.locals.push(Ty::Long);
+                    let tag=self.locals.len();self.locals.push(Ty::String);
+                    inner.list_aliases.insert(variable.clone(),(list,tag));
+                    inner.nested.extend([list,snapshot,cursor,tag]);
+                    let test=self.alloc();let entry=self.alloc();
+                    self.set(id,line,scope,format!("put(&__locals[{list}],T::Variant,get(&v_{name})); put(&__locals[{snapshot}],T::Variant,list_tag_snapshot(&get(&__locals[{list}]))); put(&__locals[{cursor}],T::Long,V::Long(0));"),Edge::Next(test));
+                    self.test(test,line,scope,format!("list_forall_advance(&__locals[{list}],&__locals[{snapshot}],&__locals[{cursor}],&__locals[{tag}])"),entry,next);
+                    self.nodes[test].nested=inner.nested.clone();
+                    self.nodes[test].after=next;
+                    let mut loops=loops.to_vec();loops.push(LoopTarget{kind:LoopKind::ForAll,exit:next});
+                    self.lower_block(body,inner,&loops,entry,test,false,p,procs)?;
+                    return Ok(());
+                }
                 let value=expr(collection,&scope.types,procs)?;
                 let mut inner=scope.clone();
                 if inner.types.insert(variable.clone(),Ty::Variant).is_some(){return Err(crate::debug::diagnostic(format!("duplicate ForAll alias {variable}")));}
@@ -202,7 +226,7 @@ impl Graph {
                 self.lower_block(body,inner,&loops,entry,test,false,p,procs)?;
             }
             Stmt::For{variable,start,end,step,body}=>{
-                if scope.types.array_type(variable).is_some(){return Err(crate::debug::diagnostic("For requires a scalar variable"));}
+                if scope.types.array_type(variable).is_some()||scope.types.list_type(variable).is_some(){return Err(crate::debug::diagnostic("For requires a scalar variable"));}
                 let ty=*scope.types.get(variable).ok_or_else(||crate::debug::diagnostic(format!("undeclared For variable {variable}")))?;
                 if !matches!(ty,Ty::Byte|Ty::Integer|Ty::Long|Ty::Single|Ty::Double|Ty::Currency|Ty::Variant){
                     return Err(crate::debug::diagnostic("For requires a numeric or Variant variable"));
@@ -274,6 +298,6 @@ impl Graph {
 pub(super) fn generate(p:&Procedure,scope:Scope,procs:&Procs<'_>)->Result<String,String> {
     let mut graph=Graph::default();
     let entry=graph.alloc();let end=graph.alloc();
-    graph.lower_block(&p.body,Bindings{types:scope,locals:BTreeMap::new(),nested:Vec::new()},&[],entry,end,true,p,procs)?;
+    graph.lower_block(&p.body,Bindings{types:scope,locals:BTreeMap::new(),list_aliases:BTreeMap::new(),nested:Vec::new()},&[],entry,end,true,p,procs)?;
     graph.emit()
 }

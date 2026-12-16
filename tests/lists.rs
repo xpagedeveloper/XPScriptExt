@@ -52,3 +52,55 @@ fn invalid_list_membership_and_erase(){
         assert!(xpscriptext::compile(source).is_err(),"{source}");
     }
 }
+
+#[test]
+fn list_forall_aliases_native(){
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/list-iteration.xps");
+    for debug in [false,true]{
+        let mut cmd=std::process::Command::new(env!("CARGO_BIN_EXE_xpscriptext"));
+        cmd.arg("run").arg(&source);
+        if debug{cmd.arg("--debug");}
+        let out=cmd.output().unwrap();
+        assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"a=10\nc=3\n11\n4\nc\nd\na\nx\nx:null\ny\ny:null\n6\n7\n7\n9\na\nworker\nb\nworker\n9\n9\n");
+    }
+}
+#[test]
+fn invalid_list_iteration(){
+    for source in [
+        "Sub Main()\nDim x As Long\nPrint ListTag(x)\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nPrint ListTag(x(1))\nEnd Sub",
+        "Sub Main()\nDim x(2) As Long\nForAll item In x\nPrint ListTag(item)\nEnd ForAll\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nForAll item In x\nNext\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nForAll item In x\nEnd ForAll\nPrint ListTag(item)\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nFor x = 1 To 2\nNext\nEnd Sub",
+    ]{
+        assert!(xpscriptext::compile(source).is_err(),"{source}");
+    }
+}
+
+#[test]
+fn list_count_native(){
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/list-count.xps");
+    for debug in [false,true]{
+        let mut cmd=std::process::Command::new(env!("CARGO_BIN_EXE_xpscriptext"));
+        cmd.arg("run").arg(&source);
+        if debug{cmd.arg("--debug");}
+        let out=cmd.output().unwrap();
+        assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n3\n3\n3\n2\n0\n0\n2\n2\n1\n");
+    }
+}
+#[test]
+fn invalid_list_count(){
+    for source in [
+        "Sub Main()\nPrint ListCount()\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nPrint ListCount(x,x)\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nPrint ListCount(x(1))\nEnd Sub",
+        "Sub Main()\nDim x As Variant\nPrint ListCount(x)\nEnd Sub",
+        "Sub Main()\nDim x(2) As Long\nPrint ListCount(x)\nEnd Sub",
+        "Sub Main()\nPrint ListCount(1)\nEnd Sub",
+    ]{
+        assert!(xpscriptext::compile(source).is_err(),"{source}");
+    }
+}

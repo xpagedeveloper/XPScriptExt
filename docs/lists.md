@@ -2,7 +2,7 @@
 
 Declare procedure-local lists with `Dim name List As type`. Each list begins empty. Indexed assignment inserts or updates a string tag; indexed reads retrieve a value. The native runtime uses a standard-library HashMap and a separate insertion-order vector, following the reference [XPScriptListRuntimeSource.cs](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/src/XPScript.Compiler/XPScriptListRuntimeSource.cs). Average lookup and insertion cost is constant. Existing scalar coercion is reused; Variant elements preserve Null and Empty. A missing tag raises script error 9. Tags use existing invariant text conversion and exact string equality; XPscript uses current-culture conversion and comparison. Locale parity and reference error mapping remain unverified.
 
-IsElement(name(tag)) tests key presence independently of the stored value. Erase name(tag) removes one key, with missing keys treated as a no-op. Erase name clears all entries and insertion order. Removing and reinserting a tag appends it to the insertion order. Whole-list values, ForAll, ListTag, ByRef element aliases, module and static lists remain pending. Nested collection values are rejected to prevent ownership cycles. Current scope is local declarations, indexed access, membership and removal.
+IsElement(name(tag)) tests key presence independently of the stored value. Erase name(tag) removes one key, with missing keys treated as a no-op. Erase name clears all entries and insertion order. Removing and reinserting a tag appends it to the insertion order. ForAll over a declared list snapshots its tags in insertion order, skips removed tags, and reads or writes each live element through an alias. Newly inserted tags are not visited unless their tag was already in the snapshot. ListTag(alias) returns the bound string key without reading the value. The alias has the element type and is block-local. Whole-list values, explicit indexed ByRef arguments, module and static lists remain pending. Nested collection values are rejected to prevent ownership cycles. Current scope includes local declarations, indexed access, membership, removal and list iteration.
 
 ```xps
 Option Declare
@@ -50,3 +50,32 @@ True
 9
 3
 ```
+
+## List iteration
+
+```xps
+Sub Main()
+    Dim entries List As Long
+    entries("first") = 1
+    entries("second") = 2
+    ForAll item In entries
+        Print ListTag(item)
+        item = item + 10
+    End ForAll
+    Print entries("first")
+End Sub
+```
+
+Expected output:
+
+```text
+first
+second
+11
+```
+
+The native loop follows the reference LSList.Aliases snapshot-key behavior. Existing array ForAll retains its separate value-snapshot semantics.
+
+## ListCount
+
+The XPScriptExt extension `ListCount(list)` returns a Long containing the number of stored entries. It uses HashMap::len in constant time. Null and Empty values count as entries; replacing an existing key leaves the count unchanged. Erase updates the count through the same map. See [ListCount](functions/listcount.md).
