@@ -3,7 +3,25 @@ use crate::ast::*;
 use std::collections::HashMap;
 use std::fmt::Write;
 
-type Scope = HashMap<String, Ty>;
+#[derive(Clone,Default)]
+struct Scope {
+    types:HashMap<String,Ty>,
+    arrays:std::collections::HashSet<String>,
+}
+impl Scope {
+    fn new()->Self{Self::default()}
+    fn get(&self,n:&str)->Option<&Ty>{self.types.get(n)}
+    fn contains_key(&self,n:&str)->bool{self.types.contains_key(n)}
+    fn insert(&mut self,n:String,ty:Ty)->Option<Ty>{self.types.insert(n,ty)}
+    fn insert_array(&mut self,n:&str,ty:Ty)->Result<(),String>{
+        if self.contains_key(n){return Err(crate::debug::diagnostic(format!("duplicate variable {n}")));}
+        self.types.insert(n.to_owned(),ty);self.arrays.insert(n.to_owned());Ok(())
+    }
+    fn array_type(&self,n:&str)->Option<Ty>{
+        if self.arrays.contains(n){self.get(n).copied()}else{None}
+    }
+    fn is_indexable(&self,n:&str)->bool{self.array_type(n).is_some()||self.get(n)==Some(&Ty::Variant)}
+}
 type Procs<'a> = HashMap<&'a str, &'a Procedure>;
 
 pub fn generate(program: &Program) -> Result<String, String> {
@@ -18,6 +36,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     if main.returns.is_some() || !main.params.is_empty() { return Err(crate::debug::diagnostic("entry point must be Sub Main()")); }
     let mut out = String::from("#![allow(dead_code, unused_variables, unreachable_code)]\n");
     out.push_str(include_str!("runtime_source.rs"));
+    out.push_str(include_str!("array_runtime.rs"));
     out.push_str(include_str!("error_runtime.rs"));
     out.push_str("const SOURCE_FILES:&[(&str,usize,usize)]=&[\n");
     for f in files {
@@ -108,13 +127,42 @@ fn case_test(arm:&CaseArm,selector:&str,scope:&Scope,procs:&Procs<'_>)->Result<S
     // Case conditions are considered in order; a match selects the arm once.
     Ok(tests.join(" || "))
 }
+fn bounds_code(bounds:&[(Expr,Expr)],scope:&Scope,procs:&Procs<'_>)->Result<String,String>{
+    let values=bounds.iter().map(|(a,b)|Ok(format!("({},{})",expr(a,scope,procs)?,expr(b,scope,procs)?))).collect::<Result<Vec<_>,String>>()?;
+    Ok(format!("vec![{}]",values.join(",")))
+}
+fn indices_code(indices:&[Expr],scope:&Scope,procs:&Procs<'_>)->Result<String,String>{
+    if indices.is_empty()||indices.len()>8{return Err(crate::debug::diagnostic("arrays require one to eight subscripts"));}
+    let values=indices.iter().map(|e|expr(e,scope,procs)).collect::<Result<Vec<_>,_>>()?;
+    Ok(format!("vec![{}]",values.join(",")))
+}
 fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>, loops: &[LoopKind]) -> Result<String, String> {
     Ok(match stmt {
         Stmt::Dim(n, ty) => {
             if scope.insert(n.clone(), *ty).is_some() { return Err(crate::debug::diagnostic(format!("duplicate variable {n}"))); }
             format!("let v_{n} = slot(default_value(T::{ty:?}));")
         }
+        Stmt::DimArray{name,ty,bounds}=>{
+            let code=bounds_code(bounds,scope,procs)?;
+            scope.insert_array(name,*ty)?;
+            format!("let v_{name}=slot(array_new(T::{ty:?},{},{code}));",bounds.is_empty())
+        }
+        Stmt::ReDim{name,ty,bounds,preserve}=>{
+            let element=scope.array_type(name).ok_or_else(||crate::debug::diagnostic(format!("ReDim requires a declared array: {name}")))?;
+            if ty.is_some_and(|t|t!=element){return Err(crate::debug::diagnostic("ReDim cannot change the element type"));}
+            format!("array_resize(get(&v_{name}),{preserve},{});",bounds_code(bounds,scope,procs)?)
+        }
+        Stmt::ArrayAssign{name,indices,value}=>{
+            if !scope.is_indexable(name){return Err(crate::debug::diagnostic(format!("not an array: {name}")));}
+            let value=if scope.array_type(name)==Some(Ty::Currency){currency_expr(value,scope,procs)?}else{expr_mode(value,scope,procs,scope.get(name)==Some(&Ty::Variant))?};
+            format!("array_set(get(&v_{name}),{}, {value});",indices_code(indices,scope,procs)?)
+        }
+        Stmt::Erase(name)=>{
+            if !scope.is_indexable(name){return Err(crate::debug::diagnostic(format!("Erase requires an array: {name}")));}
+            format!("array_erase(get(&v_{name}));")
+        }
         Stmt::Assign(n, e) => {
+            if scope.array_type(n).is_some(){return Err(crate::debug::diagnostic("whole-array assignment requires a later array-value task"));}
             let ty = scope.get(n).ok_or_else(||crate::debug::diagnostic(format!("undeclared variable {n}")))?;
             if *ty != Ty::Variant && matches!(e,Expr::Null) { return Err(crate::debug::diagnostic("Null requires a Variant target")); }
             format!("put(&v_{n}, T::{ty:?}, {});", if *ty==Ty::Currency { currency_expr(e,scope,procs)? } else {expr_mode(e, scope, procs, *ty==Ty::Variant)?})
@@ -152,6 +200,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             code
         }
         Stmt::For{variable,start,end,step,body} => {
+            if scope.array_type(variable).is_some(){return Err(crate::debug::diagnostic("For requires a scalar variable"));}
             let ty=scope.get(variable).ok_or_else(||crate::debug::diagnostic(format!("undeclared For variable {variable}")))?;
             if !matches!(ty,Ty::Byte|Ty::Integer|Ty::Long|Ty::Single|Ty::Double|Ty::Currency|Ty::Variant) {
                 return Err(crate::debug::diagnostic("For requires a numeric or Variant variable"));
@@ -204,6 +253,8 @@ fn dynamic(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> bool {
     match e {
         Expr::Null | Expr::Empty => true,
         Expr::Var(n) => scope.get(n)==Some(&Ty::Variant),
+        Expr::Call(n,_) if scope.array_type(n).is_some()=>scope.array_type(n)==Some(Ty::Variant),
+        Expr::Call(n,_) if scope.get(n)==Some(&Ty::Variant)&&!procs.contains_key(n.as_str())&&crate::builtins::find(n).is_none()=>true,
         Expr::Call(n,_) => procs.get(n.as_str()).map(|p|p.returns==Some(Ty::Variant)).unwrap_or(n=="cvar"),
         Expr::Unary(_,a) => dynamic(a,scope,procs),
         Expr::Binary(_,a,b) => dynamic(a,scope,procs)||dynamic(b,scope,procs),
@@ -242,6 +293,10 @@ fn currency_expr(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> Result<String,St
     })
 }
 fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -> Result<String, String> {
+    if scope.array_type(n).is_some()||(scope.get(n)==Some(&Ty::Variant)&&!procs.contains_key(n)&&crate::builtins::find(n).is_none()){
+        if !value{return Err(crate::debug::diagnostic("array indexing is not a procedure call"));}
+        return Ok(format!("array_get(get(&v_{n}),{})",indices_code(args,scope,procs)?));
+    }
     if let Some(p) = procs.get(n) {
         if value && p.returns.is_none() { return Err(crate::debug::diagnostic(format!("Sub {n} cannot return a value"))); }
         if p.params.len() != args.len() { return Err(crate::debug::diagnostic(format!("wrong argument count for {n}"))); }
@@ -250,7 +305,7 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
             if param.by_ref {
                 if let Expr::Var(name) = arg {
                     let ty = scope.get(name).ok_or_else(||crate::debug::diagnostic(format!("undeclared variable {name}")))?;
-                    if *ty != param.ty { return Err(crate::debug::diagnostic(format!("ByRef type mismatch for {name}"))); }
+                    if scope.array_type(name).is_some()||*ty != param.ty { return Err(crate::debug::diagnostic(format!("ByRef type mismatch for {name}"))); }
                     result.push(format!("v_{name}.clone()"));
                     continue;
                 }

@@ -17,6 +17,10 @@ pub enum Expr {
 }
 #[derive(Clone, Debug)]
 pub enum Stmt {
+    DimArray { name:String, ty:Ty, bounds:Vec<(Expr,Expr)> },
+    ReDim { name:String, ty:Option<Ty>, bounds:Vec<(Expr,Expr)>, preserve:bool },
+    ArrayAssign { name:String, indices:Vec<Expr>, value:Expr },
+    Erase(String),
     Dim(String, Ty), Assign(String, Expr), Print(Expr), Call(String, Vec<Expr>), Exit,
     If { branches: Vec<(usize, Expr, Block)>, otherwise: Block },
     Select { selector: Expr, cases: Vec<CaseArm>, otherwise: Block },
