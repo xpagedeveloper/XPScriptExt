@@ -20,7 +20,7 @@ For each language feature, record the reference topic, expected behavior, XPscri
 - [ ] 05 Optional parameters, Exit Sub/Function, comparison and logical operators, If/ElseIf/Else.
 - [ ] 06 For/Next, Do/Loop, While/Wend, Select Case.
 - [ ] 07 Constants, module state, Static, arrays, lists, types/classes, property and object semantics.
-- [ ] 08 Includes, source maps, error handling, GoTo/GoSub and compiler diagnostics.
+- [ ] 08 Includes, source maps, error handling, GoTo/GoSub and compiler diagnostics. Initial Include and error origin implementation added; restricted source roots and full reference parity pending.
 - [ ] 09 Standard library functions in reference order; filesystem, archives, images, HTTP, SMTP/IMAP, databases, desktop.
 - [ ] 10 Native FFI, dependency audit/license/SBOM, packaging, CI targets and compatibility corpus.
 
@@ -126,3 +126,7 @@ Implemented On Error Resume Next, Resume/Resume 0, Resume Next and Resume label.
 ## Task 12e: Error inspection and validation normalization
 
 Implemented Err, Erl, Error and Error$ (bare and callable forms; Error/Error$ accept an optional lookup number). Captured errors preserve the originating procedure's physical line across calls. Explicit Resume clears error inspection state; automatic Resume Next retains it. Migrated remaining user-facing scalar/string/math/date/encoding/random validation failures to typed script errors, preserving invariant failures as native Rust failures. Native regression tests cover error state, lookups, BOM/CRLF physical lines, recoverable validation failures and metadata/arity. Full external reference corpus parity, future APIs, source maps and updated Windows/macOS evidence remain open.
+
+## Source includes and error origin inspection
+
+Implemented compile-time Include with native relative and absolute .xps paths, nested include expansion, include-once identity, cycle rejection, BOM-aware input and file-local source mapping. ErrFunc and ErrFile return the original failing procedure spelling and source file name; Erl remains physical and include-local. All CLI compilation modes use the same path-aware loader. See docs/source-includes.md. Restricted source roots, complete multi-file diagnostic spans and native Windows/macOS verification remain pending.

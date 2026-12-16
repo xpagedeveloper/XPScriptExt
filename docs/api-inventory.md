@@ -40,3 +40,5 @@ Named labels, GoTo, GoSub and Return are language statements documented in docs/
 Error number [, description] is a statement (docs/runtime-errors.md). Error() lookup, Err, Error$ and Erl are now registered expression APIs. The Error statement remains separate syntax.
 
 Error inspection metadata exposes Err and Erl as zero-argument Integer functions, Error and Error$ as String functions with an optional error-number lookup. All support the documented bare forms. Error$ is the supported dollar-suffixed keyword; general type suffixes are still pending.
+
+Include is exported as a compile-time directive. ErrFunc and ErrFile are registered zero-argument String functions. See docs/source-includes.md for file-local error origin semantics.
