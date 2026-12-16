@@ -1,6 +1,8 @@
 name: Linux compiler tests
 on:
   push:
+    branches-ignore:
+      - main
 permissions:
   contents: read
 jobs:
