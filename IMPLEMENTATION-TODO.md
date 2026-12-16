@@ -5,9 +5,9 @@ Reference only: [XPscript](https://github.com/xpagedeveloper/XPscript/tree/39472
 Each item requires positive and negative tests; unsupported features must fail explicitly. Do not mark parity complete until tested against the reference.
 
 ## Language
-- [ ] 01 Lexer, source spans, case-insensitive identifiers, comments, escaped strings, newline statements.
-- [ ] 02 AST and parser: Option Declare, Dim, assignment, Print, scalar types, arithmetic, Sub Main, Function, Call, ByVal, ByRef (default), function-name return.
-- [ ] 03 Semantic validation, scoped symbols, native Rust backend and scalar runtime; test compile and execute.
+- [ ] 01 Lexer implemented for ASCII identifiers, comments, escaped strings, CRLF/LF and physical line numbers. Full spans and reference parity pending.
+- [ ] 02 Initial AST and parser implemented; verify compatibility: Option Declare, Dim, assignment, Print, scalar types, arithmetic, Sub Main, Function, Call, ByVal, ByRef (default), function-name return.
+- [ ] 03 Initial semantic validation, local symbols, native Rust backend and scalar runtime implemented; CI verification pending.
 - [ ] 04 Numeric conversion parity, Byte/Integer/Long/Single/Double/Boolean/String, Currency, Date, Variant and Object; default values, overflow and coercion.
 - [ ] 05 Optional parameters, Exit Sub/Function, comparison and logical operators, If/ElseIf/Else.
 - [ ] 06 For/Next, Do/Loop, While/Wend, Select Case.
@@ -19,17 +19,17 @@ Each item requires positive and negative tests; unsupported features must fail e
 ## CLI parity (implement individually, no silent no-op)
 | Reference argument | Status / acceptance |
 |---|---|
-| compile SOURCE, bare SOURCE, xpscriptc SOURCE | pending native build |
-| run SOURCE | pending isolated compile/run, exit propagation |
-| -o / --output PATH | pending output path |
-| --Args STRING | pending reference quote splitting; Application.Args/ArgCount/CommandLine |
+| compile SOURCE, bare SOURCE, xpscriptc SOURCE | implemented initial native build; xpscriptc alias pending |
+| run SOURCE | implemented isolated compile/run and process exit propagation; CI pending |
+| -o / --output PATH | implemented output path; refuses existing output in bootstrap |
+| --Args STRING | reference quote splitting and process forwarding implemented; Application.Args/ArgCount/CommandLine pending |
 | Application.ExitCode | pending writable exit status |
 | --info | pending quiet run default, progress to stderr; security warn implication |
 | --platform / --rid RID | pending six desktop RIDs and toolchain validation |
 | --runtime true/false | pending define native equivalent (no .NET runtime) |
 | --single-file / --singlefile true/false | pending native packaging semantics |
 | --result-format text/json/xml | pending diagnostic schema parity |
-| validate SOURCE / --stdin / --filename | pending semantic validation |
+| validate SOURCE / --stdin / --filename | file validation implemented; --stdin/--filename pending |
 | --debug / --no-daemon | pending debugging and cache semantics |
 | --security off/warn/strict | pending actual Cargo and native dependency audit |
 | --restricted / repeatable --source-root | pending include sandbox |
@@ -40,3 +40,10 @@ Each item requires positive and negative tests; unsupported features must fail e
 | web / fastcgi / service / openapi | pending hosts and scaffolding |
 
 Native backend design: Rust source generation via AST, no interpreter requirement at deployment. Initially no third-party crates. Track unsupported syntax rather than silently accepting it. Reference default parameters are ByRef, not ByVal. CLI flag syntax takes precedence over inconsistent examples in the cheat sheet.
+
+## Build and verification
+- [ ] Ubuntu GitHub Actions: locked release compilation and unit/integration tests; verify successful run.
+- [ ] Windows PowerShell build and compile scripts: local validation on Windows MSVC toolchain pending.
+- [ ] Verify numeric widths, boolean conversion, formatting, mixed string arithmetic and ByRef temporary semantics against XPscript. Bootstrap uses Byte=u8, Integer=i32, Long=i64, Single=f32, Double=f64; these are provisional until parity tests pass.
+- [ ] Complete source-span diagnostics and reject unsupported language features with dedicated errors.
+- [ ] Add runtime Application members, then --info, platform/RID and remaining options individually.
