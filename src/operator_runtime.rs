@@ -34,7 +34,7 @@ fn numeric_order(a:&V,b:&V)->Ordering {
 fn relate(op:&str,a:V,b:V,dynamic:bool)->V {
     if matches!(&a,V::Null)||matches!(&b,V::Null){return V::Null;}
     let order=if matches!(&a,V::Date(_))||matches!(&b,V::Date(_)) {
-        assert!(!matches!(&a,V::Bool(_))&&!matches!(&b,V::Bool(_)),"Date cannot be compared with Boolean");
+        if matches!(&a,V::Bool(_))||matches!(&b,V::Bool(_)){script_error(13,"Date cannot be compared with Boolean");}
         date_value(&a).cmp(&date_value(&b))
     } else if let (V::Bool(a),V::Bool(b))=(&a,&b) {
         a.cmp(b)
@@ -73,7 +73,7 @@ fn condition_value(v:&V)->bool {
         V::Bool(b)=>*b,
         V::Str(s) if s.trim().eq_ignore_ascii_case("true")=>true,
         V::Str(s) if s.trim().eq_ignore_ascii_case("false")=>false,
-        V::Str(_)|V::Date(_)=>panic!("invalid Boolean condition"),
+        V::Str(_)|V::Date(_)=>script_error(13,"invalid Boolean condition"),
         _=>number(v)!=0.0,
     }
 }

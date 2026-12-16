@@ -76,13 +76,13 @@ impl BasicDate {
 fn date_value(v:&V)->BasicDate {
     match v {
         V::Date(d)=>*d,
-        V::Null=>panic!("cannot convert Null to Date"),
+        V::Null=>script_error(13,"cannot convert Null to Date"),
         V::Str(s)=> {
-            if let Ok(n)=s.trim().parse::<f64>() {BasicDate::from_oa(n).expect("invalid OLE Automation Date")}
-            else{BasicDate::parse(s).expect("invalid Date")}
+            if let Ok(n)=s.trim().parse::<f64>() {BasicDate::from_oa(n).unwrap_or_else(||script_error(13,"invalid OLE Automation Date"))}
+            else{BasicDate::parse(s).unwrap_or_else(||script_error(13,"invalid Date"))}
         }
         V::Bool(b)=>BasicDate::from_oa(if *b {1.0}else{0.0}).unwrap(),
-        _=>BasicDate::from_oa(number(v)).expect("invalid OLE Automation Date"),
+        _=>BasicDate::from_oa(number(v)).unwrap_or_else(||script_error(13,"invalid OLE Automation Date")),
     }
 }
 fn is_date(v:&V)->bool {

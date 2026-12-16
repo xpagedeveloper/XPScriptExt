@@ -116,7 +116,7 @@ impl Graph {
                 let mut inner=loops.to_vec();inner.push(LoopTarget{kind:LoopKind::While,exit:next});
                 self.lower_block(body,scope.clone(),&inner,yes,id,false,p,procs)?;
             }
-            Stmt::Do{before,after,body}=>{
+            Stmt::Do{before,after,after_line,body}=>{
                 let entry=self.alloc();
                 let bottom=if after.is_some(){self.alloc()}else{id};
                 if let Some((until,e))=before{
@@ -125,7 +125,7 @@ impl Graph {
                 }else{self.connect(id,line,scope,entry);}
                 if let Some((until,e))=after{
                     let (yes,no)=if *until{(next,entry)}else{(entry,next)};
-                    self.test(bottom,line,scope,eval(e)?,yes,no);
+                    self.test(bottom,*after_line,scope,eval(e)?,yes,no);
                 }
                 let mut inner=loops.to_vec();inner.push(LoopTarget{kind:LoopKind::Do,exit:next});
                 self.lower_block(body,scope.clone(),&inner,entry,bottom,false,p,procs)?;
@@ -144,7 +144,7 @@ impl Graph {
                 self.lower_block(body,scope.clone(),&inner,entry,test,false,p,procs)?;
             }
             _=>{
-                let code=statement(s,p,&mut scope.types,procs,&[])?;
+                let code=statement(s,line,p,&mut scope.types,procs,&[])?;
                 self.set(id,line,scope,code,Edge::Next(next));
             }
         }
@@ -157,7 +157,7 @@ impl Graph {
         writeln!(out,"let mut __ranges: Vec<Option<ForRange>> = vec![None;{}];",self.ranges).unwrap();
         out.push_str("let mut __gosub: Vec<(usize,Vec<Option<ForRange>>,Vec<(usize,V)>)> = Vec::new();\nlet mut __pc:usize=0;\n'flow: loop {match __pc {\n");
         for (id,node) in self.nodes.iter().enumerate(){
-            writeln!(out,"{id} => {{ // source line {}\n{}{}",node.line,node.aliases,node.code).unwrap();
+            writeln!(out,"{id} => {{ // source line {}\nset_source_line({});\n{}{}",node.line,node.line,node.aliases,node.code).unwrap();
             let target=|label:&str|self.labels.get(label).copied()
                 .ok_or_else(||format!("line {}: unknown label {label}",node.line));
             match &node.edge {
@@ -168,7 +168,7 @@ impl Graph {
                     let saved=saved.iter().map(|i|format!("({i},get(&__locals[{i}]))")).collect::<Vec<_>>().join(",");
                     writeln!(out,"__gosub.push(({next},__ranges.clone(),vec![{saved}])); __pc={};",target(label)?).unwrap();
                 }
-                Edge::Return=>out.push_str("let (resume,ranges,locals)=__gosub.pop().expect(\"Return without GoSub\");\n__ranges=ranges; for (id,value) in locals {*__locals[id].borrow_mut()=value;} __pc=resume;\n"),
+                Edge::Return=>out.push_str("let (resume,ranges,locals)=__gosub.pop().unwrap_or_else(||script_error(5,\"Return without GoSub\"));\n__ranges=ranges; for (id,value) in locals {*__locals[id].borrow_mut()=value;} __pc=resume;\n"),
                 Edge::ForNext{range,name,ty,yes,no}=>writeln!(out,"if let Some(value)=__ranges[{range}].as_mut().expect(\"uninitialized For range\").next() {{put(&v_{name},T::{ty:?},V::Long(value)); __pc={yes};}} else {{__pc={no};}}").unwrap(),
                 Edge::Stop=>out.push_str("break 'flow;\n"),
             }

@@ -20,4 +20,4 @@ Jumps may originate inside If, For, While and Do blocks. GoSub preserves active 
 
 The compiler builds explicit native CFG nodes and edges for procedures using labels or arbitrary jumps. It emits a Rust dispatch loop with compiled match arms, not a bytecode interpreter. Ordinary procedures retain direct native Rust statements. Each node retains a physical source line for future error reporting. The existing scalar, date, encoding and operator runtime remains shared.
 
-The current Return failure is a runtime panic; structured language errors and resume edges are the next tasks. Full XPscript reference parity and native Windows/macOS verification of this feature remain pending.
+Return without GoSub now raises a typed script error; see runtime-errors.md. Handler and resume edges are the next tasks. Full XPscript reference parity and native Windows/macOS verification of this feature remain pending.

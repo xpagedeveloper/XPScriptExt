@@ -15,6 +15,7 @@ pub fn generate(program: &Program) -> Result<String, String> {
     if main.returns.is_some() || !main.params.is_empty() { return Err("entry point must be Sub Main()".into()); }
     let mut out = String::from("#![allow(dead_code, unused_variables, unreachable_code)]\n");
     out.push_str(include_str!("runtime_source.rs"));
+    out.push_str(include_str!("error_runtime.rs"));
     out.push_str(include_str!("currency_runtime.rs"));
     out.push_str(include_str!("date_runtime.rs"));
     out.push_str(include_str!("operator_runtime.rs"));
@@ -32,6 +33,7 @@ pub fn generate(program: &Program) -> Result<String, String> {
         }
         let ret = if p.returns.is_some() {"V"} else {"()"};
         writeln!(out, "\nfn p_{}({}) -> {ret} {{", p.name, params.join(", ")).unwrap();
+        writeln!(out,"let __source_frame=SourceFrame::enter({:?});",p.name).unwrap();
         if let Some(ty) = p.returns {
             if scope.insert(p.name.clone(), ty).is_some() { return Err("parameter conflicts with function result".into()); }
             writeln!(out, "let v_{} = slot(default_value(T::{ty:?}));", p.name).unwrap();
@@ -44,15 +46,15 @@ pub fn generate(program: &Program) -> Result<String, String> {
         if p.returns.is_some() { writeln!(out, "get(&v_{})", p.name).unwrap(); }
         out.push_str("}\n");
     }
-    out.push_str("fn main() { p_main(); }\n");
+    out.push_str("fn main() { run_program(p_main); }\n");
     Ok(out)
 }
 
 fn emit_block(body:&Block,p:&Procedure,scope:&mut Scope,procs:&Procs<'_>,loops:&[LoopKind])->Result<String,String> {
     let mut out=String::new();
     for (line,stmt) in body {
-        let code=statement(stmt,p,scope,procs,loops).map_err(|e|format!("line {line}: {e}"))?;
-        writeln!(out,"{code}").unwrap();
+        let code=statement(stmt,*line,p,scope,procs,loops).map_err(|e|format!("line {line}: {e}"))?;
+        writeln!(out,"set_source_line({line});\n{code}").unwrap();
     }
     Ok(out)
 }
@@ -74,7 +76,10 @@ fn condition(e:&Expr,scope:&Scope,procs:&Procs<'_>,short:bool)->Result<String,St
     }
     Ok(format!("condition_value(&{})",expr(e,scope,procs)?))
 }
-fn statement(stmt: &Stmt, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>, loops: &[LoopKind]) -> Result<String, String> {
+fn condition_at(e:&Expr,line:usize,scope:&Scope,procs:&Procs<'_>)->Result<String,String> {
+    Ok(format!("{{set_source_line({line}); {}}}",condition(e,scope,procs,contains_comparison(e))?))
+}
+fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>, loops: &[LoopKind]) -> Result<String, String> {
     Ok(match stmt {
         Stmt::Dim(n, ty) => {
             if scope.insert(n.clone(), *ty).is_some() { return Err(format!("duplicate variable {n}")); }
@@ -90,7 +95,7 @@ fn statement(stmt: &Stmt, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>, l
         Stmt::If{branches,otherwise} => {
             let mut code=String::new();
             for (i,(line,cond,body)) in branches.iter().enumerate() {
-                let test=condition(cond,scope,procs,contains_comparison(cond)).map_err(|e|format!("condition at line {line}: {e}"))?;
+                let test=condition_at(cond,*line,scope,procs).map_err(|e|format!("condition at line {line}: {e}"))?;
                 let branch=emit_block(body,p,&mut scope.clone(),procs,loops)?;
                 let prefix=if i==0 {"if"}else{"else if"};
                 writeln!(code,"{prefix} {test} {{\n{branch}}}").unwrap();
@@ -112,33 +117,38 @@ fn statement(stmt: &Stmt, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>, l
             let depth=loops.len();
             let mut nested=loops.to_vec();nested.push(LoopKind::For);
             let code=emit_block(body,p,&mut scope.clone(),procs,&nested)?;
-            format!("'loop_{depth}: for __value in for_range({start},{end},{step}) {{\nput(&v_{variable},T::{ty:?},V::Long(__value));\n{code}}}")
+            format!("'loop_{depth}: for __value in for_range({start},{end},{step}) {{\nset_source_line({line});\nput(&v_{variable},T::{ty:?},V::Long(__value));\n{code}}}")
         }
         Stmt::While{condition:cond,body} => {
-            let test=condition(cond,scope,procs,contains_comparison(cond))?;
+            let test=condition_at(cond,line,scope,procs)?;
             let depth=loops.len();
             let mut nested=loops.to_vec();nested.push(LoopKind::While);
             let code=emit_block(body,p,&mut scope.clone(),procs,&nested)?;
             format!("'loop_{depth}: while {test} {{\n{code}}}")
         }
-        Stmt::Do{before,after,body} => {
+        Stmt::Do{before,after,after_line,body} => {
             let depth=loops.len();
             let mut nested=loops.to_vec();nested.push(LoopKind::Do);
             let code=emit_block(body,p,&mut scope.clone(),procs,&nested)?;
-            let test=|c:&Option<(bool,Expr)>|->Result<String,String>{
+            let test=|c:&Option<(bool,Expr)>,site:usize|->Result<String,String>{
                 if let Some((until,e))=c {
-                    let test=condition(e,scope,procs,contains_comparison(e))?;
+                    let test=condition_at(e,site,scope,procs)?;
                     let stop=if *until {test}else{format!("!({test})")};
                     Ok(format!("if {stop} {{break 'loop_{depth};}}\n"))
                 }else{Ok(String::new())}
             };
-            format!("'loop_{depth}: loop {{\n{}{code}{}}}",test(before)?,test(after)?)
+            format!("'loop_{depth}: loop {{\n{}{code}{}}}",test(before,line)?,test(after,*after_line)?)
         }
         Stmt::ExitLoop(kind) => {
             let depth=loops.iter().rposition(|k|k==kind).ok_or_else(||format!("Exit {kind:?} requires an enclosing matching loop"))?;
             format!("break 'loop_{depth};")
         }
         Stmt::Label(_)|Stmt::GoTo(_)|Stmt::GoSub(_)|Stmt::Return => return Err("jump requires control-flow lowering".into()),
+        Stmt::Raise{number,description}=>{
+            let number=expr(number,scope,procs)?;
+            let description=match description {Some(e)=>format!("Some({})",expr(e,scope,procs)?),None=>"None".into()};
+            format!("raise_error({number},{description});")
+        }
         Stmt::Exit => if p.returns.is_some() { format!("return get(&v_{});", p.name) } else { "return;".into() },
     })
 }

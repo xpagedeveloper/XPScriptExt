@@ -28,7 +28,7 @@ impl Parser {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
                 "dim"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|
-                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
+                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
     }
@@ -109,6 +109,10 @@ impl Parser {
             Stmt::GoSub(self.name()?)
         } else if self.word("return") {
             Stmt::Return
+        } else if self.word("error") {
+            let number=self.expr(0)?;
+            let description=if self.sym(','){Some(self.expr(0)?)}else{None};
+            Stmt::Raise{number,description}
         } else if self.word("if") {
             self.if_statement(function,inline)?
         } else if self.word("for") {
@@ -133,10 +137,10 @@ impl Parser {
         } else if self.word("do") {
             if inline {return self.err("Do requires a multiline block");}
             let before=self.loop_condition()?;self.eol()?;
-            let body=self.block(function)?;self.need_word("loop")?;
+            let body=self.block(function)?;let after_line=self.line();self.need_word("loop")?;
             let after=self.loop_condition()?;
             if before.is_some() && after.is_some(){return self.err("Do cannot have both pre-test and post-test conditions");}
-            Stmt::Do{before,after,body}
+            Stmt::Do{before,after,after_line,body}
         } else if self.word("dim") {
             Stmt::Dim(self.name()?,self.ty()?)
         } else if self.word("print") {

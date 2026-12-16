@@ -36,3 +36,5 @@ If, Then, ElseIf, Else and End If are control-flow syntax, not callable built-in
 Loop keywords are documented in docs/loops.md. They are language syntax, not built-in functions; the registered function count remains unchanged.
 
 Named labels, GoTo, GoSub and Return are language statements documented in docs/control-flow.md. They do not change the built-in function count.
+
+Error number [, description] is a statement (docs/runtime-errors.md). Error() lookup, Err, Error$ and Erl expression APIs are deferred to the error-inspection task; no new callable entries are advertised yet.
