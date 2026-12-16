@@ -12,10 +12,10 @@ pub fn generate(program: &Program) -> Result<String, String> {
 pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::SourceFile])->Result<String,String> {
     let mut procs = Procs::new();
     for p in &program.procedures {
-        if procs.insert(&p.name, p).is_some() { return Err(format!("duplicate procedure {}", p.name)); }
+        if procs.insert(&p.name, p).is_some() { return Err(crate::debug::diagnostic(format!("duplicate procedure {}", p.name))); }
     }
-    let main = procs.get("main").ok_or("missing Sub Main()")?;
-    if main.returns.is_some() || !main.params.is_empty() { return Err("entry point must be Sub Main()".into()); }
+    let main = procs.get("main").ok_or_else(||crate::debug::diagnostic("missing Sub Main()"))?;
+    if main.returns.is_some() || !main.params.is_empty() { return Err(crate::debug::diagnostic("entry point must be Sub Main()")); }
     let mut out = String::from("#![allow(dead_code, unused_variables, unreachable_code)]\n");
     out.push_str(include_str!("runtime_source.rs"));
     out.push_str(include_str!("error_runtime.rs"));
@@ -37,17 +37,19 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         let mut scope = Scope::new();
         let mut params = Vec::new();
         for arg in &p.params {
-            if scope.insert(arg.name.clone(), arg.ty).is_some() { return Err(format!("duplicate parameter {}", arg.name)); }
+            if scope.insert(arg.name.clone(), arg.ty).is_some() { return Err(crate::debug::diagnostic(format!("duplicate parameter {}", arg.name))); }
             params.push(format!("v_{}: Slot", arg.name));
         }
         let ret = if p.returns.is_some() {"V"} else {"()"};
         writeln!(out, "\nfn p_{}({}) -> {ret} {{", p.name, params.join(", ")).unwrap();
         writeln!(out,"let __source_frame=SourceFrame::enter({:?});",p.spelling).unwrap();
         if let Some(ty) = p.returns {
-            if scope.insert(p.name.clone(), ty).is_some() { return Err("parameter conflicts with function result".into()); }
+            if scope.insert(p.name.clone(), ty).is_some() { return Err(crate::debug::diagnostic("parameter conflicts with function result")); }
             writeln!(out, "let v_{} = slot(default_value(T::{ty:?}));", p.name).unwrap();
         }
-        if flow::required(&p.body) {
+        let uses_cfg=flow::required(&p.body);
+        crate::debug::trace(format_args!("procedure {}: {} lowering",p.spelling,if uses_cfg{"CFG"}else{"direct"}));
+        if uses_cfg {
             out.push_str(&flow::generate(p,scope,&procs)?);
         } else {
             out.push_str(&emit_block(&p.body,p,&mut scope,&procs,&[])?);
@@ -55,7 +57,12 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         if p.returns.is_some() { writeln!(out, "get(&v_{})", p.name).unwrap(); }
         out.push_str("}\n");
     }
-    out.push_str("fn main() { run_program(p_main); }\n");
+    if crate::debug::enabled(){
+        out.push_str(include_str!("native_debug_runtime.rs"));
+        out.push_str("fn main() { install_native_debug_hook(); run_program(p_main); }\n");
+    }else{
+        out.push_str("fn main() { run_program(p_main); }\n");
+    }
     Ok(out)
 }
 
@@ -91,12 +98,12 @@ fn condition_at(e:&Expr,line:usize,scope:&Scope,procs:&Procs<'_>)->Result<String
 fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>, loops: &[LoopKind]) -> Result<String, String> {
     Ok(match stmt {
         Stmt::Dim(n, ty) => {
-            if scope.insert(n.clone(), *ty).is_some() { return Err(format!("duplicate variable {n}")); }
+            if scope.insert(n.clone(), *ty).is_some() { return Err(crate::debug::diagnostic(format!("duplicate variable {n}"))); }
             format!("let v_{n} = slot(default_value(T::{ty:?}));")
         }
         Stmt::Assign(n, e) => {
-            let ty = scope.get(n).ok_or_else(|| format!("undeclared variable {n}"))?;
-            if *ty != Ty::Variant && matches!(e,Expr::Null) { return Err("Null requires a Variant target".into()); }
+            let ty = scope.get(n).ok_or_else(||crate::debug::diagnostic(format!("undeclared variable {n}")))?;
+            if *ty != Ty::Variant && matches!(e,Expr::Null) { return Err(crate::debug::diagnostic("Null requires a Variant target")); }
             format!("put(&v_{n}, T::{ty:?}, {});", if *ty==Ty::Currency { currency_expr(e,scope,procs)? } else {expr_mode(e, scope, procs, *ty==Ty::Variant)?})
         }
         Stmt::Print(e) => format!("println!(\"{{}}\", text(&{}));", expr(e, scope, procs)?),
@@ -116,9 +123,9 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             code
         }
         Stmt::For{variable,start,end,step,body} => {
-            let ty=scope.get(variable).ok_or_else(||format!("undeclared For variable {variable}"))?;
+            let ty=scope.get(variable).ok_or_else(||crate::debug::diagnostic(format!("undeclared For variable {variable}")))?;
             if !matches!(ty,Ty::Byte|Ty::Integer|Ty::Long|Ty::Single|Ty::Double|Ty::Currency|Ty::Variant) {
-                return Err("For requires a numeric or Variant variable".into());
+                return Err(crate::debug::diagnostic("For requires a numeric or Variant variable"));
             }
             let start=expr(start,scope,procs)?;
             let end=expr(end,scope,procs)?;
@@ -149,10 +156,10 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             format!("'loop_{depth}: loop {{\n{}{code}{}}}",test(before,line)?,test(after,*after_line)?)
         }
         Stmt::ExitLoop(kind) => {
-            let depth=loops.iter().rposition(|k|k==kind).ok_or_else(||format!("Exit {kind:?} requires an enclosing matching loop"))?;
+            let depth=loops.iter().rposition(|k|k==kind).ok_or_else(||crate::debug::diagnostic(format!("Exit {kind:?} requires an enclosing matching loop")))?;
             format!("break 'loop_{depth};")
         }
-        Stmt::Label(_)|Stmt::GoTo(_)|Stmt::GoSub(_)|Stmt::Return|Stmt::OnError{..}|Stmt::OnErrorResumeNext|Stmt::Resume(_) => return Err("jump requires control-flow lowering".into()),
+        Stmt::Label(_)|Stmt::GoTo(_)|Stmt::GoSub(_)|Stmt::Return|Stmt::OnError{..}|Stmt::OnErrorResumeNext|Stmt::Resume(_) => return Err(crate::debug::diagnostic("jump requires control-flow lowering")),
         Stmt::Raise{number,description}=>{
             let number=expr(number,scope,procs)?;
             let description=match description {Some(e)=>format!("Some({})",expr(e,scope,procs)?),None=>"None".into()};
@@ -185,7 +192,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
         Expr::Var(n) => {
             if !scope.contains_key(n) {
                 if matches!(n.as_str(),"rnd"|"now"|"today"|"date"|"time"|"timer"|"err"|"erl"|"error"|"error$"|"errfunc"|"errfile") { return call(n, &[], scope, procs, true); }
-                return Err(format!("undeclared variable {n}"));
+                return Err(crate::debug::diagnostic(format!("undeclared variable {n}")));
             }
             format!("get(&v_{n})")
         }
@@ -207,29 +214,29 @@ fn currency_expr(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> Result<String,St
 }
 fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -> Result<String, String> {
     if let Some(p) = procs.get(n) {
-        if value && p.returns.is_none() { return Err(format!("Sub {n} cannot return a value")); }
-        if p.params.len() != args.len() { return Err(format!("wrong argument count for {n}")); }
+        if value && p.returns.is_none() { return Err(crate::debug::diagnostic(format!("Sub {n} cannot return a value"))); }
+        if p.params.len() != args.len() { return Err(crate::debug::diagnostic(format!("wrong argument count for {n}"))); }
         let mut result = Vec::new();
         for (param, arg) in p.params.iter().zip(args) {
             if param.by_ref {
                 if let Expr::Var(name) = arg {
-                    let ty = scope.get(name).ok_or_else(|| format!("undeclared variable {name}"))?;
-                    if *ty != param.ty { return Err(format!("ByRef type mismatch for {name}")); }
+                    let ty = scope.get(name).ok_or_else(||crate::debug::diagnostic(format!("undeclared variable {name}")))?;
+                    if *ty != param.ty { return Err(crate::debug::diagnostic(format!("ByRef type mismatch for {name}"))); }
                     result.push(format!("v_{name}.clone()"));
                     continue;
                 }
             }
-            if param.ty!=Ty::Variant && matches!(arg,Expr::Null) { return Err("Null requires a Variant parameter".into()); }
+            if param.ty!=Ty::Variant && matches!(arg,Expr::Null) { return Err(crate::debug::diagnostic("Null requires a Variant parameter")); }
             result.push(format!("slot(assign_value(T::{:?}, {}))", param.ty, if param.ty==Ty::Currency {currency_expr(arg,scope,procs)?}else{expr(arg, scope, procs)?}));
         }
         return Ok(format!("p_{n}({})", result.join(", ")));
     }
     if let Some(b) = crate::builtins::find(n) {
         if args.len() < b.min || args.len() > b.max {
-            return Err(format!("{} expects {}..={} arguments, got {}", b.name, b.min, b.max, args.len()));
+            return Err(crate::debug::diagnostic(format!("{} expects {}..={} arguments, got {}", b.name, b.min, b.max, args.len())));
         }
         if b.returns == "Void" {
-            if value { return Err(format!("{} is a statement and cannot return a value", b.name)); }
+            if value { return Err(crate::debug::diagnostic(format!("{} is a statement and cannot return a value", b.name))); }
             let values = args.iter().map(|a| expr(a, scope, procs)).collect::<Result<Vec<_>, _>>()?;
             return Ok(format!("randomize(vec![{}])", values.join(", ")));
         }
@@ -239,7 +246,7 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
         let values = args.iter().map(|a| expr(a, scope, procs)).collect::<Result<Vec<_>, _>>()?;
         return Ok(format!("builtin({n:?}, vec![{}])", values.join(", ")));
     }
-    Err(format!("unknown procedure or builtin {n}"))
+    Err(crate::debug::diagnostic(format!("unknown procedure or builtin {n}")))
 }
 
 #[cfg(test)]

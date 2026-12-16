@@ -82,8 +82,8 @@ impl Graph {
         match s {
             Stmt::Label(name)=>{
                 // Jumping into a lexical block would bypass its initialization.
-                if !top{return Err("labels inside structured blocks are not supported".into());}
-                if self.labels.insert(name.clone(),id).is_some(){return Err(format!("duplicate label {name}"));}
+                if !top{return Err(crate::debug::diagnostic("labels inside structured blocks are not supported"));}
+                if self.labels.insert(name.clone(),id).is_some(){return Err(crate::debug::diagnostic(format!("duplicate label {name}")));}
                 self.connect(id,line,scope,next);
             }
             Stmt::OnErrorResumeNext=>{
@@ -105,11 +105,11 @@ impl Graph {
             Stmt::Exit=>self.set(id,line,scope,String::new(),Edge::Stop),
             Stmt::ExitLoop(kind)=>{
                 let target=loops.iter().rev().find(|l|l.kind==*kind)
-                    .ok_or_else(||format!("Exit {kind:?} requires an enclosing matching loop"))?;
+                    .ok_or_else(||crate::debug::diagnostic(format!("Exit {kind:?} requires an enclosing matching loop")))?;
                 self.connect(id,line,scope,target.exit);
             }
             Stmt::Dim(name,ty)=>{
-                if scope.types.insert(name.clone(),*ty).is_some(){return Err(format!("duplicate variable {name}"));}
+                if scope.types.insert(name.clone(),*ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate variable {name}")));}
                 let index=self.locals.len();self.locals.push(*ty);
                 scope.locals.insert(name.clone(),index);
                 if !top{scope.nested.push(index);}
@@ -147,9 +147,9 @@ impl Graph {
                 self.lower_block(body,scope.clone(),&inner,entry,bottom,false,p,procs)?;
             }
             Stmt::For{variable,start,end,step,body}=>{
-                let ty=*scope.types.get(variable).ok_or_else(||format!("undeclared For variable {variable}"))?;
+                let ty=*scope.types.get(variable).ok_or_else(||crate::debug::diagnostic(format!("undeclared For variable {variable}")))?;
                 if !matches!(ty,Ty::Byte|Ty::Integer|Ty::Long|Ty::Single|Ty::Double|Ty::Currency|Ty::Variant){
-                    return Err("For requires a numeric or Variant variable".into());
+                    return Err(crate::debug::diagnostic("For requires a numeric or Variant variable"));
                 }
                 let (start,end,step)=(expr(start,&scope.types,procs)?,expr(end,&scope.types,procs)?,expr(step,&scope.types,procs)?);
                 let range=self.ranges;self.ranges+=1;
@@ -177,10 +177,10 @@ impl Graph {
         for (id,node) in self.nodes.iter().enumerate(){
             writeln!(out,"{id} => {{ // source line {}",node.line).unwrap();
             let guarded=self.handlers&&!matches!(&node.edge,Edge::Stop);
-            if guarded {out.push_str("let __result=catch_script(|| {\n");}
+            if guarded {out.push_str("let __result:Result<(),ScriptError>=catch_script(|| {\n");}
             writeln!(out,"set_source_line({});\n{}{}",node.line,node.aliases,node.code).unwrap();
             let target=|label:&str|self.labels.get(label).copied()
-                .ok_or_else(||format!("line {}: unknown label {label}",node.line));
+                .ok_or_else(||crate::debug::diagnostic(format!("line {}: unknown label {label}",node.line)));
             match &node.edge {
                 Edge::Next(n)=>writeln!(out,"__pc={n};").unwrap(),
                 Edge::Branch{test,yes,no}=>writeln!(out,"__pc=if {test} {{{yes}}} else {{{no}}};").unwrap(),
