@@ -160,5 +160,10 @@ Current implemented functions and statements, with complete runnable programs an
 | [Array](array.md) | `Array(value1, value2, ...)` | Variant | Create an allocated Variant array from values. |
 | [ArrayAppend](arrayappend.md) | `ArrayAppend(array, value)` | Variant | Return a Variant array with appended values. |
 | [ArrayGetIndex](arraygetindex.md) | `ArrayGetIndex(array, value [, compare])` | Variant | Return the first matching array index or Null. |
+| [ArrayReplace](arrayreplace.md) | `ArrayReplace(source, compare, replacement)` | Variant | Return an array with matching elements replaced. |
+| [ArrayUnique](arrayunique.md) | `ArrayUnique(array [, compare])` | Variant | Return distinct array elements in their original order. |
+| [ArraySlice](arrayslice.md) | `ArraySlice(array [, start [, end]])` | Variant | Return a zero-based array containing the selected range. |
+| [ArraySplice](arraysplice.md) | `ArraySplice(array, start [, count [, values...]])` | Variant | Modify an array and return the removed elements. |
+| [ArraySort](arraysort.md) | `ArraySort(array)` | Variant | Return an ascending sorted copy of a typed array. |
 
 [Array language reference](../arrays.md)
