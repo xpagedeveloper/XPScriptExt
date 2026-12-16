@@ -212,14 +212,16 @@ impl Graph {
                 }
                 let value=expr(collection,&scope.types,procs)?;
                 let mut inner=scope.clone();
-                if inner.types.insert(variable.clone(),Ty::Variant).is_some(){return Err(crate::debug::diagnostic(format!("duplicate ForAll alias {variable}")));}
+                let ty=scope.types.record_array_type(collection).unwrap_or(Ty::Variant);
+                if inner.types.insert(variable.clone(),ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate ForAll alias {variable}")));}
                 let snapshot=self.locals.len();self.locals.push(Ty::Variant);
                 let cursor=self.locals.len();self.locals.push(Ty::Long);
                 let alias=self.locals.len();self.locals.push(Ty::Variant);
                 inner.locals.insert(variable.clone(),alias);
                 inner.nested.extend([snapshot,cursor,alias]);
                 let test=self.alloc();let entry=self.alloc();
-                self.set(id,line,scope,format!("put(&__locals[{snapshot}],T::Variant,forall_snapshot({value})); put(&__locals[{cursor}],T::Long,V::Long(0));"),Edge::Next(test));
+                let snapshot_value=if matches!(ty,Ty::Record(_)){format!("record_forall_snapshot({value},T::{ty:?})")}else{format!("forall_snapshot({value})")};
+                self.set(id,line,scope,format!("put(&__locals[{snapshot}],T::Variant,{snapshot_value}); put(&__locals[{cursor}],T::Long,V::Long(0));"),Edge::Next(test));
                 self.test(test,line,&inner,format!("forall_advance(&__locals[{snapshot}],&__locals[{cursor}],&__locals[{alias}])"),entry,next);
                 self.nodes[test].after=next;
                 let mut loops=loops.to_vec();loops.push(LoopTarget{kind:LoopKind::ForAll,exit:next});
@@ -273,14 +275,14 @@ impl Graph {
                 Edge::ResumeMode(next)=>writeln!(out,"__handler.resume_mode(); __resume=None; __pc={next};").unwrap(),
                 Edge::Resume(mode)=>{
                     let destination=match mode {ResumeTarget::Current=>"frame.current".into(),ResumeTarget::Next=>"frame.after".into(),ResumeTarget::Label(label)=>target(label)?.to_string()};
-                    writeln!(out,"let frame=__resume.take().unwrap_or_else(||script_error(20,\"Resume without error\")); __pc={destination}; __ranges=frame.ranges; __gosub=frame.gosub; for (id,value) in frame.locals {{put(&__locals[id],T::Variant,value);}} __handler.active=false; clear_error();").unwrap();
+                    writeln!(out,"let frame=__resume.take().unwrap_or_else(||script_error(20,\"Resume without error\")); __pc={destination}; __ranges=frame.ranges; __gosub=frame.gosub; for (id,value) in frame.locals {{restore_local(&__locals[id],value);}} __handler.active=false; clear_error();").unwrap();
                 }
                 Edge::Jump(label)=>writeln!(out,"__pc={};",target(label)?).unwrap(),
                 Edge::GoSub{label,next,saved}=>{
                     let saved=saved.iter().map(|i|format!("({i},get(&__locals[{i}]))")).collect::<Vec<_>>().join(",");
                     writeln!(out,"__gosub.push(({next},__ranges.clone(),vec![{saved}])); __pc={};",target(label)?).unwrap();
                 }
-                Edge::Return=>out.push_str("let (resume,ranges,locals)=__gosub.pop().unwrap_or_else(||script_error(5,\"Return without GoSub\"));\n__ranges=ranges; for (id,value) in locals {put(&__locals[id],T::Variant,value);} __pc=resume;\n"),
+                Edge::Return=>out.push_str("let (resume,ranges,locals)=__gosub.pop().unwrap_or_else(||script_error(5,\"Return without GoSub\"));\n__ranges=ranges; for (id,value) in locals {restore_local(&__locals[id],value);} __pc=resume;\n"),
                 Edge::ForNext{range,name,ty,yes,no}=>writeln!(out,"let mut range=__ranges[{range}].expect(\"uninitialized For range\"); if let Some(value)=range.next() {{put(&v_{name},T::{ty:?},V::Long(value)); __ranges[{range}]=Some(range); __pc={yes};}} else {{__ranges[{range}]=Some(range); __pc={no};}}").unwrap(),
                 Edge::Stop=>out.push_str("break 'flow;\n"),
             }

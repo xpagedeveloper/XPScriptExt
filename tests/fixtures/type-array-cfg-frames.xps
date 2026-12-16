@@ -1,0 +1,32 @@
+Option Declare
+Type Info
+    Number As Long
+    Scores(1) As Long
+End Type
+Sub Main()
+    Dim items(1 To 2) As Info
+    items(1).Number = 10
+    items(2).Number = 20
+    On Error GoTo Handler
+    ForAll item In items
+        Dim scratch As Info
+        scratch = item
+        scratch.Scores(1) = item.Number + 1
+        GoSub Show
+        Print item.Number
+        Print scratch.Scores(1)
+        Error 71, "resume"
+        Print item.Number
+        Print scratch.Scores(1)
+        item.Number = 99
+    End ForAll
+    Print items(1).Number
+    Print items(2).Number
+    Exit Sub
+Handler:
+    Print Err()
+    Resume Next
+Show:
+    Print "sub"
+    Return
+End Sub

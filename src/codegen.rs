@@ -38,7 +38,6 @@ impl Scope {
         self.types.insert(n,ty)
     }
     fn insert_array(&mut self,n:&str,ty:Ty)->Result<(),String>{
-        if matches!(ty,Ty::Record(_)){return Err(crate::debug::diagnostic("arrays of Type values are not supported yet"));}
         if self.insert(n.to_owned(),ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate variable {n}")));}
         self.arrays.insert(n.to_owned());Ok(())
     }
@@ -54,8 +53,8 @@ impl Scope {
         self.member_from(name,ty,path)
     }
     fn indexed_member(&self,name:&str,path:&[String],terminal:bool)->Result<(Vec<usize>,Ty,bool),String>{
-        let ty=self.list_type(name).ok_or_else(||crate::debug::diagnostic("indexed Type members require a declared Type list"))?;
-        if !matches!(ty,Ty::Record(_)){return Err(crate::debug::diagnostic("indexed Type members require a declared Type list"));}
+        let ty=self.list_type(name).or_else(||self.array_type(name)).ok_or_else(||crate::debug::diagnostic("indexed Type members require a declared Type collection"))?;
+        if !matches!(ty,Ty::Record(_)){return Err(crate::debug::diagnostic("indexed Type members require a declared Type collection"));}
         let (indices,field_ty,array)=self.member_from(name,ty,path)?;
         if terminal&&!array{return Err(crate::debug::diagnostic("expected array Type field"));}
         Ok((indices,field_ty,array&&!terminal))
@@ -87,6 +86,9 @@ impl Scope {
     }
     fn array_type(&self,n:&str)->Option<Ty>{
         if self.arrays.contains(n){self.get(n).copied()}else{None}
+    }
+    fn record_array_type(&self,e:&Expr)->Option<Ty>{
+        if let Expr::Var(name)=e{self.array_type(name).filter(|ty|matches!(ty,Ty::Record(_)))}else{None}
     }
     fn is_indexable(&self,n:&str)->bool{self.array_type(n).is_some()||(self.list_type(n).is_none()&&self.get(n)==Some(&Ty::Variant))}
 }
@@ -353,23 +355,28 @@ fn emit_record_defaults(out:&mut String,scope:&Scope)->Result<(),String>{
     }
     out.push_str("_=>script_error(13,\"unknown Type\"),}}\n");
     // Include fixed array elements in the eager-allocation budget across nested fields.
-    fn total(id:usize,records:&[RecordDecl],own:&[usize],memo:&mut [Option<usize>])->Result<usize,String>{
+    fn total(id:usize,records:&[RecordDecl],own:&[usize],memo:&mut [Option<(usize,usize)>])->Result<(usize,usize),String>{
         if let Some(n)=memo[id]{return Ok(n);}
         let mut n=own[id];
+        let mut slots=1usize;
         for (_,ty,bounds) in &records[id].fields{
-            if bounds.is_none(){
-                if let Ty::Record(child)=ty{
-                    n=n.checked_add(total(*child,records,own,memo)?)
-                        .ok_or_else(||crate::debug::diagnostic("Type array allocation limit exceeded"))?;
-                }
-            }
+            if let (Ty::Record(child),None)=(ty,bounds){
+                let (child_arrays,child_slots)=total(*child,records,own,memo)?;
+                n=n.checked_add(child_arrays).ok_or_else(||crate::debug::diagnostic("Type array allocation limit exceeded"))?;
+                slots=slots.checked_add(child_slots).ok_or_else(||crate::debug::diagnostic("Type value size overflow"))?;
+            }else{slots+=1;}
         }
         if n>1_048_576{return Err(crate::debug::diagnostic("Type array allocation limit exceeded"));}
-        memo[id]=Some(n);
-        Ok(n)
+        memo[id]=Some((n,slots));
+        Ok((n,slots))
     }
     let mut memo=vec![None;scope.records.len()];
-    for id in 0..scope.records.len(){total(id,&scope.records,&initial_sizes,&mut memo)?;}
+    let mut weights=Vec::new();
+    for id in 0..scope.records.len(){
+        let (arrays,slots)=total(id,&scope.records,&initial_sizes,&mut memo)?;
+        weights.push(arrays+slots);
+    }
+    writeln!(out,"const RECORD_DEFAULT_WEIGHTS:&[usize]=&{weights:?};").unwrap();
     Ok(())
 }
 fn bounds_code(bounds:&[(Expr,Expr)],scope:&Scope,procs:&Procs<'_>)->Result<String,String>{
@@ -426,6 +433,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                 return Ok(format!("list_set(get(&v_{name}),{key},{value});"));
             }
             if !scope.is_indexable(name){return Err(crate::debug::diagnostic(format!("not an array: {name}")));}
+            if let Some(ty)=scope.array_type(name){check_record_assignment(ty,value,scope,procs)?;}
             let value=if scope.array_type(name)==Some(Ty::Currency){currency_expr(value,scope,procs)?}else{expr_mode(value,scope,procs,scope.get(name)==Some(&Ty::Variant))?};
             format!("array_set(get(&v_{name}),{}, {value});",indices_code(indices,scope,procs)?)
         }
@@ -437,6 +445,17 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             if scope.list_type(name).is_some(){return Ok(format!("list_clear(get(&v_{name}));"));}
             if !scope.is_indexable(name){return Err(crate::debug::diagnostic(format!("Erase requires an array: {name}")));}
             format!("array_erase(get(&v_{name}));")
+        }
+        Stmt::IndexedMemberReDim{target,ty,bounds,preserve}=>{
+            let (slot,element,array)=indexed_member_slot(target,scope,procs)?;
+            if !array{return Err(crate::debug::diagnostic("expected array Type field"));}
+            if ty.is_some_and(|t|t!=element){return Err(crate::debug::diagnostic("ReDim cannot change the element type"));}
+            format!("array_resize(get(&{slot}),{preserve},{});",bounds_code(bounds,scope,procs)?)
+        }
+        Stmt::IndexedMemberErase(target)=>{
+            let (slot,_,array)=indexed_member_slot(target,scope,procs)?;
+            if !array{return Err(crate::debug::diagnostic("expected array Type field"));}
+            format!("array_erase(get(&{slot}));")
         }
         Stmt::IndexedMemberAssign(target,e)=>{
             let (slot,ty,array)=indexed_member_slot(target,scope,procs)?;
@@ -545,10 +564,12 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             let value=expr(collection,scope,procs)?;
             let depth=loops.len();
             let mut inner=scope.clone();
-            if inner.insert(variable.clone(),Ty::Variant).is_some(){return Err(crate::debug::diagnostic(format!("duplicate ForAll alias {variable}")));}
+            let ty=scope.record_array_type(collection).unwrap_or(Ty::Variant);
+            if inner.insert(variable.clone(),ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate ForAll alias {variable}")));}
             let mut nested=loops.to_vec();nested.push(LoopKind::ForAll);
             let code=emit_block(body,p,&mut inner,procs,&nested)?;
-            format!("'loop_{depth}: for __item in array_snapshot({value}).into_iter() {{\nset_source_line({line});\nlet v_{variable}=slot(__item);\n{code}}}")
+            let snapshot=if matches!(ty,Ty::Record(_)){format!("record_array_snapshot({value},T::{ty:?})")}else{format!("array_snapshot({value})")};
+            format!("'loop_{depth}: for __item in {snapshot}.into_iter() {{\nset_source_line({line});\nlet v_{variable}=slot(__item);\n{code}}}")
         }
         Stmt::For{variable,start,end,step,body} => {
             if scope.array_type(variable).is_some()||scope.list_type(variable).is_some(){return Err(crate::debug::diagnostic("For requires a scalar variable"));}
@@ -604,9 +625,13 @@ fn expr(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> Result<String, String> {
 fn indexed_member_slot(e:&Expr,scope:&Scope,procs:&Procs<'_>)->Result<(String,Ty,bool),String>{
     let Expr::IndexedMember(name,root,path,terminal)=e else{return Err(crate::debug::diagnostic("expected indexed Type member"));};
     let (indices,ty,array)=scope.indexed_member(name,path,terminal.is_some())?;
-    let root_ty=scope.list_type(name).ok_or_else(||crate::debug::diagnostic("indexed Type members require a declared Type list"))?;
-    let key=list_key_code(root,scope,procs)?;
-    let field=format!("record_field(&list_element_slot(get(&v_{name}),{key},T::{root_ty:?}),&{indices:?})");
+    let root_slot=if let Some(root_ty)=scope.list_type(name){
+        let key=list_key_code(root,scope,procs)?;
+        format!("list_element_slot(get(&v_{name}),{key},T::{root_ty:?})")
+    }else if let Some(root_ty)=scope.array_type(name){
+        format!("element_slot(get(&v_{name}),{},T::{root_ty:?})",indices_code(root,scope,procs)?)
+    }else{return Err(crate::debug::diagnostic("indexed Type members require a declared Type collection"));};
+    let field=format!("record_field(&{root_slot},&{indices:?})");
     let slot=if let Some(subscripts)=terminal{
         format!("element_slot(get(&{field}),{},T::{ty:?})",indices_code(subscripts,scope,procs)?)
     }else{field};

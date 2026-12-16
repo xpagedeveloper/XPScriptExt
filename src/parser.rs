@@ -84,6 +84,22 @@ impl Parser {
     }
     // The opening dot has already been consumed. The root indices are
     // retained as expressions and evaluated once when constructing the alias.
+    fn indexed_root_ahead(&self)->bool{
+        if self.peek()!=&Kind::Sym('('){return false;}
+        let mut depth=0usize;
+        for (i,t) in self.tokens.iter().enumerate().skip(self.pos){
+            match t.kind{
+                Kind::Sym('(')=>depth+=1,
+                Kind::Sym(')')=>{
+                    depth-=1;
+                    if depth==0{return self.tokens.get(i+1).is_some_and(|t|t.kind==Kind::Sym('.'));}
+                }
+                Kind::Newline|Kind::Eof=>return false,
+                _=>{}
+            }
+        }
+        false
+    }
     fn indexed_member(&mut self,name:String,indices:Vec<Expr>)->Res<Expr>{
         let path=self.member_path()?;
         let terminal=if self.peek()==&Kind::Sym('('){Some(self.args()?)}else{None};
@@ -306,6 +322,15 @@ impl Parser {
         } else if self.word("redim") {
             let preserve=self.word("preserve");
             let name=self.name()?;
+            if self.indexed_root_ahead(){
+                let indices=self.args()?;
+                self.need_sym('.')?;
+                let path=self.member_path()?;
+                let bounds=self.array_bounds()?;
+                if bounds.is_empty(){return self.err("ReDim requires array bounds");}
+                let ty=if matches!(self.peek(),Kind::Word(s) if s=="as"){Some(self.ty()?)}else{None};
+                return Ok(Stmt::IndexedMemberReDim{target:Expr::IndexedMember(name,indices,path,None),ty,bounds,preserve});
+            }
             let path=if self.sym('.') {Some(self.member_path()?)}else{None};
             let bounds=self.array_bounds()?;
             if bounds.is_empty(){return self.err("ReDim requires array bounds");}
@@ -314,7 +339,11 @@ impl Parser {
         } else if self.word("erase") {
             let name=self.name()?;
             if self.sym('.') {Stmt::MemberErase(name,self.member_path()?)}
-            else if self.peek()==&Kind::Sym('('){Stmt::EraseElement(name,self.args()?)}else{Stmt::Erase(name)}
+            else if self.peek()==&Kind::Sym('('){
+                let indices=self.args()?;
+                if self.sym('.'){Stmt::IndexedMemberErase(Expr::IndexedMember(name,indices,self.member_path()?,None))}
+                else{Stmt::EraseElement(name,indices)}
+            }else{Stmt::Erase(name)}
         } else if self.word("print") {
             Stmt::Print(self.expr(0)?)
         } else if self.word("randomize") {

@@ -23,6 +23,11 @@ fn get(s: &Slot) -> V {
     match s {Slot::Local(v)=>read_value(&v.borrow()),Slot::Element(array,indices)=>array_get(array.clone(),indices.clone()),Slot::ListElement(list,tag)=>list_get_key(list,tag),
         Slot::RecordField(root,path)=>match root.as_ref(){
             Slot::Local(cell)=>read_value(record_at(&cell.borrow(),path)),
+            Slot::Element(value,indices)=>{
+                let array=array_ref(value);
+                let borrowed=array.borrow();
+                read_value(record_at(&borrowed.data[borrowed.offset(indices)],path))
+            }
             Slot::ListElement(value,key)=>{
                 let list=list_ref(value);
                 let borrowed=list.borrow();
@@ -32,6 +37,11 @@ fn get(s: &Slot) -> V {
             _=>script_error(13,"invalid Type storage"),
         }}
 }
+// CFG frame values originate from the same internal local slot, not a script assignment.
+// A record (or an as-yet uninitialized alias) must retain its exact saved value.
+fn restore_local(s:&Slot,v:V){
+    match s{Slot::Local(cell)=>*cell.borrow_mut()=v,_=>unreachable!("CFG frame requires a local slot")}
+}
 fn put(s: &Slot, t: T, v: V) {
     let v=assign_value(t,v);
     match s {Slot::Local(cell)=>*cell.borrow_mut()=v,Slot::Element(array,indices)=>array_set(array.clone(),indices.clone(),v),Slot::ListElement(list,tag)=>list_set(list.clone(),V::Str(tag.clone()),v),
@@ -39,6 +49,12 @@ fn put(s: &Slot, t: T, v: V) {
             if matches!(&v,V::Array(_)|V::List(_)){script_error(13,"whole-array field assignment and collection-valued Variant fields are not supported");}
             match root.as_ref(){
                 Slot::Local(cell)=>*record_at_mut(&mut cell.borrow_mut(),path)=v,
+                Slot::Element(value,indices)=>{
+                    let array=array_ref(value);
+                    let mut borrowed=array.borrow_mut();
+                    let offset=borrowed.offset(indices);
+                    *record_at_mut(&mut borrowed.data[offset],path)=v;
+                }
                 Slot::ListElement(value,key)=>{
                     let list=list_ref(value);
                     let mut borrowed=list.borrow_mut();
@@ -69,19 +85,22 @@ fn record_at_mut<'a>(mut value:&'a mut V,path:&[usize])->&'a mut V{
 }
 fn record_field(root:&Slot,path:&[usize])->Slot{
     match root{
-        Slot::Local(_)|Slot::ListElement(..)=>Slot::RecordField(Box::new(root.clone()),path.to_vec()),
+        Slot::Local(_)|Slot::ListElement(..)|Slot::Element(..)=>Slot::RecordField(Box::new(root.clone()),path.to_vec()),
         Slot::RecordField(owner,parent)=>{
             let mut indices=parent.clone();
             indices.extend_from_slice(path);
             Slot::RecordField(owner.clone(),indices)
         }
-        _=>script_error(13,"invalid Type storage"),
     }
 }
 // Copy collection descriptors once. Whole Type reads already own their data.
 fn copy_value(value:V)->V{
     match value{
-        V::Array(array)=>V::Array(Rc::new(RefCell::new(array.borrow().clone()))),
+        V::Array(array)=>{
+            let array=array.borrow();
+            let data=array.data.iter().map(read_value).collect();
+            V::Array(Rc::new(RefCell::new(BasicArray{element:array.element,dynamic:array.dynamic,bounds:array.bounds.clone(),data})))
+        },
         V::List(list)=>{
             let list=list.borrow();
             let values=list.values.iter().map(|(key,value)|(key.clone(),read_value(value))).collect();

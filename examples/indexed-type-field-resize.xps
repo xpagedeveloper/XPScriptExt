@@ -1,0 +1,17 @@
+Option Base 1
+Type Info
+    Values() As Long
+End Type
+Sub Main()
+    Dim items List As Info
+    Dim value As Info
+    items("a") = value
+    ReDim items("a").Values(2)
+    items("a").Values(1) = 9
+    ReDim Preserve items("a").Values(3)
+    Print items("a").Values(1)
+    Print UBound(items("a").Values)
+    Erase items("a").Values
+    ReDim items("a").Values(1)
+    Print items("a").Values(1)
+End Sub

@@ -166,7 +166,7 @@ pub const ARRAY_SYMBOLS:&[(&str,&str,&str,&str,usize,&str)]=&[
     ("ForAll","ForAll item In collection","item, collection","Iterate one-dimensional array values or list elements using a block-local alias.",2,"keyword"),
     ("End ForAll","End ForAll","","Terminate a ForAll loop.",0,"keyword"),
     ("Exit ForAll","Exit ForAll","","Exit the nearest enclosing ForAll loop.",0,"keyword"),
-    ("Dim","Dim name(bounds) As type","declaration","Declare a local or module scalar or array with up to eight dimensions; locals may shadow module symbols.",1,"keyword"),
+    ("Dim","Dim name(bounds) As type","declaration","Declare a local or module scalar, Type value or array with up to eight dimensions; locals may shadow module symbols.",1,"keyword"),
     ("ReDim","ReDim name(bounds) [As type]","declaration","Allocate or resize a declared array.",1,"keyword"),
     ("ReDim Preserve","ReDim Preserve name(bounds)","declaration","Resize the final upper bound while retaining existing elements.",1,"keyword"),
     ("Erase","Erase array or list[(tag)]","collection","Reset fixed-array elements, deallocate a dynamic array, clear a list or remove a list tag.",1,"keyword"),

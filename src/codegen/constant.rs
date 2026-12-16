@@ -14,6 +14,7 @@ use crate::charset::*;
 include!("../encoding_runtime.rs");
 include!("../builtin_runtime.rs");
 fn record_default(_:usize)->V{script_error(13,"Type constants are not supported")}
+const RECORD_DEFAULT_WEIGHTS:&[usize]=&[];
 const SOURCE_FILES:&[(&str,usize,usize)]=&[];
 const PROGRAM_CHARSET:Charset=Charset::Utf8;
 const PROGRAM_COMPARE_NO_CASE:bool=false;
