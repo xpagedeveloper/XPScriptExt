@@ -4,11 +4,11 @@ fn charset(name: &str) -> Charset {
     if name.trim().is_empty() || name.trim().eq_ignore_ascii_case("default") {
         PROGRAM_CHARSET
     } else {
-        Charset::parse(name).expect("unsupported charset")
+        Charset::parse(name).unwrap_or_else(||script_error(5,"unsupported charset"))
     }
 }
 fn decode_text(bytes: &[u8], c: Charset) -> String {
-    decode_bytes(bytes,c).unwrap_or_else(|e|panic!("{e}"))
+    decode_bytes(bytes,c).unwrap_or_else(|e|script_error(13,e))
 }
 // Byte slicing can cut a multibyte character; unlike Base64 decode,
 // it replaces incomplete code units instead of rejecting the whole slice.
@@ -39,19 +39,19 @@ fn base64_encode(bytes: &[u8]) -> String {
     out
 }
 fn base64_digit(b:u8)->u8 {
-    match b {b'A'..=b'Z'=>b-b'A',b'a'..=b'z'=>b-b'a'+26,b'0'..=b'9'=>b-b'0'+52,b'+'=>62,b'/'=>63,_=>panic!("invalid Base64 character")}
+    match b {b'A'..=b'Z'=>b-b'A',b'a'..=b'z'=>b-b'a'+26,b'0'..=b'9'=>b-b'0'+52,b'+'=>62,b'/'=>63,_=>script_error(13,"invalid Base64 character")}
 }
 fn base64_decode(s: &str) -> Vec<u8> {
     let raw:Vec<u8>=s.trim().bytes().filter(|b| !matches!(b,b' '|b'\t'|b'\r'|b'\n')).collect();
-    assert!(raw.len()%4==0,"invalid Base64 length");
+    if raw.len()%4!=0{script_error(13,"invalid Base64 length");}
     let mut out=Vec::with_capacity(raw.len()/4*3);
     for (i,p) in raw.chunks_exact(4).enumerate() {
         let last=i+1==raw.len()/4;
         let a=base64_digit(p[0]); let b=base64_digit(p[1]);
         out.push((a<<2)|(b>>4));
-        if p[2]==b'=' {assert!(last&&p[3]==b'=',"invalid Base64 padding");continue;}
+        if p[2]==b'=' {if !last||p[3]!=b'='{script_error(13,"invalid Base64 padding");}continue;}
         let c=base64_digit(p[2]); out.push((b<<4)|(c>>2));
-        if p[3]==b'=' {assert!(last,"invalid Base64 padding");continue;}
+        if p[3]==b'=' {if !last{script_error(13,"invalid Base64 padding");}continue;}
         out.push((c<<6)|base64_digit(p[3]));
     }
     out
