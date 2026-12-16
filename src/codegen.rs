@@ -273,7 +273,7 @@ fn dynamic(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> bool {
         Expr::Var(n) => scope.get(n)==Some(&Ty::Variant),
         Expr::Call(n,_) if scope.array_type(n).is_some()=>scope.array_type(n)==Some(Ty::Variant),
         Expr::Call(n,_) if scope.get(n)==Some(&Ty::Variant)&&!procs.contains_key(n.as_str())&&crate::builtins::find(n).is_none()=>true,
-        Expr::Call(n,_) => procs.get(n.as_str()).map(|p|p.returns==Some(Ty::Variant)).unwrap_or(matches!(n.as_str(),"cvar"|"array")),
+        Expr::Call(n,_) => procs.get(n.as_str()).map(|p|p.returns==Some(Ty::Variant)).unwrap_or(matches!(n.as_str(),"cvar"|"array"|"arrayappend"|"arraygetindex")),
         Expr::Unary(_,a) => dynamic(a,scope,procs),
         Expr::Binary(_,a,b) => dynamic(a,scope,procs)||dynamic(b,scope,procs),
         _=>false,
