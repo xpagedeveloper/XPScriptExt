@@ -30,7 +30,7 @@ Before Select Case, arrays, filesystem and further library expansion:
 
 - [ ] 12a Procedure-local labels, CFG lowering, GoTo, GoSub and Return. Initial implementation merged and Linux verified; reference parity pending.
 - [ ] 12b Structured runtime errors, explicit Error statement and error numbers/descriptions with physical source locations. Initial implementation merged and Linux verified.
-- [ ] 12c Procedure-local On Error GoTo handler and On Error GoTo 0, error propagation across Function/Sub calls.
+- [ ] 12c Procedure-local On Error GoTo handler and On Error GoTo 0, error propagation across Function/Sub calls. Initial implementation merged and Linux verified.
 - [ ] 12d On Error Resume Next, Resume, Resume Next and Resume label, including nested statement/loop continuation targets.
 - [ ] 12e Err, Error/Error$, Erl and reference error corpus.
 - [ ] 13 Select Case, then arrays and remaining language/library work.
@@ -118,3 +118,7 @@ Implemented a typed ScriptError carrying number, description, procedure and phys
 ## Task 12c: Procedure-local handlers
 
 Implemented On Error GoTo label, On Error GoTo 0, and the XPscript numbered-handler forms On Error number GoTo label/0. Specific handlers take precedence over general handlers. Handler state is invocation-local; errors cross native call boundaries with their original typed payload. A handler cannot catch its own errors while active. Compile-time label checks apply even to unreachable handlers. Resume and error inspection follow in tasks 12d/12e. Existing unmigrated runtime panics are not recoverable.
+
+## Task 12d: Error continuation
+
+Implemented On Error Resume Next, Resume/Resume 0, Resume Next and Resume label. CFG nodes retain explicit after-statement edges for failed conditions, nested blocks and loop headers. Handler continuation frames preserve active nested locals, counted range state and GoSub stacks; completed side effects and procedure-level handler changes are not rolled back. Retry of a failed For value assignment does not advance the range. Resume without a saved error raises 20. Disabling all handlers or setting automatic Resume Next discards pending resume frames, following the reference. Error inspection and remaining validation migration follow.

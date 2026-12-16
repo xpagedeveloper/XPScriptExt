@@ -25,7 +25,7 @@ fn set_source_line(line:usize) {
 fn error_description(number:i32)->String {
     match number {
         5=>"Invalid procedure call",6=>"Overflow",9=>"Subscript out of range",
-        11=>"Division by zero",13=>"Type mismatch",53=>"File not found",
+        11=>"Division by zero",13=>"Type mismatch",20=>"Resume without error",53=>"File not found",
         55=>"File already open",62=>"Input past end of file",
         _=>return format!("XPScript error {number}"),
     }.into()
@@ -67,19 +67,33 @@ fn run_program(main:impl FnOnce()) {
 struct ErrorContext {
     handlers:std::collections::HashMap<i32,usize>,
     active:bool,
+    resume_next:bool,
 }
 impl ErrorContext {
     fn set(&mut self,number:i32,target:Option<usize>) {
         match target {
-            Some(target)=>{self.handlers.insert(number,target);}
-            None if number==0=>self.handlers.clear(),
+            Some(target)=>{self.resume_next=false;self.handlers.insert(number,target);}
+            None if number==0=>{self.resume_next=false;self.handlers.clear();},
             None=>{self.handlers.remove(&number);}
         }
     }
-    fn capture(&mut self,error:&ScriptError)->Option<usize> {
-        if self.active{return None;}
-        let target=self.handlers.get(&error.number).or_else(||self.handlers.get(&0)).copied()?;
-        self.active=true;
-        Some(target)
+    fn resume_mode(&mut self){self.handlers.clear();self.resume_next=true;}
+    fn capture(&mut self,error:&ScriptError)->HandlerAction {
+        if self.active{return HandlerAction::Propagate;}
+        if self.resume_next{return HandlerAction::Next;}
+        if let Some(target)=self.handlers.get(&error.number).or_else(||self.handlers.get(&0)).copied(){
+            self.active=true;
+            HandlerAction::Jump(target)
+        }else{HandlerAction::Propagate}
     }
+}
+
+enum HandlerAction { Jump(usize), Next, Propagate }
+type GoSubFrame=(usize,Vec<Option<ForRange>>,Vec<(usize,V)>);
+struct ResumeFrame {
+    current:usize,
+    after:usize,
+    ranges:Vec<Option<ForRange>>,
+    locals:Vec<(usize,V)>,
+    gosub:Vec<GoSubFrame>,
 }

@@ -1,0 +1,103 @@
+Option Declare
+
+Function Fail() As Long
+    Error 123, "callee"
+End Function
+
+Sub Retry()
+    Dim divisor As Long
+    Dim result As Long
+    On Error GoTo Handler
+    result = 10 / divisor
+    Print result
+    Exit Sub
+Handler:
+    divisor = 2
+    Resume
+End Sub
+
+Sub Nested()
+    Dim i As Long
+    On Error GoTo Handler
+    For i = 1 To 3
+        Dim localValue As Long
+        localValue = i + 10
+        If i = 2 Then
+            Error 123
+            Print localValue
+        End If
+        Print i
+    Next
+    Exit Sub
+Handler:
+    Print "nested handler"
+    Resume Next
+End Sub
+
+Sub SkipCall()
+    On Error GoTo Handler
+    Print Fail()
+    Print "call continued"
+    Exit Sub
+Handler:
+    Print "call caught"
+    Resume Next
+End Sub
+
+Sub LabelResume()
+    On Error GoTo Handler
+    Error 123
+    Print "wrong"
+Target:
+    Print "label resumed"
+    Exit Sub
+Handler:
+    Resume Target
+End Sub
+
+Sub GoSubResume()
+    On Error GoTo Handler
+    GoSub Work
+    Print "gosub returned"
+    Exit Sub
+Work:
+    Error 123
+    Print "work resumed"
+    Return
+Handler:
+    Resume Next
+End Sub
+
+Sub Main()
+    Call Retry()
+    Call Nested()
+    Call SkipCall()
+    Call LabelResume()
+    Call GoSubResume()
+    On Error Resume Next
+    Print 1 / 0
+    Print "auto next"
+    Print Fail()
+    Print "callee next"
+    If 1 / 0 > 0 Then
+        Print "wrong"
+    Else
+        Print "wrong"
+    End If
+    Print "if skipped"
+    While 1 / 0 > 0
+        Print "wrong"
+    Wend
+    Print "while skipped"
+    Do
+        Print "do body"
+    Loop While 1 / 0 > 0
+    Print "do continued"
+    Dim i As Long
+    For i = 1 To 3 Step 0
+        Print "wrong"
+    Next
+    Print "for skipped"
+    On Error GoTo 0
+    Print "done"
+End Sub

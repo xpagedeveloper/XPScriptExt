@@ -111,10 +111,17 @@ impl Parser {
             Stmt::Return
         } else if self.word("on") {
             self.need_word("error")?;
+            if self.word("resume"){self.need_word("next")?;return Ok(Stmt::OnErrorResumeNext);}
             let number=if matches!(self.peek(),Kind::Word(s) if s=="goto"){None}else{Some(self.expr(0)?)};
             self.need_word("goto")?;
             let target=if self.peek()==&Kind::Int(0){self.take();None}else{Some(self.name()?)};
             Stmt::OnError{number,target}
+        } else if self.word("resume") {
+            let target=if self.word("next"){ResumeTarget::Next}
+                else if self.peek()==&Kind::Int(0){self.take();ResumeTarget::Current}
+                else if matches!(self.peek(),Kind::Newline|Kind::Eof)||matches!(self.peek(),Kind::Word(s) if inline && s=="else"){ResumeTarget::Current}
+                else{ResumeTarget::Label(self.name()?)};
+            Stmt::Resume(target)
         } else if self.word("error") {
             let number=self.expr(0)?;
             let description=if self.sym(','){Some(self.expr(0)?)}else{None};

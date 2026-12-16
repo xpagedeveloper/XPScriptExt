@@ -26,9 +26,12 @@ pub enum Stmt {
     Label(String), GoTo(String), GoSub(String), Return,
     Raise { number: Expr, description: Option<Expr> },
     OnError { number: Option<Expr>, target: Option<String> },
+    OnErrorResumeNext, Resume(ResumeTarget),
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LoopKind { For, While, Do }
+#[derive(Clone, Debug)]
+pub enum ResumeTarget { Current, Next, Label(String) }
 pub type Block = Vec<(usize, Stmt)>;
 #[derive(Clone, Debug)]
 pub struct Param { pub name: String, pub ty: Ty, pub by_ref: bool }
