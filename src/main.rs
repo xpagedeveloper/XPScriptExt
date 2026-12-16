@@ -57,6 +57,9 @@ fn execute() -> Result<i32, String> {
             for b in xpscriptext::builtins::BUILTINS.iter().filter(|b| b.name.to_ascii_lowercase().contains(&search.to_ascii_lowercase())) {
                 println!("{}({}) As {}: {}", b.name, b.parameters, b.returns, b.description);
             }
+            for &(name,syntax,_,description,_,_) in xpscriptext::builtins::ARRAY_SYMBOLS {
+                if name.to_ascii_lowercase().contains(&search.to_ascii_lowercase()){println!("{syntax}: {description}");}
+            }
             for &(name,syntax,_,description,_) in xpscriptext::builtins::SELECT_SYMBOLS {
                 if name.to_ascii_lowercase().contains(&search.to_ascii_lowercase()){println!("{syntax}: {description}");}
             }

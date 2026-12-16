@@ -122,6 +122,9 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "Error$", min: 0, max: 1, parameters: "[number]", returns: "String", description: "Alias for Error; return the current or numbered error description.", section: "error", conversion: None },
     Builtin { name: "ErrFunc", min: 0, max: 0, parameters: "", returns: "String", description: "Return the original failing Function or Sub name, or an empty string.", section: "error", conversion: None },
     Builtin { name: "ErrFile", min: 0, max: 0, parameters: "", returns: "String", description: "Return the original failing source file name, or an empty string.", section: "error", conversion: None },
+    Builtin { name: "LBound", min: 1, max: 2, parameters: "array [, dimension]", returns: "Integer", description: "Return the lower bound of an allocated array dimension.", section: "array", conversion: None },
+    Builtin { name: "UBound", min: 1, max: 2, parameters: "array [, dimension]", returns: "Integer", description: "Return the upper bound of an allocated array dimension.", section: "array", conversion: None },
+    Builtin { name: "IsArray", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test whether a value contains an array.", section: "array", conversion: None },
 ];
 pub fn find(name: &str) -> Option<&'static Builtin> {
     BUILTINS.iter().find(|b| b.name.eq_ignore_ascii_case(name))
@@ -146,6 +149,13 @@ pub const SELECT_SYMBOLS:&[(&str,&str,&str,&str,usize)]=&[
     ("Case Else","Case Else","","Execute when no earlier Case matches.",0),
     ("End Select","End Select","","Terminate a Select Case block.",0),
 ];
+pub const ARRAY_SYMBOLS:&[(&str,&str,&str,&str,usize,&str)]=&[
+    ("Dim","Dim name(bounds) As type","declaration","Declare a scalar or an array with up to eight dimensions.",1,"keyword"),
+    ("ReDim","ReDim name(bounds) [As type]","declaration","Allocate or resize a declared array.",1,"keyword"),
+    ("ReDim Preserve","ReDim Preserve name(bounds)","declaration","Resize the final upper bound while retaining existing elements.",1,"keyword"),
+    ("Erase","Erase array","array","Reset fixed-array elements or deallocate a dynamic array.",1,"keyword"),
+    ("Option Base","Option Base 0 or 1","base","Set the implicit array lower bound to 0 or 1.",1,"directive"),
+];
 pub fn json(search: &str) -> String {
     let mut rows = BUILTINS.iter().filter(|b| b.name.to_ascii_lowercase().contains(&search.to_ascii_lowercase())).map(|b| {
         let syntax = if b.returns == "Void" { format!("{} {}", b.name, b.parameters) } else { format!("{}({})", b.name, b.parameters) };
@@ -163,6 +173,11 @@ pub fn json(search: &str) -> String {
     for &(name,syntax,parameters,description,arity) in SELECT_SYMBOLS {
         if name.to_ascii_lowercase().contains(&search.to_ascii_lowercase()){
             rows.push(format!(r#"{{"name":{},"qualifiedName":{},"kind":"keyword","syntax":{},"parameters":{},"description":{},"returnType":"Void","writable":false,"source":"src/parser.rs","section":"control-flow","minArgs":{},"maxArgs":{},"status":"initial","documentation":"docs/select-case.md"}}"#,quote(name),quote(name),quote(syntax),quote(parameters),quote(description),arity,arity));
+        }
+    }
+    for &(name,syntax,parameters,description,arity,kind) in ARRAY_SYMBOLS {
+        if name.to_ascii_lowercase().contains(&search.to_ascii_lowercase()){
+            rows.push(format!(r#"{{"name":{},"qualifiedName":{},"kind":{},"syntax":{},"parameters":{},"description":{},"returnType":"Void","writable":false,"source":"src/parser.rs","section":"array","minArgs":{},"maxArgs":{},"status":"initial","documentation":"docs/arrays.md"}}"#,quote(name),quote(name),quote(kind),quote(syntax),quote(parameters),quote(description),arity,arity));
         }
     }
     format!("[{}]", rows.join(","))

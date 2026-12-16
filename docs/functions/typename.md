@@ -14,7 +14,7 @@ TypeName(value)
 
 ## Behavior
 
-Returns uppercase names of contained runtime values.
+Returns uppercase names of contained runtime values. An array descriptor returns ARRAY.
 
 ## Example
 
