@@ -9,6 +9,76 @@ fn slice_text(s: &str, start: usize, n: usize) -> String {
     let end = start.saturating_add(n).min(units.len());
     String::from_utf16_lossy(&units[start..end])
 }
+
+// XPscript uses UTF-16 offsets. For comparisons this bootstrap uses ordinal
+// matching and ASCII case folding, not the host's locale collation.
+fn compare_mode(v: Option<&V>) -> bool {
+    match v.map(integer).unwrap_or(0) {
+        0 => false, 1 => true, _ => panic!("unsupported comparison mode"),
+    }
+}
+fn fold_unit(c: u16, insensitive: bool) -> u16 {
+    if insensitive && (65..=90).contains(&c) { c + 32 } else { c }
+}
+fn find_units(hay: &[u16], needle: &[u16], start: usize, insensitive: bool) -> Option<usize> {
+    if start > hay.len() { return None; }
+    if needle.is_empty() { return Some(start); }
+    hay[start..].windows(needle.len()).position(|w| w.iter().zip(needle).all(|(&a,&b)| fold_unit(a,insensitive)==fold_unit(b,insensitive))).map(|i| start+i)
+}
+fn repeat_char(ch: char, n: usize) -> String {
+    assert!(n <= (16 * 1024 * 1024) / ch.len_utf8(), "String exceeds bootstrap allocation limit");
+    std::iter::repeat(ch).take(n).collect()
+}
+fn code_unit(n: i64) -> char {
+    let n = u16::try_from(n).expect("invalid UTF-16 code");
+    char::from_u32(n as u32).unwrap_or(char::REPLACEMENT_CHARACTER)
+}
+fn decimal_prefix(s: &str) -> f64 {
+    let s = s.trim_start();
+    let b = s.as_bytes();
+    let mut i = 0;
+    if matches!(b.first(), Some(b'+' | b'-')) { i += 1; }
+    let mut digits = 0;
+    while i < b.len() && b[i].is_ascii_digit() { i+=1; digits+=1; }
+    if b.get(i)==Some(&b'.') {
+        i+=1;
+        while i<b.len() && b[i].is_ascii_digit() { i+=1; digits+=1; }
+    }
+    if digits==0 { return 0.0; }
+    let end=i;
+    if matches!(b.get(i), Some(b'e' | b'E')) {
+        i+=1;
+        if matches!(b.get(i), Some(b'+' | b'-')) { i+=1; }
+        let first=i;
+        while i<b.len() && b[i].is_ascii_digit() { i+=1; }
+        if i==first { i=end; }
+    }
+    s[..i].parse::<f64>().unwrap_or(0.0)
+}
+fn replace_text(args: &[V]) -> String {
+    let s=text(&args[0]);
+    let h:Vec<u16>=s.encode_utf16().collect();
+    let n:Vec<u16>=text(&args[1]).encode_utf16().collect();
+    let replacement:Vec<u16>=text(&args[2]).encode_utf16().collect();
+    let start=args.get(3).map(count).unwrap_or(1).saturating_sub(1).min(h.len());
+    let limit=args.get(4).map(integer).unwrap_or(-1);
+    let insensitive=compare_mode(args.get(5));
+    if n.is_empty() || limit==0 { return s; }
+    let mut out=h[..start].to_vec();
+    let mut pos=start;
+    let mut done=0i64;
+    while limit<0 || done<limit {
+        let Some(i)=find_units(&h,&n,pos,insensitive) else { break; };
+        out.extend_from_slice(&h[pos..i]);
+        out.extend_from_slice(&replacement);
+        assert!(out.len() <= 16*1024*1024, "Replace exceeds bootstrap allocation limit");
+        pos=i+n.len();
+        done+=1;
+    }
+    out.extend_from_slice(&h[pos..]);
+    String::from_utf16_lossy(&out)
+}
+
 fn builtin(name: &str, args: Vec<V>) -> V {
     let a = &args[0];
     match name {
@@ -37,6 +107,62 @@ fn builtin(name: &str, args: Vec<V>) -> V {
             V::Str(" ".repeat(n))
         }
         "strreverse" => V::Str(text(a).chars().rev().collect()),
+
+        "asc" => V::Int(text(a).encode_utf16().next().unwrap_or(0) as i64),
+        "chr" => V::Str(code_unit(integer(a)).to_string()),
+        "uni" => V::Int(text(a).chars().next().map(|c| c as i64).unwrap_or(0)),
+        "uchr" => V::Str(char::from_u32(u32::try_from(integer(a)).expect("invalid Unicode scalar")).expect("invalid Unicode scalar").to_string()),
+        "string" => {
+            let ch = match &args[1] {
+                V::Int(n) => code_unit(*n),
+                v => text(v).encode_utf16().next().map(|c| code_unit(c as i64)).unwrap_or('\0'),
+            };
+            V::Str(repeat_char(ch,count(a)))
+        }
+        "replace" => V::Str(replace_text(&args)),
+        "instr" => {
+            // XPscript supports 2 arguments, or explicit start with 3/4.
+            let (start, source, needle, mode) = if args.len()==2 {(0,&args[0],&args[1],None)}
+                else {(count(a).saturating_sub(1),&args[1],&args[2],args.get(3))};
+            let h:Vec<u16>=text(source).encode_utf16().collect();
+            let n:Vec<u16>=text(needle).encode_utf16().collect();
+            assert!(start <= h.len(), "InStr start out of range");
+            V::Int(find_units(&h,&n,start,compare_mode(mode)).map(|i|i as i64+1).unwrap_or(0))
+        }
+        "strcompare" | "strcomp" => {
+            let ci=compare_mode(args.get(2));
+            let x=text(a); let y=text(&args[1]);
+            let ordering=x.encode_utf16().map(|c|fold_unit(c,ci)).cmp(y.encode_utf16().map(|c|fold_unit(c,ci)));
+            V::Int(match ordering { std::cmp::Ordering::Less=>-1,std::cmp::Ordering::Equal=>0,std::cmp::Ordering::Greater=>1 })
+        }
+        "strtoken" => {
+            let s=text(a); let d=text(&args[1]); let i=integer(&args[2]);
+            V::Str(if i<1 {String::new()} else if d.is_empty() {if i==1{s}else{String::new()}}
+                else {usize::try_from(i-1).ok().and_then(|i|s.split(&d).nth(i)).unwrap_or("").to_owned()})
+        }
+        "strleft" | "strleftback" | "strright" | "strrightback" => {
+            let s=text(a); let d=text(&args[1]);
+            let left=name.starts_with("strleft");
+            let index=if d.is_empty(){None}else if name.ends_with("back"){s.rfind(&d)}else{s.find(&d)};
+            V::Str(match (left,index) {(true,Some(i))=>s[..i].to_owned(),(false,Some(i))=>s[i+d.len()..].to_owned(),(true,None)=>s,(false,None)=>String::new()})
+        }
+        "val" => V::Float(decimal_prefix(&text(a))),
+        "str" => {
+            let s=text(a);
+            let numeric=match a {V::Int(n)=>Some(*n as f64),V::Float(n)=>Some(*n),V::Str(s)=>s.trim().parse::<f64>().ok(),_=>None};
+            V::Str(if numeric.is_some_and(|n|n>=0.0) {format!(" {s}")}else{s})
+        }
+        "hex" => V::Str(format!("{:X}",integer(a) as u64)),
+        "bin" => V::Str(format!("{:b}",integer(a) as u64)),
+        "oct" => V::Str(format!("{:o}",integer(a) as u64)),
+        "round" => {
+            let n=number(a); let digits=args.get(1).map(integer).unwrap_or(0);
+            assert!((0..=15).contains(&digits),"Round digits out of range");
+            assert!(n.is_finite(),"invalid Round input");
+            let scale=10f64.powi(digits as i32);
+            V::Float(if n.abs()>=1e16 {n}else{(n*scale).round_ties_even()/scale})
+        }
+
         "sgn" => {
             let n = number(a);
             assert!(n.is_finite(), "invalid numeric argument");

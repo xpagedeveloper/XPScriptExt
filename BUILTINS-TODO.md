@@ -6,10 +6,10 @@ Each entry requires a verified signature, implementation, positive and negative 
 
 ## String and encoding
 
-- [ ] `Asc` — pending
-- [ ] `Chr` — pending
+- [ ] `Asc` — initial implementation; parity verification pending
+- [ ] `Chr` — initial implementation; parity verification pending
 - [ ] `FullTrim` — initial implementation; parity verification pending
-- [ ] `InStr` — pending
+- [ ] `InStr` — initial implementation; parity verification pending
 - [ ] `InStrB` — pending
 - [ ] `InStrBP` — pending
 - [ ] `InStrC` — pending
@@ -27,28 +27,28 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `MidB` — pending
 - [ ] `MidBP` — pending
 - [ ] `MidC` — pending
-- [ ] `Replace` — pending
+- [ ] `Replace` — initial implementation; parity verification pending
 - [ ] `Right` — initial implementation; parity verification pending
 - [ ] `RightB` — pending
 - [ ] `RightBP` — pending
 - [ ] `RightC` — pending
 - [ ] `RTrim` — initial implementation; parity verification pending
 - [ ] `Space` — initial implementation; parity verification pending
-- [ ] `Str` — pending
-- [ ] `StrCompare` — pending
+- [ ] `Str` — initial implementation; parity verification pending
+- [ ] `StrCompare` — initial implementation; parity verification pending
 - [ ] `StrConv` — pending
-- [ ] `StrLeft` — pending
-- [ ] `StrLeftBack` — pending
-- [ ] `StrRight` — pending
-- [ ] `StrRightBack` — pending
-- [ ] `StrToken` — pending
-- [ ] `String` — pending
+- [ ] `StrLeft` — initial implementation; parity verification pending
+- [ ] `StrLeftBack` — initial implementation; parity verification pending
+- [ ] `StrRight` — initial implementation; parity verification pending
+- [ ] `StrRightBack` — initial implementation; parity verification pending
+- [ ] `StrToken` — initial implementation; parity verification pending
+- [ ] `String` — initial implementation; parity verification pending
 - [ ] `Trim` — initial implementation; parity verification pending
 - [ ] `UCase` — initial implementation; parity verification pending
-- [ ] `UChr` — pending
-- [ ] `Uni` — pending
+- [ ] `UChr` — initial implementation; parity verification pending
+- [ ] `Uni` — initial implementation; parity verification pending
 - [ ] `UString` — pending
-- [ ] `Val` — pending
+- [ ] `Val` — initial implementation; parity verification pending
 
 ## Numeric
 
@@ -57,17 +57,17 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `ASin` — initial implementation; parity verification pending
 - [ ] `ATn` — initial implementation; parity verification pending
 - [ ] `ATn2` — initial implementation; parity verification pending
-- [ ] `Bin` — pending
+- [ ] `Bin` — initial implementation; parity verification pending
 - [ ] `Cos` — initial implementation; parity verification pending
 - [ ] `Exp` — initial implementation; parity verification pending
 - [ ] `Fix` — initial implementation; parity verification pending
 - [ ] `Fraction` — initial implementation; parity verification pending
-- [ ] `Hex` — pending
+- [ ] `Hex` — initial implementation; parity verification pending
 - [ ] `Int` — initial implementation; parity verification pending
 - [ ] `Log` — initial implementation; parity verification pending
-- [ ] `Oct` — pending
+- [ ] `Oct` — initial implementation; parity verification pending
 - [ ] `Rnd` — pending
-- [ ] `Round` — pending
+- [ ] `Round` — initial implementation; parity verification pending
 - [ ] `Sgn` — initial implementation; parity verification pending
 - [ ] `Sin` — initial implementation; parity verification pending
 - [ ] `Sqr` — initial implementation; parity verification pending
@@ -183,7 +183,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 ## XPscript extensions: String, encoding, regex
 
 - [ ] `StrReverse` — initial implementation; parity verification pending
-- [ ] `StrComp` — pending
+- [ ] `StrComp` — initial implementation; parity verification pending
 - [ ] `Base64Encode` — pending
 - [ ] `Base64Decode` — pending
 - [ ] `Base64DecodeBinary` — pending
@@ -353,3 +353,13 @@ These unqualified function entries are not in the lists above. Verify each again
 - [ ] Runtime numeric domain errors currently panic; structured error handling and On Error are pending.
 - [ ] Function suffix syntax, implicit zero-argument calls, alias resolution and full type-sensitive return values.
 - [ ] Verify all documented overloads and complete comparison against XPscript source and generated editor inventory.
+
+## Batch 2 compatibility notes
+
+- Scalar Replace follows XPscript's optional start/count/compare and retains the prefix. LotusScript array replacement overloads remain pending.
+- InStr supports XPscript's 2-, 3- and 4-argument overloads (three means explicit start); LotusScript's other comparison forms need review.
+- StrCompare/StrComp use ordinal UTF-16 comparison with ASCII-only case folding for mode 1. Host culture, Unicode collation, pitch modes 4/5 and Option Compare remain pending. StrToken uses literal delimiter matching; optional LotusScript comparison mode is pending.
+- Chr and String use UTF-16 code units; isolated surrogate values are replaced with U+FFFD. UChr/Uni operate on Unicode scalar values. Numeric String behavior is limited by the current scalar representation.
+- Val parses invariant decimal prefixes including exponent; Str uses current scalar formatting, not full locale support. Round uses ties-to-even and 0..15 digits; exact floating-point parity needs testing.
+- String/Replace have bootstrap allocation limits. Invalid inputs currently fail through runtime panics rather than LotusScript error codes.
+- Reference: XPscript XPScriptRuntimeSource.cs and ReferenceRuntimeExtensionsSource.cs at the pinned reference commit; HCL StrToken and Option Compare documentation.
