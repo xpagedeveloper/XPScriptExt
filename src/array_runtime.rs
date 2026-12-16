@@ -143,3 +143,51 @@ fn forall_advance(snapshot:&Slot,cursor:&Slot,alias:&Slot)->bool{
         true
     }else{false}
 }
+
+ // Construct an allocated one-dimensional result, including zero-length arrays.
+fn array_result(element:T,low:i32,data:Vec<V>)->V{
+    let high=i64::from(low)+data.len() as i64-1;
+    if low< -32768||high>32767||data.len()>MAX_ARRAY_ELEMENTS{
+        script_error(6,"array allocation limit exceeded");
+    }
+    if data.iter().any(|v|matches!(v,V::Array(_))){
+        script_error(13,"nested array values are not supported");
+    }
+    V::Array(Rc::new(RefCell::new(BasicArray{element,dynamic:true,bounds:vec![(low,high as i32)],data})))
+}
+fn split_array(args:&[V])->V{
+    let input=text(&args[0]);
+    let delimiter=args.get(1).map(text).unwrap_or_else(||" ".into());
+    let limit=args.get(2).map(integer).unwrap_or(-1);
+    // The pinned XPscript implementation accepts compare but uses ordinal splitting.
+    if let Some(compare)=args.get(3){integer(compare);}
+    let mut data=Vec::new();
+    if limit!=0{
+        if delimiter.is_empty(){data.push(V::Str(input));}
+        else{
+            let count=if limit<0{usize::MAX}else{usize::try_from(limit).unwrap_or(usize::MAX)};
+            for part in input.splitn(count,&delimiter){
+                if data.len()>=32768{script_error(6,"array allocation limit exceeded");}
+                data.push(V::Str(part.to_owned()));
+            }
+        }
+    }
+    array_result(T::String,0,data)
+}
+fn join_array(args:&[V])->V{
+    let delimiter=args.get(1).map(text).unwrap_or_else(||" ".into());
+    if let V::Array(array)=&args[0]{
+        let array=array.borrow();
+        array.allocated();
+        let mut result=String::new();
+        for (i,value) in array.data.iter().enumerate(){
+            let part=text(value);
+            let sep=if i==0{""}else{delimiter.as_str()};
+            let extra=sep.len().checked_add(part.len()).unwrap_or_else(||script_error(6,"string allocation limit exceeded"));
+            result.try_reserve(extra).unwrap_or_else(|_|script_error(6,"string allocation failed"));
+            result.push_str(sep);
+            result.push_str(&part);
+        }
+        V::Str(result)
+    }else{V::Str(text(&args[0]))}
+}
