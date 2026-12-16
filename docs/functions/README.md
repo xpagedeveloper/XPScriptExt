@@ -157,5 +157,6 @@ Current implemented functions and statements, with complete runnable programs an
 | [IsArray](isarray.md) | `IsArray(value)` | Boolean | Test whether a value contains an array. |
 | [Split](split.md) | `Split(text [, delimiter [, count [, compare]]])` | String array | Split text into an allocated string array. |
 | [Join](join.md) | `Join(values [, delimiter])` | String | Join array elements using a delimiter. |
+| [Array](array.md) | `Array(value1, value2, ...)` | Variant | Create an allocated Variant array from values. |
 
 [Array language reference](../arrays.md)
