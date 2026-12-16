@@ -20,3 +20,5 @@ Randomize is exported as kind `keyword` with returnType `Void` and statement syn
 Encoding entries describe explicit charset support. Byte-string functions use the program charset, default UTF-8. Option Charset is exported separately as kind directive, with quoted charset syntax. Omitted, empty and default charset selections resolve to the program charset; explicit operation charsets override it. See text-encoding.md.
 
 CVar returns Variant while retaining the contained runtime type; IsNull, IsEmpty and IsUnknown are Boolean functions. Null and Empty are language literals, not callable functions.
+
+CCur returns Currency with runtime type code 6. The typed decimal representation retains up to 28 decimal places, subject to the 96-bit coefficient bound. See BUILTINS-TODO.md for range/precision limitations.

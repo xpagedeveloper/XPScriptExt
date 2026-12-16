@@ -43,7 +43,7 @@ fn invalid_builtin_arguments_fail_at_runtime() {
     impl Drop for Cleanup {fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}}
     let _cleanup=Cleanup(dir.clone());
     let path=dir.join("negative.xps");
-    for expression in ["UChr(55296)","Chr(65536)","Round(1,16)","InStr(1,\"abc\",\"a\",4)","String(999999999,\"x\")","StrConv(\"abc\",4)","StrConv(\"abc\",\"bad\")","LSet(\"a\",999999999)","LeftB(\"abc\",2147483648)","Base64Decode(\"A===\")","Base64Decode(\"abc\")","Base64Decode(\"Zg==AAAA\")","Base64Decode(\"/w==\")","Base64Decode(\"QQ==\",\"utf-16le\")","Base64Encode(\"abc\",\"unknown\")","CInt(Null)","CBool(Null)"] {
+    for expression in ["UChr(55296)","Chr(65536)","Round(1,16)","InStr(1,\"abc\",\"a\",4)","String(999999999,\"x\")","StrConv(\"abc\",4)","StrConv(\"abc\",\"bad\")","LSet(\"a\",999999999)","LeftB(\"abc\",2147483648)","Base64Decode(\"A===\")","Base64Decode(\"abc\")","Base64Decode(\"Zg==AAAA\")","Base64Decode(\"/w==\")","Base64Decode(\"QQ==\",\"utf-16le\")","Base64Encode(\"abc\",\"unknown\")","CInt(Null)","CBool(Null)","CCur(Null)","CCur(\"abc\")","CCur(\"79228162514264337593543950336\")","CCur(1)/CCur(0)","CCur(\"79228162514264337593543950335\")+CCur(1)"] {
         std::fs::write(&path,format!("Sub Main()\nPrint {expression}\nEnd Sub")).unwrap();
         let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
         assert!(!out.status.success(),"{expression}");
@@ -100,4 +100,12 @@ fn rejects_invalid_null_targets() {
     for s in ["Sub Main()\nDim x As Integer\nx = Null\nEnd Sub", "Sub Main()\nDim x As String\nx = Null\nEnd Sub", "Sub Main()\nDim x As Variant\nx = Nothing\nEnd Sub", "Sub F(ByVal x As Long)\nEnd Sub\nSub Main()\nCall F(Null)\nEnd Sub"] {
         assert!(xpscriptext::compile(s).is_err(),"{s}");
     }
+}
+
+#[test]
+fn currency_native_regression() {
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/currency.xps");
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(source).output().unwrap();
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),include_str!("currency.expected").replace("\r\n","\n"));
 }

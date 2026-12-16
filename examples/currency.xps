@@ -1,0 +1,43 @@
+Option Declare
+Function EchoAmount(ByVal x As Currency) As Currency
+    EchoAmount = x
+    x = 0
+End Function
+Sub Increment(ByRef x As Currency)
+    x = x + 0.1
+End Sub
+Sub Main()
+    Dim amount As Currency
+    Dim v As Variant
+    Print TypeName(amount)
+    Print DataType(amount)
+    Print amount
+    Print CCur("0.1")+CCur("0.2")
+    Print CCur("1.2345678901234567890123456789")
+    Print CCur("79228162514264337593543950335")
+    Print CCur("1.25")*CCur("2")
+    Print CCur("1")/CCur("8")
+    Print CCur("1")/CCur("3")
+    Print CCur("-1")/CCur("6")
+    Print CCur("2.5")-CCur("0.3")
+    Print CInt(CCur("2.5"))
+    Print CInt(CCur("3.5"))
+    Print CInt(CCur("-3.5"))
+    Print CCur(Empty)
+    Print CCur(True)
+    Print IsNumeric(CCur("1.2"))
+    Print TypeName(CVar(CCur("1.2")))
+    amount = 0.1 + 0.2
+    Print amount
+    amount = 12345678901234567890.12345678
+    Print amount
+    Print TypeName(EchoAmount(0.1+0.2))
+    Print EchoAmount(0.1+0.2)
+    Call Increment(amount)
+    Print amount
+    v = amount
+    Print TypeName(v)
+    Print v
+    Print CCur("1e-3")
+    Print CCur("0.00000000000000000000000000015")
+End Sub

@@ -77,7 +77,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 
 - [ ] `CBool` — initial implementation; parity verification pending
 - [ ] `CByte` — initial implementation; parity verification pending
-- [ ] `CCur` — pending
+- [ ] `CCur` — initial implementation; parity verification pending
 - [ ] `CDat` — pending
 - [ ] `CDbl` — initial implementation; parity verification pending
 - [ ] `CInt` — initial implementation; parity verification pending
@@ -401,3 +401,7 @@ Implemented program-level charset selection with compile-time validation and sha
 ## Task 7a: Variant, Null and Empty
 
 Distinct V::Null and V::Empty, Variant declarations/parameters/results, CVar, IsNull, IsEmpty and IsUnknown. Default Variant is Empty; both values print as empty text, Null numeric conversions fail, direct typed Null targets are rejected by codegen, dynamic typed assignments fail at runtime. Variant arithmetic uses XPscript dynamic result rules for the supported operators. Explicit Empty is supported; Nothing remains reserved for future object references. Comparison/logical operators, exponentiation, Currency, Date, Array/List/Object, globals, Static and structured error diagnostics are pending. Reference: TypeCoercionRuntimeSource.cs and todo/done/null-empty-nothing-semantics.md at the pinned XPscript revision. Native regression tests cover scalar identity and propagation; full reference parity pending.
+
+## Task 7b: Currency
+
+XPscript uses CLR decimal (96-bit coefficient, scale 0..28), rather than LotusScript's legacy four-decimal storage. XPScriptExt implements checked decimal storage with the same coefficient/scale bounds, decimal literal spelling in Currency assignments/parameters/CCur, exact addition/subtraction/multiplication within intermediate limits, decimal division and ties-to-even rounding, invariant parsing/formatting, and DataType 6 / TypeName CURRENCY. Variant preserves the contained Currency type; existing XPscript-style dynamic arithmetic still converts to Double. Explicit Double/Single conversions and existing Double-returning math functions are not decimal arithmetic. Checked i128 intermediates can reject some extreme valid CLR decimal operations; full CLR precision/rounding, locale parsing and reference parity remain pending. No new dependency. Native regression tests cover decimals, rounding, overflow, conversions and ByVal/ByRef.

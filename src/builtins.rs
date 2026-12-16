@@ -88,6 +88,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "IsNull", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test for the explicit Null value.", section: "conversion", conversion: None },
     Builtin { name: "IsEmpty", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test for an uninitialized or explicit Empty Variant.", section: "conversion", conversion: None },
     Builtin { name: "IsUnknown", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "XPscript alias for IsEmpty.", section: "conversion", conversion: None },
+    Builtin { name: "CCur", min: 1, max: 1, parameters: "value", returns: "Currency", description: "Convert a scalar to checked decimal Currency.", section: "conversion", conversion: Some(Ty::Currency) },
 ];
 pub fn find(name: &str) -> Option<&'static Builtin> {
     BUILTINS.iter().find(|b| b.name.eq_ignore_ascii_case(name))

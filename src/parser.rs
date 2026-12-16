@@ -126,7 +126,7 @@ impl Parser {
     fn expr(&mut self, min: u8) -> Res<Expr> {
         let mut left = match self.take() {
             Kind::Int(n) => Expr::Int(n),
-            Kind::Float(n) => Expr::Float(n),
+            Kind::Float(n, raw) => Expr::Float(n, raw),
             Kind::Text(s) => Expr::Text(s),
             Kind::Word(s) if s == "true" || s == "false" => Expr::Bool(s == "true"),
             Kind::Word(s) if s == "null" => Expr::Null,
