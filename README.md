@@ -68,3 +68,7 @@ UTF-8 without BOM is the default on Linux, Windows and macOS. Use `Option Charse
 ## Documentation language
 
 All project documentation and development records are written in English. Use Ponytail full mode when choosing implementations and dependencies, without relaxing project testing, compatibility or security requirements.
+
+## Built-in reference
+
+See the [individual function documentation](docs/functions/README.md) for executable examples, syntax and expected outputs. The [machine-readable API catalog](docs/api.json) is synchronized with `xpscriptext symbols --result-format json`. CI checks registry coverage and executes the documented examples.

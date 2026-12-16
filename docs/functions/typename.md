@@ -1,0 +1,35 @@
+# TypeName
+
+Return the uppercase XPscript runtime type name.
+
+## Syntax
+
+```text
+TypeName(value)
+```
+
+- Parameters: value
+- Return type: `String`
+- Argument count: 1
+
+## Behavior
+
+Returns uppercase names of contained runtime values.
+
+## Example
+
+Save as `reference.xps` and run `xpscriptext run reference.xps`.
+
+```xps
+Sub Main()
+    Print TypeName(CByte(7))
+End Sub
+```
+
+Expected output:
+
+```text
+BYTE
+```
+
+[Function index](README.md) | [API inventory](../api-inventory.md)

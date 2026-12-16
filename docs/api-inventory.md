@@ -7,9 +7,9 @@ For XPScriptExt, src/builtins.rs is the initial source of truth for implemented 
     xpscriptext symbols --result-format json
     xpscriptext symbols --search mid --result-format json
 
-Fields: name, qualifiedName, kind, syntax, parameters, description, returnType, writable, source, section, minArgs, maxArgs, status. Only registered functions appear. Pending functions remain in BUILTINS-TODO.md; do not advertise unimplemented functions as working. No changes were made to XPscript or the VS Code plugin.
+Fields: name, qualifiedName, kind, syntax, parameters, description, returnType, writable, source, section, minArgs, maxArgs, status, documentation. Only registered functions appear. Pending functions remain in BUILTINS-TODO.md; do not advertise unimplemented functions as working. No changes were made to XPscript or the VS Code plugin.
 
-Next: define a versioned schema for overloads, typed parameters, defaults, source references, availability/targets and deprecation; generate the five-column documentation and runnable samples; export symbols/describe in the original machine-interface envelope; add CI inventory/schema and doc drift checks; connect a future editor adapter. The current JSON is editor-shaped, not a drop-in replacement for the XPscript machine interface.
+Next: define a versioned schema for overloads, typed parameters, defaults, source references, availability/targets and deprecation; export symbols/describe in the original machine-interface envelope; connect a future editor adapter. The current JSON is editor-shaped, not a drop-in replacement for the XPscript machine interface.
 
 Extended string functions use the same registry and JSON export. Byte-based functions document UTF-8 offsets and decoding; scalar alignment documents UTF-16 width. Full locale and statement syntax parity remain tracked in BUILTINS-TODO.md.
 
@@ -42,3 +42,18 @@ Error number [, description] is a statement (docs/runtime-errors.md). Error() lo
 Error inspection metadata exposes Err and Erl as zero-argument Integer functions, Error and Error$ as String functions with an optional error-number lookup. All support the documented bare forms. Error$ is the supported dollar-suffixed keyword; general type suffixes are still pending.
 
 Include is exported as a compile-time directive. ErrFunc and ErrFile are registered zero-argument String functions. See docs/source-includes.md for file-local error origin semantics.
+
+## Individual reference pages
+
+Each registered builtin has a dedicated Markdown page under [functions/](functions/README.md). The additive `documentation` field points to the repository-relative page. Include and Option Charset link to existing directive references. `docs/api.json` is the complete snapshot of the compiler-owned symbol catalog. No existing JSON fields were removed or renamed.
+
+Regenerate on POSIX shells:
+
+    cargo run --quiet -- symbols --result-format json > docs/api.json
+
+PowerShell (UTF-8 without BOM):
+
+    $json = cargo run --quiet -- symbols --result-format json
+    [IO.File]::WriteAllText((Join-Path $PWD 'docs/api.json'), ($json -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
+
+CI checks snapshot equality, page coverage, signatures and native execution of all documented examples. The editor plugin remains read-only.
