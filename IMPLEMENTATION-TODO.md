@@ -89,3 +89,7 @@ Implemented relational =, <>, <, <=, >, >= (including XPscript reversed spelling
 ## Task 10: Conditional statements
 
 Implemented multiline If/Then/ElseIf/Else/End If, inline If with optional Else, nested conditionals, inline ElseIf arm statements, early procedure exits, and block-local declarations. Comparison-based And/Or conditions short-circuit; ordinary logical expressions retain the eager Boolean/bitwise runtime semantics. Null and Empty are false as conditions. Invalid condition values fail explicitly. See docs/conditionals.md. Loops and Select Case follow. Full reference corpus parity remains pending.
+
+## Task 11: Loops
+
+Implemented For/To/Step/Next (optional matching variable), While/Wend, unconditional Do/Loop and pre-test/post-test While/Until forms, nested loops, and Exit For/Do/While. For evaluates bounds and step once, uses checked signed 64-bit iteration and assigns each yielded value to the declared variable. Zero step fails. A zero-iteration range leaves the variable unchanged. Loop conditions reuse the If condition runtime. Matching labelled exits are validated at compile time. Select Case, ForAll, fractional-step loops and full reference parity remain pending. See docs/loops.md.

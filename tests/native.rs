@@ -22,3 +22,33 @@ fn native_compile_and_run() {
     assert!(result.status.success());
     assert!(!Command::new(cli).arg("compile").arg(&src).arg("--runtime=false").output().unwrap().status.success());
 }
+
+
+#[test]
+fn native_loop_regression() {
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/loops.xps");
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(source).output().unwrap();
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),include_str!("loops.expected").replace("\r\n","\n"));
+}
+#[test]
+fn invalid_loop_syntax() {
+    for s in ["For i = 1 To 2\nNext j","For i = 1 To 2\nEnd If","For i = 1\nNext","For unknown = 1 To 2\nNext","For flag = 1 To 2\nNext","While True\nLoop","Do While True\nLoop Until False","Exit For","Exit Do","Exit While","For i = 1 To 2\nExit Do\nNext","Next","Loop","Wend","If True Then For i = 1 To 2\nNext"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nDim i As Long\nDim flag As Boolean\n{s}\nEnd Sub\n")).is_err(),"{s}");
+    }
+}
+#[test]
+fn invalid_loop_step() {
+    let dir=std::env::temp_dir().join(format!("xps-loop-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+    fs::create_dir(&dir).unwrap();
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {fn drop(&mut self){let _=fs::remove_dir_all(&self.0);}}
+    let _cleanup=Cleanup(dir.clone());
+    let source=dir.join("invalid.xps");
+    for (step,error) in [("0","For Step cannot be zero"),("0.5","For Step cannot be zero"),("Null","cannot convert Null")] {
+        fs::write(&source,format!("Sub Main()\nDim i As Long\nFor i = 1 To 2 Step {step}\nPrint i\nNext\nEnd Sub\n")).unwrap();
+        let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&source).output().unwrap();
+        assert!(!out.status.success(),"{step}");
+        assert!(String::from_utf8_lossy(&out.stderr).contains(error),"{step}: {}",String::from_utf8_lossy(&out.stderr));
+    }
+}

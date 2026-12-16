@@ -1,0 +1,123 @@
+Option Declare
+
+Function Bound(ByRef calls As Long, ByVal value As Long) As Long
+    calls = calls + 1
+    Bound = value
+End Function
+
+Function Early() As Long
+    Dim i As Long
+    For i = 1 To 5
+        If i = 3 Then
+            Early = i
+            Exit Function
+        End If
+    Next
+End Function
+
+Sub Main()
+    Dim i As Long
+    Dim j As Long
+    Dim n As Long
+    Dim calls As Long
+    Dim v As Variant
+    For i = Bound(calls,1) To Bound(calls,3) Step Bound(calls,1)
+        Print i
+    Next i
+    Print calls
+    Print i
+    For i = 5 To 1 Step -2
+        Print i
+    Next
+    Print i
+    For i = 1 To 0
+        Print "wrong"
+    Next
+    Print i
+    For i = 0 To 1 Step -1
+        Print "wrong"
+    Next
+    For i = 1 To 3
+        i = 99
+    Next
+    Print i
+    For v = 1 To 2
+        Print TypeName(v)
+    Next
+    For i = 9223372036854775806 To 9223372036854775807
+        Print i
+    Next
+    For i = -9223372036854775807 To -9223372036854775807 - 1 Step -1
+        Print i
+    Next
+    For i = 1 To 3
+        For j = 1 To 3
+            If j = 2 Then Exit For
+            n = n + 1
+        Next j
+    Next i
+    Print n
+    n = 0
+    While n < 3
+        n = n + 1
+    Wend
+    Print n
+    While False
+        Print "wrong"
+    Wend
+    While True
+        Exit While
+        Print "wrong"
+    Wend
+    Do While n < 5
+        n = n + 1
+    Loop
+    Print n
+    Do Until n = 7
+        n = n + 1
+    Loop
+    Print n
+    Do
+        n = n + 1
+    Loop While n < 7
+    Print n
+    Do
+        n = n + 1
+    Loop Until n = 9
+    Print n
+    Do While False
+        Print "wrong"
+    Loop
+    Do Until True
+        Print "wrong"
+    Loop
+    Do
+        Exit Do
+        Print "wrong"
+    Loop
+    Do
+        For j = 1 To 3
+            Exit Do
+        Next
+        Print "wrong"
+    Loop
+    Print "outer exit"
+    For i = 1 To 3
+        Do
+            Exit For
+        Loop
+        Print "wrong"
+    Next
+    Print i
+    While Null
+        Print "wrong"
+    Wend
+    Do Until v = 2
+        Print "wrong"
+    Loop
+    While 1 = 2 And 1 / 0 > 0
+        Print "wrong"
+    Wend
+    Print Early()
+    Print "done"
+End Sub
