@@ -118,6 +118,8 @@ fn align_text(s: &str, width: usize, right: bool) -> String {
 
 fn builtin(name: &str, args: Vec<V>) -> V {
     if name == "rnd" { return rnd(&args); }
+    if name == "split" { return split_array(&args); }
+    if name == "join" { return join_array(&args); }
     if matches!(name,"err"|"erl"|"error"|"error$"|"errfunc"|"errfile"){return error_builtin(name,&args);}
     if matches!(name,"week"|"weekofyear"|"weekday"|"weekdayname"|"monthname"|"dateadd"|"datediff"|"datepart"|"timer") {
         return calendar_builtin(name,&args);
