@@ -156,7 +156,13 @@ Implemented shared whole-array assignment, typed array parameters, array results
 
 The compiler workspace forbids unsafe Rust; every project crate must inherit the workspace lint. Cargo release builds and direct rustc builds use optimization level 3, fat LTO, one codegen unit and enabled overflow checks. Debug mode adds diagnostic information without weakening these settings. No new dependencies.
 
+### Low-priority deferred runtime hardening (late backlog)
+
+The owner has assigned this migration low priority in the late implementation backlog. Continue with Task 14c and the remaining core language, standard library and CLI implementation milestones before scheduling this hardening task. It is not a completion gate for Task 14 or the next implementation milestone. Reassess priority if a concrete security defect or release requirement emerges. The current workspace lint and release policy remain mandatory; do not introduce new project-owned unsafe Rust.
+
 - [ ] Replace the existing emitted local-clock FFI in src/date_runtime.rs with a reviewed safe cross-platform Rust API, preserve host-local time and TZ behavior, and retain native standalone executable deployment. Do not introduce runtime shell commands as a substitute.
 - [ ] Once the local-clock migration is complete, enforce forbid(unsafe_code) in all generated Rust source, including normal and debug executables. Verify all native targets and add a negative lint regression.
+
+- [ ] Evaluate Jiff (including `TimeZone::try_system()`) or another safe API, review licenses and security advisories, lock dependencies, and preserve static native deployment and release/debug settings. Preserve millisecond precision, fractional offsets, DST, and typed script errors. Review the exploratory tests on `feature/safe-local-time` before reusing them; they are not yet verified.
 
 The Cargo workspace lint does not cover runtime fragments embedded as text and passed directly to rustc. The two existing local-clock unsafe blocks are not yet eliminated; the compiler's own crate policy is enforced immediately. See docs/rust-build-policy.md.
