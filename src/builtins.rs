@@ -205,6 +205,12 @@ pub fn json(search: &str) -> String {
     if "static function".contains(&search.to_ascii_lowercase()) {
         rows.push(r#"{"name":"Static Function","qualifiedName":"Static Function","kind":"keyword","syntax":"Static Function name(parameters) As type","parameters":"declaration","description":"Retain procedure-local Dim variables between calls, including nested declarations.","returnType":"Void","writable":false,"source":"src/parser.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/static-variables.md"}"#.into());
     }
+    if "public".contains(&search.to_ascii_lowercase()) {
+        rows.push(r#"{"name":"Public","qualifiedName":"Public","kind":"keyword","syntax":"Public name[(bounds)] As type","parameters":"declaration","description":"Declare a public module-level scalar or array in the single-module native program.","returnType":"Void","writable":false,"source":"src/parser.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/module-state.md"}"#.into());
+    }
+    if "private".contains(&search.to_ascii_lowercase()) {
+        rows.push(r#"{"name":"Private","qualifiedName":"Private","kind":"keyword","syntax":"Private name[(bounds)] As type","parameters":"declaration","description":"Declare a private module-level scalar or array in the single-module native program.","returnType":"Void","writable":false,"source":"src/parser.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/module-state.md"}"#.into());
+    }
     format!("[{}]", rows.join(","))
 }
 #[cfg(test)]

@@ -1,0 +1,13 @@
+Option Declare
+Public fixed(1 To 2) As Long
+Private dynamicValues() As Long
+Sub Initialize()
+    Call SetValues()
+    Print fixed(1)
+    Print dynamicValues(2)
+End Sub
+Sub SetValues()
+    fixed(1) = 3
+    ReDim dynamicValues(1 To 2)
+    dynamicValues(2) = 5
+End Sub

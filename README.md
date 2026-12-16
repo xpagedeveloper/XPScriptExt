@@ -10,7 +10,7 @@ The primary BASIC language reference is [HCL Domino Designer 14.0.0 LotusScript 
 
 Lexer -> AST parser -> scoped semantic checks -> Rust source generation -> rustc -> native executable.
 
-Initial syntax: Option Declare, typed Dim, assignment, Print, Sub Main, Function with function-name return, Call, explicit ByVal and default ByRef, Exit, basic arithmetic and concatenation, conversion functions. Scalar types: Byte, Integer, Long, Single, Double, Boolean, String. Case-insensitive ASCII identifiers. Full XPScript compatibility is not claimed. No external Cargo dependencies.
+Initial syntax: Option Declare, typed Dim, Public/Private module declarations, assignment, Print, Sub Main or Sub Initialize, Function with function-name return, Call, explicit ByVal and default ByRef, Exit, basic arithmetic and concatenation, conversion functions. Scalar types: Byte, Integer, Long, Single, Double, Boolean, String. Case-insensitive ASCII identifiers. Full XPScript compatibility is not claimed. No external Cargo dependencies.
 
 See [implementation TODO](IMPLEMENTATION-TODO.md) for individual compatibility and CLI milestones.
 

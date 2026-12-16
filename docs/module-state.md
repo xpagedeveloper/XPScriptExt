@@ -1,8 +1,8 @@
 # Module state
 
-A `Dim name As type` declaration outside a procedure creates one persistent slot per native program execution. Procedures share the slot, including recursive calls, direct lowering and control-flow graph lowering. ByRef scalar parameters and element aliases use existing slot semantics.
+A `Dim name As type`, `Public name As type` or `Private name As type` declaration outside a procedure creates one persistent slot per native program execution. Fixed and dynamic array forms also accept these declaration keywords. Public and Private share the same visibility inside the current single-module compiler; cross-module visibility and procedure visibility modifiers remain unsupported. Procedures share the slot, including recursive calls, direct lowering and control-flow graph lowering. ByRef scalar parameters and element aliases use existing slot semantics.
 
-Module arrays support fixed and dynamic declarations, indexed access, ReDim, ReDim Preserve and Erase. Fixed bounds must be constant expressions and are checked at compile time. Module slots are initialized in declaration order before Main, with allocation failures reported as typed script errors. New executions start with fresh state. Local declarations may shadow module variables and constants. See [Name resolution](name-resolution.md). Full reference parity remains pending.
+Module arrays support fixed and dynamic declarations, indexed access, ReDim, ReDim Preserve and Erase. Fixed bounds must be constant expressions and are checked at compile time. Module slots are initialized in declaration order before the selected entry procedure, with allocation failures reported as typed script errors. New executions start with fresh state. Local declarations may shadow module variables and constants. See [Name resolution](name-resolution.md). Main takes precedence over Initialize when both exist; otherwise Initialize is an alternative zero-argument Sub entry point. See [Reference state parity](reference-state-parity.md) for the pinned reference fixtures and remaining differences.
 
 ```xps
 Option Declare
