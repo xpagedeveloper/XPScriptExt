@@ -184,13 +184,13 @@ Each entry requires a verified signature, implementation, positive and negative 
 
 - [ ] `StrReverse` — initial implementation; parity verification pending
 - [ ] `StrComp` — initial implementation; parity verification pending
-- [ ] `Base64Encode` — pending
-- [ ] `Base64Decode` — pending
+- [ ] `Base64Encode` — initial implementation; parity verification pending
+- [ ] `Base64Decode` — initial implementation; parity verification pending
 - [ ] `Base64DecodeBinary` — pending
-- [ ] `ToBase64` — pending
-- [ ] `FromBase64` — pending
-- [ ] `UrlEncode` — pending
-- [ ] `UrlDecode` — pending
+- [ ] `ToBase64` — initial implementation; parity verification pending
+- [ ] `FromBase64` — initial implementation; parity verification pending
+- [ ] `UrlEncode` — initial implementation; parity verification pending
+- [ ] `UrlDecode` — initial implementation; parity verification pending
 - [ ] `RegexValidate` — pending
 - [ ] `RegexMatch` — pending
 - [ ] `LSet` — initial implementation; parity verification pending
@@ -386,3 +386,10 @@ These unqualified function entries are not in the lists above. Verify each again
 ## Filesystem portability requirement
 
 Implement file and environment functions against [the filesystem portability contract](docs/filesystem-portability.md). Do not mark filesystem parity complete until the native platform tests are verified on Linux, Windows and macOS.
+
+## Batch 6: portable encoding
+
+- Base64Encode/Decode and ToBase64/FromBase64 use standard padded Base64 with UTF-8 by default. Explicit UTF-8, UTF-16LE/BE, Latin-1 and ASCII aliases follow XPscript TextIoCompatibilityRuntimeSource.cs. BOM aliases do not emit a preamble for GetBytes-style conversions; future file streams need separate BOM handling. Unsupported named code pages fail explicitly. Invalid Base64 and invalid strict Unicode decoding fail at runtime.
+- UrlEncode uses UTF-8 percent encoding and RFC 3986 unreserved characters; UrlDecode converts plus to space, decodes once and preserves malformed escapes. Exact .NET URI edge cases remain pending.
+- Correction superseding earlier UTF-8 byte-string notes: XPscript's XPScriptTranspiler appends runtime code before FileSystemPortabilityPostProcessor rewrites Encoding.Default to XPScriptFileSystemRuntime.LegacyEncoding (Latin-1). LenB, LeftB, RightB, MidB and InStrB therefore use Latin-1. Nonrepresentable characters currently use question-mark replacement; full .NET fallback parity remains pending.
+- Base64DecodeBinary awaits Byte arrays. Shared portable text codec helpers are reusable for file I/O but file handling and native Windows/macOS tests remain pending.

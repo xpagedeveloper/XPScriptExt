@@ -80,16 +80,16 @@ fn replace_text(args: &[V]) -> String {
 }
 
 
-// XPscript uses Encoding.Default (.NET UTF-8) and replacement decoding.
+// XPscript rewrites Encoding.Default to the portable Latin-1 legacy encoding.
 // Conversion counts in this API are signed 32-bit values.
 fn byte_count(v: &V) -> usize {
     i32::try_from(integer(v)).expect("Integer overflow").max(0) as usize
 }
 fn byte_slice(s: &str, start: usize, n: usize) -> String {
-    let bytes = s.as_bytes();
+    let bytes = legacy_bytes(s);
     let start = start.min(bytes.len());
     let end = start.saturating_add(n).min(bytes.len());
-    String::from_utf8_lossy(&bytes[start..end]).into_owned()
+    decode_text(&bytes[start..end],Charset::Latin1)
 }
 fn proper_case(s: &str) -> String {
     // Locale-independent approximation of XPscript's lower-then-title-case.
@@ -122,7 +122,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
     let a = &args[0];
     match name {
         "len" => V::Integer(i32::try_from(text(a).encode_utf16().count()).expect("Integer overflow")),
-        "lenb" => V::Integer(i32::try_from(text(a).len()).expect("Integer overflow")),
+        "lenb" => V::Integer(i32::try_from(legacy_bytes(&text(a)).len()).expect("Integer overflow")),
         "left" => V::Str(slice_text(&text(a), 0, count(&args[1]))),
         "right" => {
             let s = text(a);
@@ -206,7 +206,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         "leftb" => V::Str(byte_slice(&text(a), 0, byte_count(&args[1]))),
         "rightb" => {
             let s=text(a);
-            let start=s.len().saturating_sub(byte_count(&args[1]));
+            let start=legacy_bytes(&s).len().saturating_sub(byte_count(&args[1]));
             V::Str(byte_slice(&s,start,usize::MAX))
         }
         "midb" => {
@@ -217,10 +217,10 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         "instrb" => {
             let (start,s,n)=if args.len()==2 {(0,text(a),text(&args[1]))}
                 else {(byte_count(a).saturating_sub(1),text(&args[1]),text(&args[2]))};
-            let hay=s.as_bytes(); let needle=n.as_bytes();
+            let hay=legacy_bytes(&s); let needle=legacy_bytes(&n);
             let found=if needle.is_empty() {Some(start.min(hay.len()))}
                 else if start>hay.len(){None}
-                else {hay[start..].windows(needle.len()).position(|w|w==needle).map(|p|start+p)};
+                else {hay[start..].windows(needle.len()).position(|w|w==needle.as_slice()).map(|p|start+p)};
             V::Integer(found.map(|p|i32::try_from(p+1).expect("Integer overflow")).unwrap_or(0))
         }
         "strconv" => {
@@ -241,6 +241,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         "datatype" => V::Integer(type_info(a).1),
         "isnumeric" => V::Bool(is_numeric(a)),
         "isscalar" => V::Bool(true),
+        "base64encode" | "base64decode" | "tobase64" | "frombase64" | "urlencode" | "urldecode" => encoding_builtin(name,&args),
         "sgn" => {
             let n = number(a);
             assert!(n.is_finite(), "invalid numeric argument");

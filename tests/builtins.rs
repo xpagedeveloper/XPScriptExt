@@ -43,7 +43,7 @@ fn invalid_builtin_arguments_fail_at_runtime() {
     impl Drop for Cleanup {fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}}
     let _cleanup=Cleanup(dir.clone());
     let path=dir.join("negative.xps");
-    for expression in ["UChr(55296)","Chr(65536)","Round(1,16)","InStr(1,\"abc\",\"a\",4)","String(999999999,\"x\")","StrConv(\"abc\",4)","StrConv(\"abc\",\"bad\")","LSet(\"a\",999999999)","LeftB(\"abc\",2147483648)"] {
+    for expression in ["UChr(55296)","Chr(65536)","Round(1,16)","InStr(1,\"abc\",\"a\",4)","String(999999999,\"x\")","StrConv(\"abc\",4)","StrConv(\"abc\",\"bad\")","LSet(\"a\",999999999)","LeftB(\"abc\",2147483648)","Base64Decode(\"A===\")","Base64Decode(\"abc\")","Base64Decode(\"Zg==AAAA\")","Base64Decode(\"/w==\")","Base64Decode(\"QQ==\",\"utf-16le\")","Base64Encode(\"abc\",\"unknown\")"] {
         std::fs::write(&path,format!("Sub Main()\nPrint {expression}\nEnd Sub")).unwrap();
         let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
         assert!(!out.status.success(),"{expression}");

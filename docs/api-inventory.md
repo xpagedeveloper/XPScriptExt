@@ -16,3 +16,5 @@ Extended string functions use the same registry and JSON export. Byte-based func
 Type inspection functions are exported with XPscript return types. Len/LenB metadata now reflects Integer return types. Scalar identity is represented by distinct runtime variants, not inferred from textual values.
 
 Randomize is exported as kind `keyword` with returnType `Void` and statement syntax; Rnd is a function. The registry rejects using a void builtin as an expression.
+
+Encoding entries describe explicit charset support. Earlier byte-string UTF-8 inventory descriptions are superseded by Latin-1 to match the final XPscript code-generation postprocessor.
