@@ -14,7 +14,7 @@ fn invalid_constants(){
 
 #[test]
 fn invalid_module_constants(){
-    for s in ["Const x=1\nConst x=2\nSub Main()\nEnd Sub","Const x=1\nSub Main()\nx=2\nEnd Sub","Const x=1\nSub Main()\nDim x As Integer\nEnd Sub","Const Main=1\nSub Main()\nEnd Sub","Const x=y\nSub Main()\nEnd Sub"] {
+    for s in ["Const x=1\nConst x=2\nSub Main()\nEnd Sub","Const x=1\nSub Main()\nx=2\nEnd Sub","Const x=1\nSub Main()\nDim x As Integer\nConst X=2\nEnd Sub","Const Main=1\nSub Main()\nEnd Sub","Const x=y\nSub Main()\nEnd Sub"] {
         assert!(xpscriptext::compile(s).is_err(),"{s}");
     }
 }

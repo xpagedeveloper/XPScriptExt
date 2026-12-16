@@ -163,7 +163,7 @@ pub const ARRAY_SYMBOLS:&[(&str,&str,&str,&str,usize,&str)]=&[
     ("ForAll","ForAll item In collection","item, collection","Iterate one-dimensional array values using a block-local alias.",2,"keyword"),
     ("End ForAll","End ForAll","","Terminate a ForAll loop.",0,"keyword"),
     ("Exit ForAll","Exit ForAll","","Exit the nearest enclosing ForAll loop.",0,"keyword"),
-    ("Dim","Dim name(bounds) As type","declaration","Declare a local or module scalar or array with up to eight dimensions.",1,"keyword"),
+    ("Dim","Dim name(bounds) As type","declaration","Declare a local or module scalar or array with up to eight dimensions; locals may shadow module symbols.",1,"keyword"),
     ("ReDim","ReDim name(bounds) [As type]","declaration","Allocate or resize a declared array.",1,"keyword"),
     ("ReDim Preserve","ReDim Preserve name(bounds)","declaration","Resize the final upper bound while retaining existing elements.",1,"keyword"),
     ("Erase","Erase array","array","Reset fixed-array elements or deallocate a dynamic array.",1,"keyword"),
@@ -194,10 +194,10 @@ pub fn json(search: &str) -> String {
         }
     }
     if "const".contains(&search.to_ascii_lowercase()) {
-        rows.push(r#"{"name":"Const","qualifiedName":"Const","kind":"keyword","syntax":"Const name [As type] = expression","parameters":"declaration","description":"Declare an immutable module or procedure-local scalar constant.","returnType":"Void","writable":false,"source":"src/parser.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/constants.md"}"#.into());
+        rows.push(r#"{"name":"Const","qualifiedName":"Const","kind":"keyword","syntax":"Const name [As type] = expression","parameters":"declaration","description":"Declare an immutable module or procedure-local scalar constant; local declarations may shadow module symbols.","returnType":"Void","writable":false,"source":"src/parser.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/constants.md"}"#.into());
     }
     if "static".contains(&search.to_ascii_lowercase()) {
-        rows.push(r#"{"name":"Static","qualifiedName":"Static","kind":"keyword","syntax":"Static name[(bounds)] As type","parameters":"declaration","description":"Declare a procedure-scoped persistent scalar or array, including within structured blocks; fixed bounds may use earlier constants.","returnType":"Void","writable":false,"source":"src/parser.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/static-variables.md"}"#.into());
+        rows.push(r#"{"name":"Static","qualifiedName":"Static","kind":"keyword","syntax":"Static name[(bounds)] As type","parameters":"declaration","description":"Declare a procedure-scoped persistent scalar or array that may shadow module symbols; fixed bounds may use earlier constants.","returnType":"Void","writable":false,"source":"src/parser.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/static-variables.md"}"#.into());
     }
     if "static sub".contains(&search.to_ascii_lowercase()) {
         rows.push(r#"{"name":"Static Sub","qualifiedName":"Static Sub","kind":"keyword","syntax":"Static Sub name(parameters)","parameters":"declaration","description":"Retain procedure-local Dim variables between calls, including nested declarations.","returnType":"Void","writable":false,"source":"src/parser.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/static-variables.md"}"#.into());

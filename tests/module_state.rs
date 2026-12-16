@@ -12,7 +12,7 @@ fn shared_module_state(){
 }
 #[test]
 fn invalid_module_declarations(){
-    for s in ["Dim x As Long\nDim X As Integer\nSub Main()\nEnd Sub","Const x=1\nDim x As Long\nSub Main()\nEnd Sub","Dim Main As Long\nSub Main()\nEnd Sub","Dim x As Long\nSub Main()\nDim x As Long\nEnd Sub","Dim x As Long\nSub Main()\nOn Error Resume Next\nDim x As Long\nEnd Sub","Dim x(2 To 1) As Long\nSub Main()\nEnd Sub","Dim n As Long\nDim x(n) As Long\nSub Main()\nEnd Sub","Dim x(32768) As Long\nSub Main()\nEnd Sub","Dim x(32767,32767) As Long\nSub Main()\nEnd Sub","Dim x As Long\nSub Main()\nEnd Sub\nSub Worker(x As Long)\nEnd Sub"] {
+    for s in ["Dim x As Long\nDim X As Integer\nSub Main()\nEnd Sub","Const x=1\nDim x As Long\nSub Main()\nEnd Sub","Dim Main As Long\nSub Main()\nEnd Sub","Sub Main()\nDim x As Long\nDim X As Long\nEnd Sub","Sub Main()\nOn Error Resume Next\nDim x As Long\nDim X As Long\nEnd Sub","Dim x(2 To 1) As Long\nSub Main()\nEnd Sub","Dim n As Long\nDim x(n) As Long\nSub Main()\nEnd Sub","Dim x(32768) As Long\nSub Main()\nEnd Sub","Dim x(32767,32767) As Long\nSub Main()\nEnd Sub","Sub Main()\nEnd Sub\nSub Worker(x As Long,X As Long)\nEnd Sub"] {
         assert!(xpscriptext::compile(s).is_err(),"{s}");
     }
 }

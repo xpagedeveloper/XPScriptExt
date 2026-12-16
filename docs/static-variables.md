@@ -4,7 +4,7 @@ Use `Static name As type` or `Static name(bounds) As type` in a procedure, inclu
 
 References: [HCL Dim statement](https://help.hcl-software.com/dom_designer/10.0.1/basic/LSAZ_DIM_STATEMENT.html), [XPscript Variant static fixture](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/samples/variant-global-static-empty.xps).
 
-Shadowing of module symbols and full reference parity remain pending. The pinned XPscript reference discovers static locals across the whole body in [CoreCompatibilityTranspiler.cs](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/src/XPScript.Compiler/CoreCompatibilityTranspiler.cs) (DiscoverStaticLocals, TransformCoreLine, RewriteStaticNames). XPScriptExt follows procedure scope and declaration removal, but retains checked fixed array allocation rather than the reference's dynamic static array descriptor.
+Static declarations may shadow module symbols for the entire procedure. See [Name resolution](name-resolution.md). Full reference parity remains pending. The pinned XPscript reference discovers static locals across the whole body in [CoreCompatibilityTranspiler.cs](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/src/XPScript.Compiler/CoreCompatibilityTranspiler.cs) (DiscoverStaticLocals, TransformCoreLine, RewriteStaticNames). XPScriptExt follows procedure scope and declaration removal, but retains checked fixed array allocation rather than the reference's dynamic static array descriptor.
 
 ```xps
 Option Declare
