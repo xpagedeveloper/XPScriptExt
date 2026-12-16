@@ -30,7 +30,7 @@ fn api_inventory_and_reference_are_synchronized(){
     }
     let actual=fs::read_dir(root().join("docs/functions")).unwrap().map(|e|e.unwrap().file_name().into_string().unwrap()).collect::<BTreeSet<_>>();
     assert_eq!(actual,pages,"stale or missing function pages");
-    for path in ["docs/source-includes.md","docs/text-encoding.md","docs/select-case.md"] {
+    for path in ["docs/source-includes.md","docs/text-encoding.md","docs/select-case.md","docs/arrays.md"] {
         assert!(root().join(path).is_file());
         assert!(snapshot.contains(&format!("\"documentation\":\"{path}\"")));
     }

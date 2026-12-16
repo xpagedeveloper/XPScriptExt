@@ -705,3 +705,5 @@ Error inspection functions Err, Erl, Error and Error$ are registered in the API 
 
 - [ ] `ErrFunc` — initial implementation; return original failing procedure name, reference parity pending.
 - [ ] `ErrFile` — initial implementation; return original failing source file name, reference parity pending.
+
+Initial array bounds and inspection functions LBound, UBound and IsArray are implemented and documented. Full reference parity remains pending.

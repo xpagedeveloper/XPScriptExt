@@ -14,7 +14,7 @@ DataType(value)
 
 ## Behavior
 
-Codes: Empty 0, Null 1, Integer 2, Long 3, Single 4, Double 5, Currency 6, Date 7, String 8, Boolean 11, Byte 17.
+Codes: Empty 0, Null 1, Integer 2, Long 3, Single 4, Double 5, Currency 6, Date 7, String 8, Boolean 11, Byte 17, Array 8192.
 
 ## Example
 

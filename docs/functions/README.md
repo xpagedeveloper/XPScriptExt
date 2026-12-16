@@ -147,3 +147,13 @@ Current implemented functions and statements, with complete runnable programs an
 [Include](../source-includes.md) | [Option Charset](../text-encoding.md) | [API JSON](../api.json)
 
 [Select Case language reference](../select-case.md)
+
+## Array
+
+| Member | Syntax | Return type | Description |
+| --- | --- | --- | --- |
+| [LBound](lbound.md) | `LBound(array [, dimension])` | Integer | Return the lower bound of an allocated array dimension. |
+| [UBound](ubound.md) | `UBound(array [, dimension])` | Integer | Return the upper bound of an allocated array dimension. |
+| [IsArray](isarray.md) | `IsArray(value)` | Boolean | Test whether a value contains an array. |
+
+[Array language reference](../arrays.md)

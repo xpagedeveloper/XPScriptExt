@@ -1,7 +1,7 @@
 //! Native CFG lowering for procedures containing labels or arbitrary jumps.
 //! Edges are resolved at compile time. The generated Rust dispatches native blocks,
 //! not source strings or bytecode instructions.
-use super::{case_test,condition,contains_comparison,expr,statement,Procs,Scope};
+use super::{bounds_code,case_test,condition,contains_comparison,expr,statement,Procs,Scope};
 use crate::ast::*;
 use std::collections::{BTreeMap,HashMap};
 use std::fmt::Write;
@@ -109,6 +109,14 @@ impl Graph {
                     .ok_or_else(||crate::debug::diagnostic(format!("Exit {kind:?} requires an enclosing matching loop")))?;
                 self.connect(id,line,scope,target.exit);
             }
+            Stmt::DimArray{name,ty,bounds}=>{
+                let code=bounds_code(bounds,&scope.types,procs)?;
+                scope.types.insert_array(name,*ty)?;
+                let index=self.locals.len();self.locals.push(Ty::Variant);
+                scope.locals.insert(name.clone(),index);
+                if !top{scope.nested.push(index);}
+                self.set(id,line,scope,format!("put(&__locals[{index}],T::Variant,array_new(T::{ty:?},{},{code}));",bounds.is_empty()),Edge::Next(next));
+            }
             Stmt::Dim(name,ty)=>{
                 if scope.types.insert(name.clone(),*ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate variable {name}")));}
                 let index=self.locals.len();self.locals.push(*ty);
@@ -168,6 +176,7 @@ impl Graph {
                 self.lower_block(body,scope.clone(),&inner,entry,bottom,false,p,procs)?;
             }
             Stmt::For{variable,start,end,step,body}=>{
+                if scope.types.array_type(variable).is_some(){return Err(crate::debug::diagnostic("For requires a scalar variable"));}
                 let ty=*scope.types.get(variable).ok_or_else(||crate::debug::diagnostic(format!("undeclared For variable {variable}")))?;
                 if !matches!(ty,Ty::Byte|Ty::Integer|Ty::Long|Ty::Single|Ty::Double|Ty::Currency|Ty::Variant){
                     return Err(crate::debug::diagnostic("For requires a numeric or Variant variable"));

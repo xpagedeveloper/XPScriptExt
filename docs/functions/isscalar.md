@@ -14,7 +14,7 @@ IsScalar(value)
 
 ## Behavior
 
-All currently implemented value types are scalar; arrays and objects are pending.
+Returns False for array values, including unallocated dynamic arrays. Returns True for the supported scalar values.
 
 ## Example
 

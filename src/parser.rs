@@ -1,8 +1,8 @@
 use crate::{ast::*, lexer::{Kind, Token}};
 type Res<T> = Result<T, String>;
 
-pub fn parse(tokens: Vec<Token>) -> Res<Program> { Parser { tokens, pos: 0 }.program() }
-struct Parser { tokens: Vec<Token>, pos: usize }
+pub fn parse(tokens: Vec<Token>) -> Res<Program> { Parser { tokens, pos: 0, array_base:0 }.program() }
+struct Parser { tokens: Vec<Token>, pos: usize, array_base:i64 }
 impl Parser {
     fn peek(&self) -> &Kind { &self.tokens[self.pos].kind }
     fn line(&self) -> usize { self.tokens[self.pos].line }
@@ -28,7 +28,7 @@ impl Parser {
     fn name(&mut self) -> Res<String> {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
-                "dim"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
+                "dim"|"redim"|"preserve"|"erase"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
                 "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"select"|"case"|"is"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"error$"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
@@ -48,10 +48,15 @@ impl Parser {
         self.blanks();
         let mut charset = None;
         let mut declare = false;
+        let mut base_seen=false;
         while self.word("option") {
             if self.word("declare") {
                 if declare { return self.err("duplicate Option Declare"); }
                 declare = true;
+            } else if self.word("base") {
+                if base_seen{return self.err("duplicate Option Base");}
+                self.array_base=match self.take(){Kind::Int(n @ (0|1))=>n,_=>return self.err("Option Base must be 0 or 1")};
+                base_seen=true;
             } else if self.word("charset") {
                 if charset.is_some() { return self.err("duplicate Option Charset"); }
                 let line = self.line();
@@ -59,7 +64,7 @@ impl Parser {
                 charset = Some(crate::charset::Charset::parse(&name)
                     .ok_or_else(|| crate::debug::diagnostic(format!("line {line}: unsupported charset {name:?}")))?);
             } else {
-                return self.err("expected Option Declare or Option Charset");
+                return self.err("expected Option Declare, Option Base or Option Charset");
             }
             self.eol()?;
         }
@@ -160,7 +165,20 @@ impl Parser {
             if before.is_some() && after.is_some(){return self.err("Do cannot have both pre-test and post-test conditions");}
             Stmt::Do{before,after,after_line,body}
         } else if self.word("dim") {
-            Stmt::Dim(self.name()?,self.ty()?)
+            let name=self.name()?;
+            if self.peek()==&Kind::Sym('('){
+                let bounds=self.array_bounds()?;
+                Stmt::DimArray{name,ty:self.ty()?,bounds}
+            }else{Stmt::Dim(name,self.ty()?)}
+        } else if self.word("redim") {
+            let preserve=self.word("preserve");
+            let name=self.name()?;
+            let bounds=self.array_bounds()?;
+            if bounds.is_empty(){return self.err("ReDim requires array bounds");}
+            let ty=if matches!(self.peek(),Kind::Word(s) if s=="as"){Some(self.ty()?)}else{None};
+            Stmt::ReDim{name,ty,bounds,preserve}
+        } else if self.word("erase") {
+            Stmt::Erase(self.name()?)
         } else if self.word("print") {
             Stmt::Print(self.expr(0)?)
         } else if self.word("randomize") {
@@ -176,7 +194,13 @@ impl Parser {
             else if self.word("do"){Stmt::ExitLoop(LoopKind::Do)}
             else {self.need_word(if function {"function"} else {"sub"})?;Stmt::Exit}
         } else {
-            let n=self.name()?;self.need_sym('=')?;Stmt::Assign(n,self.expr(0)?)
+            let n=self.name()?;
+            if self.peek()==&Kind::Sym('('){
+                let indices=self.args()?;
+                if indices.is_empty(){return self.err("array assignment requires subscripts");}
+                self.need_sym('=')?;
+                Stmt::ArrayAssign{name:n,indices,value:self.expr(0)?}
+            }else{self.need_sym('=')?;Stmt::Assign(n,self.expr(0)?)}
         })
     }
     fn select_statement(&mut self,function:bool)->Res<Stmt>{
@@ -240,6 +264,19 @@ impl Parser {
         let otherwise=if self.word("else"){self.eol()?;self.block(function)?}else{Vec::new()};
         self.need_word("end")?;self.need_word("if")?;
         Ok(Stmt::If{branches,otherwise})
+    }
+    fn array_bounds(&mut self)->Res<Vec<(Expr,Expr)>>{
+        self.need_sym('(')?;
+        let mut bounds=Vec::new();
+        if self.sym(')'){return Ok(bounds);}
+        loop{
+            if bounds.len()==8{return self.err("arrays support at most eight dimensions");}
+            let first=self.expr(0)?;
+            let bound=if self.word("to"){(first,self.expr(0)?)}else{(Expr::Int(self.array_base),first)};
+            bounds.push(bound);
+            if self.sym(')'){return Ok(bounds);}
+            self.need_sym(',')?;
+        }
     }
     fn args(&mut self) -> Res<Vec<Expr>> {
         self.need_sym('(')?;

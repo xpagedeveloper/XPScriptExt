@@ -1,0 +1,126 @@
+Option Declare
+Option Base 1
+
+Sub Direct()
+    Dim values(3) As Long
+    Dim names() As String
+    Dim m() As Long
+    Dim v() As Variant
+    Dim aliasValue As Variant
+    Dim eight(1,1,1,1,1,1,1,1) As Byte
+    Dim money(1) As Currency
+    Dim dates(1) As Date
+    Dim i As Long
+    Print LBound(values)
+    Print UBound(values)
+    Print values(1)
+    values(2) = 42
+    Print values(2)
+    Print TypeName(values)
+    Print DataType(values)
+    Print IsArray(values)
+    Print IsScalar(values)
+    Print IsNumeric(values)
+    Print IsArray(names)
+    ReDim names(-2 To 0) As String
+    names(-2) = "first"
+    names(0) = "last"
+    ReDim Preserve names(-2 To 2)
+    Print LBound(names)
+    Print UBound(names)
+    Print names(-2)
+    Print names(0)
+    Print "[" & names(2) & "]"
+    ReDim Preserve names(-2 To -1)
+    Print names(-2)
+    Print UBound(names)
+    ReDim names(2)
+    Print LBound(names)
+    Print "[" & names(1) & "]"
+    ReDim m(0 To 1, -1 To 1)
+    m(0,-1)=11
+    m(1,1)=22
+    ReDim Preserve m(0 To 1,-1 To 3)
+    Print LBound(m,2)
+    Print UBound(m,2)
+    Print m(0,-1)
+    Print m(1,1)
+    Print m(1,3)
+    ReDim Preserve m(0 To 1,-1 To 0)
+    Print m(0,-1)
+    Print m(1,0)
+    ReDim v(2)
+    v(1)=Null
+    v(2)="abc"
+    Print IsNull(v(1))
+    Print v(2)
+    aliasValue=v
+    aliasValue(2)="changed"
+    Print v(2)
+    Print IsArray(aliasValue)
+    eight(1,1,1,1,1,1,1,1)=255
+    Print eight(1,1,1,1,1,1,1,1)
+    money(1)=0.1+0.2
+    Print money(1)
+    dates(1)=CDate("2024-02-29")
+    Print Day(dates(1))
+    Erase values
+    Print values(2)
+    Print UBound(values)
+    Erase names
+    ReDim names(4 To 5)
+    Print LBound(names)
+    For i=1 To 2
+        Dim local(1) As Long
+        Print local(1)
+        local(1)=i
+    Next
+End Sub
+
+Sub Flow()
+    Dim m() As Long
+    Dim bytes(1) As Byte
+    On Error Resume Next
+    Print UBound(m)
+    Print Err()
+    ReDim m(1 To 2,1 To 2)
+    m(1,1)=9
+    m(2,2)=8
+    ReDim Preserve m(0 To 2,1 To 2)
+    Print Err()
+    Print LBound(m)
+    Print m(1,1)
+    ReDim Preserve m(1 To 3,1 To 2)
+    Print Err()
+    Print UBound(m)
+    ReDim m(1 To 2)
+    Print Err()
+    Print m(2,2)
+    ReDim m(1 To 2,1 To 32768)
+    Print Err()
+    Print m(1,1)
+    ReDim m(-32768 To 32767,-32768 To 32767)
+    Print Err()
+    Print m(1,1)
+    Print m(0,1)
+    Print Err()
+    Print m(1)
+    Print Err()
+    Print UBound(m,3)
+    Print Err()
+    bytes(1)=5
+    bytes(1)=256
+    Print Err()
+    Print bytes(1)
+    Erase m
+    Print m(1,1)
+    Print Err()
+    ReDim m(1 To 2)
+    Print m(1)
+    Print "done"
+End Sub
+
+Sub Main()
+    Call Direct()
+    Call Flow()
+End Sub

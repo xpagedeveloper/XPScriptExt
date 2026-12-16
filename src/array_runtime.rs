@@ -1,0 +1,105 @@
+// Native bounded arrays. A shared descriptor preserves mutations across Variant aliases.
+#[derive(Debug)]
+struct BasicArray {
+    element:T,
+    dynamic:bool,
+    bounds:Vec<(i32,i32)>,
+    data:Vec<V>,
+}
+const MAX_ARRAY_ELEMENTS:usize=1_048_576;
+fn array_ref(value:&V)->Rc<RefCell<BasicArray>>{
+    if let V::Array(a)=value{a.clone()}else{script_error(13,"value is not an array")}
+}
+fn array_dimensions(bounds:Vec<(V,V)>)->(Vec<(i32,i32)>,usize){
+    if bounds.is_empty()||bounds.len()>8{script_error(9,"arrays require one to eight dimensions");}
+    let mut total=1usize;
+    let mut result=Vec::with_capacity(bounds.len());
+    for (low,high) in bounds{
+        let (low,high)=(integer(&low),integer(&high));
+        if low< -32768||high>32767||high<low{script_error(9,"invalid array bounds");}
+        total=total.checked_mul((high-low+1) as usize).filter(|n|*n<=MAX_ARRAY_ELEMENTS)
+            .unwrap_or_else(||script_error(6,"array allocation limit exceeded"));
+        result.push((low as i32,high as i32));
+    }
+    (result,total)
+}
+fn array_storage(element:T,total:usize)->Vec<V>{
+    let mut data=Vec::new();
+    data.try_reserve_exact(total).unwrap_or_else(|_|script_error(6,"array allocation failed"));
+    data.resize_with(total,||default_value(element));
+    data
+}
+fn array_new(element:T,dynamic:bool,bounds:Vec<(V,V)>)->V{
+    let (bounds,total)=if bounds.is_empty(){(Vec::new(),0)}else{array_dimensions(bounds)};
+    V::Array(Rc::new(RefCell::new(BasicArray{element,dynamic,bounds,data:array_storage(element,total)})))
+}
+impl BasicArray {
+    fn allocated(&self){
+        if self.bounds.is_empty(){script_error(9,"array has not been allocated; use ReDim first");}
+    }
+    fn offset(&self,indices:&[V])->usize{
+        self.allocated();
+        if indices.len()!=self.bounds.len(){script_error(9,"wrong number of array subscripts");}
+        let mut offset=0usize;
+        for (index,&(low,high)) in indices.iter().zip(&self.bounds){
+            let index=integer(index);
+            if index<i64::from(low)||index>i64::from(high){script_error(9,"subscript out of range");}
+            offset=offset*((high-low+1) as usize)+(index-i64::from(low)) as usize;
+        }
+        offset
+    }
+}
+fn array_get(value:V,indices:Vec<V>)->V{
+    let array=array_ref(&value);
+    let array=array.borrow();
+    array.data[array.offset(&indices)].clone()
+}
+fn array_set(value:V,indices:Vec<V>,new_value:V){
+    let array=array_ref(&value);
+    let mut array=array.borrow_mut();
+    let offset=array.offset(&indices);
+    // Nested arrays are deferred; avoiding reference cycles keeps ownership predictable.
+    if matches!(&new_value,V::Array(_)){script_error(13,"nested array values are not supported");}
+    let new_value=assign_value(array.element,new_value);
+    array.data[offset]=new_value;
+}
+fn array_bound(value:&V,dimension:Option<&V>,upper:bool)->i32{
+    let array=array_ref(value);
+    let array=array.borrow();
+    array.allocated();
+    let d=dimension.map(integer).unwrap_or(1);
+    if d<1||d>array.bounds.len() as i64{script_error(9,"invalid array dimension");}
+    let (low,high)=array.bounds[(d-1) as usize];
+    if upper{high}else{low}
+}
+fn array_resize(value:V,preserve:bool,bounds:Vec<(V,V)>){
+    let array=array_ref(&value);
+    let (bounds,total)=array_dimensions(bounds);
+    let mut array=array.borrow_mut();
+    if !array.bounds.is_empty()&&array.bounds.len()!=bounds.len(){script_error(9,"ReDim cannot change the number of dimensions");}
+    if preserve&&!array.bounds.is_empty(){
+        for (i,(&(old_low,old_high),&(low,high))) in array.bounds.iter().zip(&bounds).enumerate(){
+            if old_low!=low||(i+1<bounds.len()&&old_high!=high){script_error(9,"ReDim Preserve can change only the final upper bound");}
+        }
+    }
+    // Allocate and copy before committing so a failed resize leaves the array unchanged.
+    let mut data=array_storage(array.element,total);
+    if preserve&&!array.bounds.is_empty(){
+        let (old_low,old_high)=*array.bounds.last().unwrap();
+        let (low,high)=*bounds.last().unwrap();
+        let old_width=(old_high-old_low+1) as usize;
+        let width=(high-low+1) as usize;
+        let count=old_width.min(width);
+        for (old,new) in array.data.chunks_exact(old_width).zip(data.chunks_exact_mut(width)){
+            new[..count].clone_from_slice(&old[..count]);
+        }
+    }
+    array.bounds=bounds;
+    array.data=data;
+}
+fn array_erase(value:V){
+    let array=array_ref(&value);
+    let mut array=array.borrow_mut();
+    if array.dynamic{array.bounds.clear();array.data=Vec::new();}
+    else{let element=array.element;for cell in &mut array.data{*cell=default_value(element);}}
+}

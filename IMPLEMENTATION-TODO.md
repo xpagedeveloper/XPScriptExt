@@ -35,6 +35,9 @@ Before Select Case, arrays, filesystem and further library expansion:
 - [x] 12e Err, Error/Error$, Erl and native error regression corpus. Initial implementation complete; full external reference parity is tracked separately.
 - [x] 13 Select Case. Initial implementation; locale and full reference parity pending.
 - [ ] 14 Arrays and remaining language/library work.
+  - [x] 14a Native declared arrays, Option Base, ReDim/Preserve, Erase, indexed access and bounds/inspection.
+  - [ ] 14b Array-valued assignment, parameters, returns, ByRef elements and ForAll.
+  - [ ] 14c Array creation, Split/Join and XPscript array library.
 
 Keep ordinary procedures on direct Rust code generation. Procedures requiring arbitrary control transfer use a native CFG; add structured error edges rather than treating Rust panics as script exceptions. No interpreter dependency. Do not mark reference parity complete before testing.
 
@@ -140,3 +143,7 @@ Initial --debug for compile, run, validate, and bare-source compilation. Compile
 ## Task 13: Select Case
 
 Implemented native Select Case with value lists, inclusive ranges, relational comparisons, Case Else, nested selections and direct/CFG lowering. Selector evaluation happens once. Case tests and statements retain physical source locations. Retry uses the saved selector, and Resume Next after a failed selector or Case test exits the selection. Added native regressions and four language keyword symbols. Locale/Option Compare, colon-separated statements and full reference parity remain pending.
+
+## Task 14a: Native arrays
+
+Implemented one-to-eight-dimensional fixed/dynamic arrays, explicit and Option Base bounds, typed indexed reads/writes, checked ReDim and ReDim Preserve, Erase, LBound, UBound and IsArray. Array metadata extends TypeName/DataType/IsScalar/IsNumeric. Runtime errors and source origin work in direct and CFG execution. Bounds follow XPscript; total allocation is capped and failed resize preserves prior storage. Documentation and JSON API inventory updated. See docs/arrays.md. Whole-array value operations and array library functions follow in 14b/14c.
