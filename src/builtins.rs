@@ -89,6 +89,10 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "IsEmpty", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test for an uninitialized or explicit Empty Variant.", section: "conversion", conversion: None },
     Builtin { name: "IsUnknown", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "XPscript alias for IsEmpty.", section: "conversion", conversion: None },
     Builtin { name: "CCur", min: 1, max: 1, parameters: "value", returns: "Currency", description: "Convert a scalar to checked decimal Currency.", section: "conversion", conversion: Some(Ty::Currency) },
+    Builtin { name: "CDate", min: 1, max: 1, parameters: "value", returns: "Date", description: "Convert a value to Date, including an OLE Automation serial.", section: "conversion", conversion: Some(Ty::Date) },
+    Builtin { name: "CDat", min: 1, max: 1, parameters: "value", returns: "Date", description: "Alias for CDate.", section: "conversion", conversion: Some(Ty::Date) },
+    Builtin { name: "CVDate", min: 1, max: 1, parameters: "value", returns: "Date", description: "XPscript alias for CDate.", section: "conversion", conversion: Some(Ty::Date) },
+    Builtin { name: "IsDate", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test for a Date or valid supported ISO date/time text.", section: "conversion", conversion: None },
 ];
 pub fn find(name: &str) -> Option<&'static Builtin> {
     BUILTINS.iter().find(|b| b.name.eq_ignore_ascii_case(name))

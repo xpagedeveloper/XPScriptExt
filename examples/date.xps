@@ -1,0 +1,55 @@
+Option Declare
+Function EchoDate(ByVal x As Date) As Date
+    EchoDate = x
+    x = 0
+End Function
+Sub ChangeDate(ByRef x As Date)
+    x = "2000-02-29"
+End Sub
+Sub Main()
+    Dim d As Date
+    Dim v As Variant
+    Print TypeName(d)
+    Print DataType(d)
+    Print d
+    Print CDbl(d)
+    Print CDate(0)
+    Print CDat(1)
+    Print CVDate(-1.25)
+    Print CDate(-0.25)
+    Print CDbl(CDate(-0.25))
+    Print CDbl(CDate(-1.25))
+    Print CDate("2.5")
+    Print CDate(True)
+    Print CDate(Empty)
+    Print CDate("2024-02-29")
+    Print CDate("2000-02-29T23:59:59.123")
+    Print CDate("2024-01-02 12:34")
+    Print CDate("2024-01-02 12:34:56.1")
+    Print CDbl(CDate("1900-01-01"))
+    Print CDate(2958465)
+    Print CDate(-657434)
+    Print IsDate("1900-02-29")
+    Print IsDate("2000-02-29")
+    Print IsDate("2023-02-29")
+    Print IsDate("2024-04-31")
+    Print IsDate("2024-01-01T24:00:00")
+    Print IsDate("2024-01-01T12:00:00Z")
+    Print IsDate(0)
+    Print IsDate(Null)
+    Print IsDate(Empty)
+    Print IsDate(d)
+    Print IsNumeric(d)
+    Print IsScalar(d)
+    d = "2024-06-15"
+    Print d
+    Print EchoDate(d)
+    Print d
+    Call ChangeDate(d)
+    Print d
+    v = d
+    Print TypeName(v)
+    Print IsDate(v)
+    Print DataType(CVar(d))
+    Print CStr(v)
+End Sub

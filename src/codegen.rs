@@ -15,6 +15,7 @@ pub fn generate(program: &Program) -> Result<String, String> {
     let mut out = String::from("#![allow(dead_code, unused_variables, unreachable_code)]\n");
     out.push_str(include_str!("runtime_source.rs"));
     out.push_str(include_str!("currency_runtime.rs"));
+    out.push_str(include_str!("date_runtime.rs"));
     out.push_str(include_str!("random_runtime.rs"));
     out.push_str(include_str!("charset.rs"));
     writeln!(out, "const PROGRAM_CHARSET: Charset = Charset::{:?};", program.charset).unwrap();

@@ -240,6 +240,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         "typename" => V::Str(type_info(a).0.to_owned()),
         "datatype" => V::Integer(type_info(a).1),
         "isnumeric" => V::Bool(is_numeric(a)),
+        "isdate" => V::Bool(is_date(a)),
         "isscalar" => V::Bool(true),
         "isnull" => V::Bool(matches!(a,V::Null)),
         "isempty" | "isunknown" => V::Bool(matches!(a,V::Empty)),

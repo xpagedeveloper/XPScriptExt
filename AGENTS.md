@@ -2,6 +2,7 @@
 
 ## Project requirements
 
+- Write all project documentation, API descriptions, TODOs, code comments, commit messages and pull requests in English.
 - Work only in XPScriptExt. XPscript and its existing VS Code plugin are strictly read-only references.
 - Use the HCL LotusScript reference for core language semantics and the full XPscript compiler/runtime pipeline for intentional deviations and extensions.
 - Follow IMPLEMENTATION-TODO.md and BUILTINS-TODO.md. Complete one coherent task at a time on a fresh branch from current main. Update API inventory and documentation, add positive and negative regression tests, run Linux GitHub Actions, fix failures, and merge tested work to main under the owner's standing instruction. Verify main before the next task.
@@ -12,7 +13,7 @@
 
 ## Ponytail
 
-Use the repository-local [Ponytail skill](.agents/skills/ponytail/SKILL.md) for coding, review and refactoring. Default level: full. Project requirements and explicit user instructions take precedence over the generic skill where they differ. No lifecycle hooks or global agent installation are required.
+Use the repository-local [Ponytail skill](.agents/skills/ponytail/SKILL.md) for coding, review and refactoring. Use full mode when choosing implementations, dependencies, refactoring approaches and reviews. Project requirements and explicit user instructions take precedence over the generic skill where they differ. No lifecycle hooks or global agent installation are required.
 
 The compact upstream rules follow, so agents that only read AGENTS.md can apply the same approach without a plugin. Upstream revision: c01848810e995f356b91dfcf5d1d24fa8c5dda67. MIT license: .agents/skills/ponytail/LICENSE.
 
