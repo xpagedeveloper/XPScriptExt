@@ -88,3 +88,77 @@ fn date_value(v:&V)->BasicDate {
 fn is_date(v:&V)->bool {
     match v {V::Date(_)=>true,V::Str(s)=>BasicDate::parse(s).is_some(),_=>false}
 }
+
+fn checked_date(ms:i64)->BasicDate {
+    assert!((0..=BasicDate::MAX_MS).contains(&ms),"Date out of range");
+    BasicDate(ms)
+}
+fn date_integer(v:&V)->i64 { i64::from(i32::try_from(integer(v)).expect("Integer overflow")) }
+fn date_number(args:&[V])->BasicDate {
+    let y=date_integer(&args[0]);let m=date_integer(&args[1]);let d=date_integer(&args[2]);
+    assert!((1..=9999).contains(&y),"DateNumber year out of range");
+    let offset=m-1;
+    assert!((-120000..=120000).contains(&offset),"DateNumber month out of range");
+    let month=(y-1)*12+offset;
+    let first=BasicDate::from_parts(month.div_euclid(12)+1,month.rem_euclid(12)+1,1,0,0,0,0).expect("DateNumber month out of range");
+    checked_date(first.0+(d-1)*DAY_MS)
+}
+fn time_number(args:&[V])->BasicDate {
+    let h=date_integer(&args[0]);let m=date_integer(&args[1]);let s=date_integer(&args[2]);
+    checked_date(BasicDate::OA_EPOCH_MS+((h*60+m)*60+s)*1000)
+}
+fn date_builtin(name:&str,args:&[V])->V {
+    match name {
+        "now"=>V::Date(local_now()),
+        "today"|"date"=>{let d=local_now();V::Date(BasicDate(d.0/DAY_MS*DAY_MS))},
+        "time"=>V::Date(BasicDate(BasicDate::OA_EPOCH_MS+local_now().0%DAY_MS)),
+        "datenumber"=>V::Date(date_number(args)),
+        "timenumber"=>V::Date(time_number(args)),
+        "datevalue"=>V::Date(BasicDate(date_value(&args[0]).0/DAY_MS*DAY_MS)),
+        "timevalue"=>{
+            let d=match &args[0] {
+                V::Str(s) if s.contains(':') && !s.contains('-') => BasicDate::parse(&format!("1899-12-30 {}",s.trim())).expect("invalid TimeValue"),
+                v=>date_value(v),
+            };
+            V::Date(BasicDate(BasicDate::OA_EPOCH_MS+d.0%DAY_MS))
+        }
+        _=>{
+            let (y,m,d,h,min,s,_)=date_value(&args[0]).parts();
+            V::Integer(match name {"year"=>y,"month"=>m,"day"=>d,"hour"=>h,"minute"=>min,"second"=>s,_=>unreachable!()} as i32)
+        }
+    }
+}
+
+// Native local calendar conversion. The supported Unix targets use 64-bit time_t.
+#[cfg(all(target_pointer_width="64",any(target_os="linux",target_os="macos")))]
+fn local_now()->BasicDate {
+    use std::{ffi::{c_char,c_int,c_long},mem::MaybeUninit,time::{SystemTime,UNIX_EPOCH}};
+    #[repr(C)]
+    struct Tm {sec:c_int,min:c_int,hour:c_int,mday:c_int,mon:c_int,year:c_int,wday:c_int,yday:c_int,isdst:c_int,gmtoff:c_long,zone:*const c_char}
+    extern "C" {fn localtime_r(time:*const i64,out:*mut Tm)->*mut Tm;}
+    let now=SystemTime::now().duration_since(UNIX_EPOCH).expect("system clock before Unix epoch");
+    let seconds=i64::try_from(now.as_secs()).expect("system clock out of range");
+    let mut tm=MaybeUninit::<Tm>::uninit();
+    // SAFETY: the C layout matches tm on supported 64-bit Linux/macOS targets.
+    // localtime_r initializes the caller-owned output on a non-null return.
+    let tm=unsafe {
+        assert!(!localtime_r(&seconds,tm.as_mut_ptr()).is_null(),"local time conversion failed");
+        tm.assume_init()
+    };
+    BasicDate::from_parts(i64::from(tm.year)+1900,i64::from(tm.mon)+1,i64::from(tm.mday),
+        i64::from(tm.hour),i64::from(tm.min),i64::from(tm.sec),i64::from(now.subsec_millis())).expect("invalid local system date")
+}
+#[cfg(windows)]
+fn local_now()->BasicDate {
+    use std::mem::MaybeUninit;
+    #[repr(C)]
+    struct SystemTime {year:u16,month:u16,day_of_week:u16,day:u16,hour:u16,minute:u16,second:u16,millis:u16}
+    #[link(name="kernel32")]
+    extern "system" {fn GetLocalTime(out:*mut SystemTime);}
+    let mut t=MaybeUninit::<SystemTime>::uninit();
+    // SAFETY: GetLocalTime fills the caller-owned SYSTEMTIME structure.
+    let t=unsafe {GetLocalTime(t.as_mut_ptr());t.assume_init()};
+    BasicDate::from_parts(t.year.into(),t.month.into(),t.day.into(),t.hour.into(),t.minute.into(),t.second.into(),t.millis.into()).expect("invalid local system date")
+}
+#[cfg(not(any(windows,all(target_pointer_width="64",any(target_os="linux",target_os="macos")))))]
+fn local_now()->BasicDate {panic!("local time unsupported on this target")}

@@ -117,3 +117,42 @@ fn date_native_regression() {
     assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),include_str!("date.expected").replace("\r\n","\n"));
 }
+
+#[test]
+fn date_time_native_regression() {
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/date-time.xps");
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(source).output().unwrap();
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),include_str!("date-time.expected").replace("\r\n","\n"));
+}
+#[test]
+fn date_time_invalid_inputs_and_local_clock() {
+    let dir=std::env::temp_dir().join(format!("xps-clock-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+    std::fs::create_dir(&dir).unwrap();
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}}
+    let _cleanup=Cleanup(dir.clone());
+    let source=dir.join("clock.xps");
+    let cli=env!("CARGO_BIN_EXE_xpscriptext");
+    for e in ["DateNumber(0,1,1)","DateNumber(9999,13,1)","DateNumber(1,1,0)","TimeNumber(2147483648,0,0)","TimeNumber(2147483647,0,0)","TimeValue(\"24:00:00\")","Year(Null)"] {
+        std::fs::write(&source,format!("Sub Main()\nPrint {e}\nEnd Sub\n")).unwrap();
+        let out=Command::new(cli).arg("run").arg(&source).output().unwrap();
+        assert!(!out.status.success(),"{e}");
+        assert!(String::from_utf8_lossy(&out.stderr).contains("panicked"),"{e}: {}",String::from_utf8_lossy(&out.stderr));
+    }
+    std::fs::write(&source,"Sub Main()\nPrint CDbl(Now())\nEnd Sub\n").unwrap();
+    let exe=dir.join(if cfg!(windows){"clock.exe"}else{"clock"});
+    let out=Command::new(cli).arg("compile").arg(&source).arg("-o").arg(&exe).output().unwrap();
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    let clock=|tz:&str| {
+        let out=Command::new(&exe).env("TZ",tz).output().unwrap();
+        assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+        String::from_utf8(out.stdout).unwrap().trim().parse::<f64>().unwrap()
+    };
+    let utc=clock("UTC0");
+    assert!((36526.0..2958466.0).contains(&utc));
+    #[cfg(unix)] {
+        let west=clock("EST5");
+        assert!(((utc-west)*24.0-5.0).abs()<0.02,"local timezone difference: {}",(utc-west)*24.0);
+    }
+}

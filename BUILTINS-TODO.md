@@ -114,22 +114,22 @@ Each entry requires a verified signature, implementation, positive and negative 
 
 ## Date and time
 
-- [ ] `Date` — pending
-- [ ] `DateNumber` — pending
-- [ ] `DateValue` — pending
-- [ ] `Day` — pending
-- [ ] `Hour` — pending
-- [ ] `Minute` — pending
-- [ ] `Month` — pending
-- [ ] `Now` — pending
-- [ ] `Second` — pending
-- [ ] `Time` — pending
-- [ ] `TimeNumber` — pending
+- [ ] `Date` — initial implementation; parity verification pending
+- [ ] `DateNumber` — initial implementation; parity verification pending
+- [ ] `DateValue` — initial implementation; parity verification pending
+- [ ] `Day` — initial implementation; parity verification pending
+- [ ] `Hour` — initial implementation; parity verification pending
+- [ ] `Minute` — initial implementation; parity verification pending
+- [ ] `Month` — initial implementation; parity verification pending
+- [ ] `Now` — initial implementation; parity verification pending
+- [ ] `Second` — initial implementation; parity verification pending
+- [ ] `Time` — initial implementation; parity verification pending
+- [ ] `TimeNumber` — initial implementation; parity verification pending
 - [ ] `Timer` — pending
-- [ ] `TimeValue` — pending
-- [ ] `Today` — pending
+- [ ] `TimeValue` — initial implementation; parity verification pending
+- [ ] `Today` — initial implementation; parity verification pending
 - [ ] `Weekday` — pending
-- [ ] `Year` — pending
+- [ ] `Year` — initial implementation; parity verification pending
 
 ## File and environment
 
@@ -411,3 +411,7 @@ XPscript uses CLR decimal (96-bit coefficient, scale 0..28), rather than LotusSc
 Date stores Gregorian calendar date/time in milliseconds from year 1 through 9999, with the XPscript default of 0001-01-01. CDate, CDat and CVDate support OLE Automation serials, numeric strings, Empty and invariant ISO date/time text. CDbl converts Date to an OLE Automation serial with its negative-fraction convention. IsDate checks Date values and supported text. DataType 7 and TypeName DATE preserve identity in Variant and procedure arguments. ISO formatting is deterministic rather than locale-dependent. Null and invalid dates fail explicitly. Locale-dependent parsing, sub-millisecond precision, date comparisons and calendar arithmetic remain pending. Date/time functions are the next task. Reference: XPScriptRuntimeSource.cs, ReferenceRuntimeExtensionsSource.cs and AdvancedXPScriptTranspiler.cs at the pinned XPscript revision.
 
 BOM-aware text input decoding is shared with the existing charset codecs. Base64 and byte-string functions retain exact payload semantics; file stream integration remains pending. See docs/text-encoding.md.
+
+## Task 8a: Date and time functions
+
+Now, Today, Date and Time use host-local time, with native 64-bit Linux/macOS localtime_r and Windows GetLocalTime adapters. DateNumber and TimeNumber normalize month/day and hour/minute/second offsets within the Date range. DateValue, TimeValue and the six component getters reuse BasicDate. TimeValue also accepts invariant time-only text. Linux tests verify an explicit TZ change, calendar boundaries, rollover, zero-argument syntax and invalid ranges. Native Windows/macOS adapter verification remains pending; locale-dependent text parsing and the remaining calendar functions are not complete. No new dependencies.

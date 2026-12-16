@@ -118,6 +118,9 @@ fn align_text(s: &str, width: usize, right: bool) -> String {
 
 fn builtin(name: &str, args: Vec<V>) -> V {
     if name == "rnd" { return rnd(&args); }
+    if matches!(name,"now"|"today"|"date"|"time"|"datenumber"|"timenumber"|"datevalue"|"timevalue"|"year"|"month"|"day"|"hour"|"minute"|"second") {
+        return date_builtin(name,&args);
+    }
     let a = &args[0];
     match name {
         "len" => V::Integer(i32::try_from(text(a).encode_utf16().count()).expect("Integer overflow")),
