@@ -12,6 +12,7 @@ fn scalar_type_values_native(){
         ("tests/fixtures/reference-types/type-nested-value-copy.xps","NAME=Fredrik\nCITY=Linkoping\nCODE=A\nVALUE=10\n"),
         ("tests/fixtures/reference-types/module-nested-type-value-copy.xps","Original\nStockholm\n11122\n10\n20\nStockholm\n"),
         ("examples/type-array-fields.xps","1\n2\n0\n6\n5\n8\n7\nTrue\n3\nTrue\n2\n0\n2\n9\n2\n5\n5\nTrue\nFalse\n"),
+        ("examples/type-list-values.xps","original\n10\n3\n12\n2\na\nb\n4\n13\n9\nFalse\n10\nFalse\n11\n12\n1\n0\n"),
     ]{
         let path=Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
         for debug in [false,true]{
@@ -35,7 +36,6 @@ fn invalid_type_forms(){
         "Type Info\nX As Long\nEnd Type\nSub Main()\nDim a As Info\na=1\nEnd Sub",
         "Type Info\nX As Long\nEnd Type\nType Other\nX As Long\nEnd Type\nSub Main()\nDim a As Info\nDim b As Other\na=b\nEnd Sub",
         "Type Info\nX As Long\nEnd Type\nSub Main()\nDim a(2) As Info\nEnd Sub",
-        "Type Info\nX As Long\nEnd Type\nSub Main()\nDim a List As Info\nEnd Sub",
         "Sub Main()\nDim a As Long\na.X=1\nEnd Sub",
     ]{
         assert!(xpscriptext::compile(source).is_err(),"{source}");
@@ -83,6 +83,24 @@ fn invalid_type_array_forms(){
         ("Type A\nX(0 To 1023,0 To 1023) As Long\nEnd Type\nType B\nFirst As A\nSecond As A\nEnd Type\nSub Main()\nEnd Sub","Type array allocation limit exceeded"),
     ]{
         let error=xpscriptext::compile(source).unwrap_err();
+        assert!(error.contains(expected),"{error}");
+    }
+}
+
+#[test]
+fn invalid_type_list_forms(){
+    let prefix="Type Info\nX As Long\nEnd Type\nType Other\nX As Long\nEnd Type\nSub Main()\nDim items List As Info\nDim value As Info\nDim otherValue As Other\nDim scalar As Long\nDim variants List As Variant\n";
+    for (body,expected) in [
+        ("items(\"a\")=otherValue","Type assignment requires matching"),
+        ("items(\"a\")=1","Type assignment requires matching"),
+        ("scalar=items(\"a\")","Type assignment requires matching"),
+        ("variants(\"a\")=value","Type assignment requires matching"),
+        ("items.X=1","collection Type members require an element"),
+        ("value=items","Type assignment requires matching"),
+        ("Call Change(items(\"a\"))","Type assignment requires matching"),
+    ]{
+        let source=format!("{prefix}{body}\nEnd Sub\nSub Change(v As Other)\nEnd Sub\n");
+        let error=xpscriptext::compile(&source).unwrap_err();
         assert!(error.contains(expected),"{error}");
     }
 }

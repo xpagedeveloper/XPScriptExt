@@ -43,11 +43,13 @@ impl Scope {
         self.arrays.insert(n.to_owned());Ok(())
     }
     fn insert_list(&mut self,n:&str,ty:Ty)->Result<(),String>{
-        if matches!(ty,Ty::Record(_)){return Err(crate::debug::diagnostic("lists of Type values are not supported yet"));}
         if self.insert(n.to_owned(),ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate variable {n}")));}
         self.lists.insert(n.to_owned());Ok(())
     }
     fn member(&self,name:&str,path:&[String])->Result<(Vec<usize>,Ty,bool),String>{
+        if self.list_type(name).is_some()||self.array_type(name).is_some(){
+            return Err(crate::debug::diagnostic("collection Type members require an element value or ByRef alias"));
+        }
         let mut ty=self.get(name).copied().ok_or_else(||crate::debug::diagnostic(format!("undeclared variable {name}")))?;
         let mut indices=Vec::new();
         let mut array=false;
@@ -408,6 +410,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
         Stmt::ArrayAssign{name,indices,value}=>{
             if let Some(ty)=scope.list_type(name){
                 let key=list_key_code(indices,scope,procs)?;
+                check_record_assignment(ty,value,scope,procs)?;
                 if ty!=Ty::Variant&&matches!(value,Expr::Null){return Err(crate::debug::diagnostic("Null requires a Variant target"));}
                 let value=if ty==Ty::Currency{currency_expr(value,scope,procs)?}else{expr_mode(value,scope,procs,ty==Ty::Variant)?};
                 return Ok(format!("list_set(get(&v_{name}),{key},{value});"));
@@ -577,9 +580,12 @@ fn expr(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> Result<String, String> {
 }
 fn check_record_assignment(target:Ty,e:&Expr,scope:&Scope,procs:&Procs<'_>)->Result<(),String>{
     let source=match e{
+        Expr::Var(name) if scope.list_type(name).is_some()||scope.array_type(name).is_some()=>None,
         Expr::Var(name)=>scope.get(name).copied(),
         Expr::Member(name,field)=>{let (_,ty,array)=scope.member(name,field)?;if array{None}else{Some(ty)}},
         Expr::MemberIndex(name,field,_)=>Some(scope.array_member(name,field)?.1),
+        Expr::Call(name,_) if scope.list_type(name).is_some()=>scope.list_type(name),
+        Expr::Call(name,_) if scope.array_type(name).is_some()=>scope.array_type(name),
         Expr::Call(name,_)=>procs.get(name.as_str()).and_then(|p|p.returns),
         _=>None,
     };
