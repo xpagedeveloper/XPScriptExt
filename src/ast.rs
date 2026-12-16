@@ -12,12 +12,15 @@ impl Ty {
 #[derive(Clone, Debug)]
 pub enum Expr {
     Int(i64), Float(f64, String), Text(String), Bool(bool), Null, Empty, Var(String),
-    Member(String, Vec<String>), Call(String, Vec<Expr>), Unary(String, Box<Expr>),
+    Member(String, Vec<String>), MemberIndex(String, Vec<String>, Vec<Expr>), Call(String, Vec<Expr>), Unary(String, Box<Expr>),
     Binary(String, Box<Expr>, Box<Expr>),
 }
 #[derive(Clone, Debug)]
 pub enum Stmt {
     MemberAssign(String, Vec<String>, Expr),
+    MemberArrayAssign(String, Vec<String>, Vec<Expr>, Expr),
+    MemberReDim { name:String, path:Vec<String>, ty:Option<Ty>, bounds:Vec<(Expr,Expr)>, preserve:bool },
+    MemberErase(String, Vec<String>),
     DimList(String, Ty),
     StaticList(String, Ty),
     DimArray { name:String, ty:Ty, bounds:Vec<(Expr,Expr)> },
@@ -58,6 +61,6 @@ pub struct Procedure {
     pub static_locals: bool,
 }
 #[derive(Clone, Debug)]
-pub struct RecordDecl { pub name:String, pub fields:Vec<(String,Ty)> }
+pub struct RecordDecl { pub name:String, pub fields:Vec<(String,Ty,Option<Vec<(Expr,Expr)>>)> }
 #[derive(Clone, Debug)]
 pub struct Program { pub records:Vec<RecordDecl>, pub module_variables: Vec<(usize, String, Ty, Option<Vec<(Expr,Expr)>>, bool)>, pub constants: Vec<(usize, String, Option<Ty>, Expr)>, pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset, pub compare_no_case: bool }
