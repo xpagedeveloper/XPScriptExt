@@ -22,6 +22,7 @@ pub enum Stmt {
     ArrayAssign { name:String, indices:Vec<Expr>, value:Expr },
     Erase(String),
     Const(String, Option<Ty>, Expr),
+    Static(String, Ty, Option<Vec<(Expr,Expr)>>),
     Dim(String, Ty), Assign(String, Expr), Print(Expr), Call(String, Vec<Expr>), Exit,
     If { branches: Vec<(usize, Expr, Block)>, otherwise: Block },
     Select { selector: Expr, cases: Vec<CaseArm>, otherwise: Block },
@@ -50,6 +51,7 @@ pub struct Param { pub name: String, pub ty: Ty, pub by_ref: bool, pub array:boo
 pub struct Procedure {
     pub name: String, pub spelling: String, pub params: Vec<Param>, pub returns: Option<Ty>,
     pub body: Block,
+    pub static_variables: Vec<(usize, String, Ty, Option<Vec<(Expr,Expr)>>)>,
 }
 #[derive(Clone, Debug)]
 pub struct Program { pub module_variables: Vec<(usize, String, Ty, Option<Vec<(Expr,Expr)>>)>, pub constants: Vec<(usize, String, Option<Ty>, Expr)>, pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset, pub compare_no_case: bool }

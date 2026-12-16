@@ -1,0 +1,68 @@
+Option Declare
+Const upper = 2
+
+Sub Main()
+    Call Counter()
+    Call Counter()
+    Call Other()
+    Call Other()
+    Call Recursive(3)
+    Call Recursive(1)
+    Call SavedArrays()
+    Call SavedArrays()
+    Print NextValue()
+    Print NextValue()
+End Sub
+
+Sub Counter()
+    Static stored As Variant
+    Dim fresh As Long
+    If IsEmpty(stored) Then
+        stored = 73
+    Else
+        stored = stored + 1
+    End If
+    fresh = fresh + 1
+    Print stored
+    Print fresh
+End Sub
+
+Sub Other()
+    Static stored As Long
+    Call Increment(stored)
+    Print stored
+End Sub
+
+Sub Increment(value As Long)
+    value = value + 1
+End Sub
+
+Sub Recursive(ByVal depth As Integer)
+    Static visits As Long
+    visits = visits + 1
+    If depth > 1 Then
+        Call Recursive(depth - 1)
+    Else
+        Print visits
+    End If
+End Sub
+
+Sub SavedArrays()
+    Static fixed(1 To upper) As Long
+    Static dynamicValues() As Long
+    On Error Resume Next
+    fixed(1) = fixed(1) + 1
+    If fixed(1) = 1 Then
+        ReDim dynamicValues(1 To 2)
+        dynamicValues(2) = 10
+    End If
+    Call Increment(dynamicValues(2))
+    Print fixed(1)
+    Print dynamicValues(2)
+End Sub
+
+Function NextValue() As Long
+    Static value As Long
+    value = value + 1
+    NextValue = value
+End Function

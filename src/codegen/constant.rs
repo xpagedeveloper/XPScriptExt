@@ -73,5 +73,5 @@ pub(super) fn array_bounds(bounds:&[(Expr,Expr)],values:&HashMap<String,Value>)-
         let (dimensions,_)=array_dimensions(evaluated);
         let code=dimensions.iter().map(|(low,high)|format!("(V::Integer({low}),V::Integer({high}))")).collect::<Vec<_>>().join(",");
         format!("vec![{code}]")
-    }).map_err(|e|crate::debug::diagnostic(format!("module array bounds: {}",e.description)))
+    }).map_err(|e|crate::debug::diagnostic(format!("persistent array bounds: {}",e.description)))
 }

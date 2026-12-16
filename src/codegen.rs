@@ -99,6 +99,22 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
             if scope.insert(p.name.clone(), ty).is_some() { return Err(crate::debug::diagnostic("parameter conflicts with function result")); }
             writeln!(out, "let v_{} = slot(default_value(T::{ty:?}));", p.name).unwrap();
         }
+        // Function-local TLS names isolate identically named statics in different procedures.
+        for (line,name,ty,bounds) in &p.static_variables {
+            if scope.contains_key(name){
+                return Err(crate::debug::diagnostic(format!("line {line}: duplicate static declaration {name}")));
+            }
+            let initial=if let Some(bounds)=bounds {
+                let code=constant::array_bounds(bounds,&scope.constants).map_err(|e|format!("line {line}: {e}"))?;
+                scope.insert_array(name,*ty)?;
+                format!("array_new(T::{ty:?},{},{code})",bounds.is_empty())
+            }else{
+                scope.insert(name.clone(),*ty);
+                format!("default_value(T::{ty:?})")
+            };
+            writeln!(out,"std::thread_local! {{ static s_{name}: Slot = slot({initial}); }}").unwrap();
+            writeln!(out,"set_source_line({line}); let v_{name}=s_{name}.with(Clone::clone);").unwrap();
+        }
         let uses_cfg=flow::required(&p.body);
         crate::debug::trace(format_args!("procedure {}: {} lowering",p.spelling,if uses_cfg{"CFG"}else{"direct"}));
         if uses_cfg {
@@ -178,6 +194,7 @@ fn declare_constant(scope:&mut Scope,name:&str,ty:Option<Ty>,value:&Expr)->Resul
 }
 fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>, loops: &[LoopKind]) -> Result<String, String> {
     Ok(match stmt {
+        Stmt::Static(..)=>return Err(crate::debug::diagnostic("Static requires a procedure-level declaration")),
         Stmt::Const(n,ty,value)=>{declare_constant(scope,n,*ty,value)?;String::new()}
         Stmt::Dim(n, ty) => {
             if scope.insert(n.clone(), *ty).is_some() { return Err(crate::debug::diagnostic(format!("duplicate variable {n}"))); }

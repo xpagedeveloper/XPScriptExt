@@ -1,0 +1,30 @@
+#[test]
+fn static_variables_persist(){
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/static-variables.xps");
+    for debug in [false,true] {
+        let mut cmd=std::process::Command::new(env!("CARGO_BIN_EXE_xpscriptext"));
+        cmd.arg("run").arg(&source);
+        if debug{cmd.arg("--debug");}
+        let out=cmd.output().unwrap();
+        assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"73\n1\n74\n1\n1\n2\n3\n4\n1\n11\n2\n12\n1\n2\n");
+    }
+}
+#[test]
+fn invalid_static_declarations(){
+    for source in [
+        "Static x As Long\nSub Main()\nEnd Sub",
+        "Sub Main()\nStatic x As Long\nStatic X As Long\nEnd Sub",
+        "Sub Main()\nStatic x As Long\nDim x As Long\nEnd Sub",
+        "Sub Main()\nDim x As Long\nStatic x As Long\nEnd Sub",
+        "Dim x As Long\nSub Main()\nStatic x As Long\nEnd Sub",
+        "Sub Main()\nEnd Sub\nSub Worker(x As Long)\nStatic x As Long\nEnd Sub",
+        "Sub Main()\nIf True Then\nStatic x As Long\nEnd If\nEnd Sub",
+        "Sub Main()\nOn Error Resume Next\nIf True Then\nStatic x As Long\nEnd If\nEnd Sub",
+        "Sub Main()\nStatic x(2 To 1) As Long\nEnd Sub",
+        "Sub Main()\nDim n As Long\nStatic x(n) As Long\nEnd Sub",
+        "Sub Main()\nPrint hidden\nEnd Sub\nSub Worker()\nStatic hidden As Long\nEnd Sub",
+    ]{
+        assert!(xpscriptext::compile(source).is_err(),"{source}");
+    }
+}
