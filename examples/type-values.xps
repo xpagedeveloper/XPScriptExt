@@ -1,0 +1,59 @@
+Option Declare
+Type Info
+    Label As String
+    Count As Long
+    Data As Variant
+End Type
+Public sharedInfo As Info
+Sub Main()
+    Dim first As Info
+    Dim second As Info
+    Print Len(first.Label)
+    Print first.Count
+    Print IsEmpty(first.Data)
+    first.Label = "alpha"
+    first.Count = 1
+    first.Data = Null
+    second = first
+    Call Bump(first.Count)
+    Call Mutate(ByVal(first))
+    Call CopyMutate(ByVal(first))
+    Print first.Label
+    Print first.Count
+    Print second.Count
+    Print IsNull(second.Data)
+    sharedInfo = first
+    Call SetShared()
+    Print sharedInfo.Count
+    Print first.Count
+    second = MakeInfo()
+    Print second.Label
+    Print second.Count
+    Call Saved()
+    Call Saved()
+End Sub
+Sub Bump(ByRef value As Long)
+    value = value + 1
+End Sub
+Sub Mutate(value As Info)
+    value.Label = "changed"
+    value.Count = 99
+End Sub
+Sub CopyMutate(ByVal value As Info)
+    value.Count = 42
+End Sub
+Sub SetShared()
+    Call Mutate(sharedInfo)
+End Sub
+Function MakeInfo() As Info
+    Dim localValue As Info
+    localValue.Label = "result"
+    localValue.Count = 7
+    MakeInfo = localValue
+End Function
+Sub Saved()
+    On Error Resume Next
+    Static stored As Info
+    stored.Count = stored.Count + 1
+    Print stored.Count
+End Sub

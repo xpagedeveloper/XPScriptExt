@@ -1,8 +1,8 @@
 use crate::{ast::*, lexer::{Kind, Token}};
 type Res<T> = Result<T, String>;
 
-pub fn parse(tokens: Vec<Token>) -> Res<Program> { Parser { tokens, pos: 0, array_base:0 }.program() }
-struct Parser { tokens: Vec<Token>, pos: usize, array_base:i64 }
+pub fn parse(tokens: Vec<Token>) -> Res<Program> { Parser { tokens, pos: 0, array_base:0, record_names:Vec::new() }.program() }
+struct Parser { tokens: Vec<Token>, pos: usize, array_base:i64, record_names:Vec<String> }
 impl Parser {
     fn peek(&self) -> &Kind { &self.tokens[self.pos].kind }
     fn line(&self) -> usize { self.tokens[self.pos].line }
@@ -28,7 +28,7 @@ impl Parser {
     fn name(&mut self) -> Res<String> {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
-                "const"|"static"|"list"|"public"|"private"|"dim"|"redim"|"preserve"|"erase"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
+                "const"|"static"|"type"|"list"|"public"|"private"|"dim"|"redim"|"preserve"|"erase"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
                 "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"select"|"case"|"is"|"forall"|"in"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"error$"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
@@ -36,7 +36,7 @@ impl Parser {
     fn ty(&mut self) -> Res<Ty> {
         self.need_word("as")?;
         match self.take() {
-            Kind::Word(s) => Ty::parse(&s).ok_or_else(|| crate::debug::diagnostic(format!("line {}: unsupported type {s}", self.line()))),
+            Kind::Word(s) => Ty::parse(&s).or_else(||self.record_names.iter().position(|name|name==&s).map(Ty::Record)).ok_or_else(|| crate::debug::diagnostic(format!("line {}: unsupported type {s}", self.line()))),
             _ => self.err("expected scalar type"),
         }
     }
@@ -72,11 +72,34 @@ impl Parser {
             }
             self.eol()?;
         }
+        let mut records=Vec::new();
         let mut module_variables = Vec::new();
         let mut constants = Vec::new();
         let mut procedures = Vec::new();
         while self.peek() != &Kind::Eof {
-            if self.word("const") {
+            if matches!(self.peek(),Kind::Word(s) if s=="type")
+                || (matches!(self.peek(),Kind::Word(s) if s=="public"||s=="private")
+                    && self.tokens.get(self.pos+1).is_some_and(|t|t.kind==Kind::Word("type".into()))) {
+                self.word("public");self.word("private");self.need_word("type")?;
+                let name=self.name()?;
+                if Ty::parse(&name).is_some()||self.record_names.contains(&name){
+                    return self.err("duplicate or reserved Type name");
+                }
+                self.eol()?;
+                let mut fields=Vec::new();
+                while !self.word("end"){
+                    let field=self.name()?;
+                    if fields.iter().any(|(old,_)|old==&field){return self.err("duplicate Type field");}
+                    let ty=self.ty()?;
+                    if matches!(ty,Ty::Record(_)){return self.err("nested Type fields are not supported yet");}
+                    fields.push((field,ty));
+                    self.eol()?;
+                }
+                self.need_word("type")?;self.eol()?;
+                if fields.is_empty(){return self.err("Type requires at least one field");}
+                self.record_names.push(name.clone());
+                records.push(RecordDecl{name,fields});
+            }else if self.word("const") {
                 let line=self.line();
                 let (name,ty,value)=self.constant()?;
                 constants.push((line,name,ty,value));
@@ -91,7 +114,7 @@ impl Parser {
                 self.eol()?;
             }else{procedures.push(self.proc()?);}
         }
-        Ok(Program { module_variables, constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
+        Ok(Program { records,module_variables, constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
     }
     fn constant(&mut self)->Res<(String,Option<Ty>,Expr)>{
         let name=self.name()?;
@@ -249,7 +272,10 @@ impl Parser {
             else {self.need_word(if function {"function"} else {"sub"})?;Stmt::Exit}
         } else {
             let n=self.name()?;
-            if self.peek()==&Kind::Sym('('){
+            if self.sym('.'){
+                let field=self.name()?;self.need_sym('=')?;
+                Stmt::MemberAssign(n,field,self.expr(0)?)
+            }else if self.peek()==&Kind::Sym('('){
                 let indices=self.args()?;
                 if indices.is_empty(){return self.err("array assignment requires subscripts");}
                 self.need_sym('=')?;
@@ -353,7 +379,8 @@ impl Parser {
             Kind::Word(s) if s == "nothing" => return self.err("Nothing requires an object reference"),
             Kind::Word(s) if s == "not" => Expr::Unary(s,Box::new(self.expr(6)?)),
             Kind::Word(s) => {
-                if self.peek() == &Kind::Sym('(') { Expr::Call(s, self.args()?) } else { Expr::Var(s) }
+                if self.sym('.') { Expr::Member(s,self.name()?) }
+                else if self.peek() == &Kind::Sym('(') { Expr::Call(s, self.args()?) } else { Expr::Var(s) }
             }
             Kind::Sym(c @ ('+' | '-')) => Expr::Unary(c.to_string(), Box::new(self.expr(13)?)),
             Kind::Sym('(') => { let e = self.expr(0)?; self.need_sym(')')?; e }

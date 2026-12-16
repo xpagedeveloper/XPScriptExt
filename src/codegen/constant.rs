@@ -13,6 +13,7 @@ include!("../random_runtime.rs");
 use crate::charset::*;
 include!("../encoding_runtime.rs");
 include!("../builtin_runtime.rs");
+const RECORD_FIELDS:&[&[T]]=&[];
 const SOURCE_FILES:&[(&str,usize,usize)]=&[];
 const PROGRAM_CHARSET:Charset=Charset::Utf8;
 const PROGRAM_COMPARE_NO_CASE:bool=false;
@@ -43,6 +44,7 @@ fn target(ty:Ty)->T{
         Ty::Single=>T::Single,Ty::Double=>T::Double,Ty::Boolean=>T::Boolean,
         Ty::String=>T::String,Ty::Currency=>T::Currency,Ty::Date=>T::Date,
         Ty::Variant=>script_error(13,"Variant constants are not supported"),
+        Ty::Record(_)=>script_error(13,"Type constants are not supported"),
     }
 }
 fn eval(e:&Expr,values:&HashMap<String,Value>,currency:bool)->V{

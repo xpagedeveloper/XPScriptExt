@@ -1,18 +1,33 @@
 // Embedded native scalar runtime. Not a bytecode interpreter.
 use std::{cell::RefCell, rc::Rc};
 #[derive(Clone, Debug)]
-enum V { Byte(u8), Integer(i32), Long(i64), Single(f32), Double(f64), Bool(bool), Str(String), Currency(Decimal), Date(BasicDate), Null, Empty, Array(Rc<RefCell<BasicArray>>), List(Rc<RefCell<BasicList>>) }
+enum V { Byte(u8), Integer(i32), Long(i64), Single(f32), Double(f64), Bool(bool), Str(String), Currency(Decimal), Date(BasicDate), Null, Empty, Array(Rc<RefCell<BasicArray>>), List(Rc<RefCell<BasicList>>), Record(usize,Vec<V>) }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum T { Byte, Integer, Long, Single, Double, Boolean, String, Variant, Currency, Date }
+enum T { Byte, Integer, Long, Single, Double, Boolean, String, Variant, Currency, Date, Record(usize) }
 #[derive(Clone)]
-enum Slot { Local(Rc<RefCell<V>>), Element(V,Vec<V>), ListElement(V,String) }
+enum Slot { Local(Rc<RefCell<V>>), Element(V,Vec<V>), ListElement(V,String), RecordField(Rc<RefCell<V>>,usize) }
 fn slot(v: V) -> Slot { Slot::Local(Rc::new(RefCell::new(v))) }
 fn get(s: &Slot) -> V {
-    match s {Slot::Local(v)=>v.borrow().clone(),Slot::Element(array,indices)=>array_get(array.clone(),indices.clone()),Slot::ListElement(list,tag)=>list_get_key(list,tag)}
+    match s {Slot::Local(v)=>v.borrow().clone(),Slot::Element(array,indices)=>array_get(array.clone(),indices.clone()),Slot::ListElement(list,tag)=>list_get_key(list,tag),
+        Slot::RecordField(root,index)=>match &*root.borrow(){
+            V::Record(_,fields)=>fields[*index].clone(),
+            _=>script_error(13,"invalid Type field access"),
+        }}
 }
 fn put(s: &Slot, t: T, v: V) {
     let v=assign_value(t,v);
-    match s {Slot::Local(cell)=>*cell.borrow_mut()=v,Slot::Element(array,indices)=>array_set(array.clone(),indices.clone(),v),Slot::ListElement(list,tag)=>list_set(list.clone(),V::Str(tag.clone()),v)}
+    match s {Slot::Local(cell)=>*cell.borrow_mut()=v,Slot::Element(array,indices)=>array_set(array.clone(),indices.clone(),v),Slot::ListElement(list,tag)=>list_set(list.clone(),V::Str(tag.clone()),v),
+        Slot::RecordField(root,index)=>{
+            if matches!(&v,V::Array(_)|V::List(_)|V::Record(..)){script_error(13,"Type fields require scalar values");}
+            match &mut *root.borrow_mut(){
+                V::Record(_,fields)=>fields[*index]=v,
+                _=>script_error(13,"invalid Type field access"),
+            }
+        }}
+}
+fn record_field(root:&Slot,index:usize)->Slot{
+    if let Slot::Local(cell)=root{Slot::RecordField(cell.clone(),index)}
+    else{script_error(13,"invalid Type storage")}
 }
 // Collection elements are scalar or Variant scalars at this milestone.
 // Copy descriptors once; scalar values already own their data.
@@ -37,13 +52,14 @@ fn default_value(t: T) -> V {
         T::Byte => V::Byte(0), T::Integer => V::Integer(0), T::Long => V::Long(0),
         T::Single => V::Single(0.0), T::Double => V::Double(0.0),
         T::Boolean => V::Bool(false), T::String => V::Str(String::new()), T::Variant => V::Empty, T::Currency => V::Currency(Decimal::ZERO), T::Date => V::Date(BasicDate::MIN),
+        T::Record(id)=>V::Record(id,RECORD_FIELDS[id].iter().copied().map(default_value).collect()),
     }
 }
 fn text(v: &V) -> String {
     match v {
         V::Byte(n) => n.to_string(), V::Integer(n) => n.to_string(), V::Long(n) => n.to_string(),
         V::Single(n) => n.to_string(), V::Double(n) => n.to_string(),
-        V::Bool(b) => if *b {"True"} else {"False"}.into(), V::Str(s) => s.clone(), V::Null | V::Empty => String::new(), V::Currency(d) => d.render(), V::Date(d) => d.render(), V::Array(_)=>script_error(13,"array cannot be converted to String"), V::List(_)=>script_error(13,"list cannot be converted to String"),
+        V::Bool(b) => if *b {"True"} else {"False"}.into(), V::Str(s) => s.clone(), V::Null | V::Empty => String::new(), V::Currency(d) => d.render(), V::Date(d) => d.render(), V::Array(_)=>script_error(13,"array cannot be converted to String"), V::List(_)=>script_error(13,"list cannot be converted to String"), V::Record(..)=>script_error(13,"Type cannot be converted to String"),
     }
 }
 fn number(v: &V) -> f64 {
@@ -55,7 +71,7 @@ fn number(v: &V) -> f64 {
         V::Empty => 0.0, V::Null => script_error(13,"cannot convert Null to a number"),
         V::Currency(d) => d.render().parse().expect("invalid Currency"),
         V::Date(_) => script_error(13,"Date requires explicit CDbl conversion"),
-        V::Array(_)=>script_error(13,"array cannot be converted to a number"), V::List(_)=>script_error(13,"list cannot be converted to a number"),
+        V::Array(_)=>script_error(13,"array cannot be converted to a number"), V::List(_)=>script_error(13,"list cannot be converted to a number"), V::Record(..)=>script_error(13,"Type cannot be converted to a number"),
     }
 }
 fn integer(v: &V) -> i64 {
@@ -67,7 +83,9 @@ fn integer(v: &V) -> i64 {
     n as i64
 }
 fn coerce(t: T, v: V) -> V {
+    if matches!(&v,V::Record(..))&&!matches!(t,T::Record(_)){script_error(13,"Type requires a matching Type target");}
     match t {
+        T::Record(id)=>match v{V::Record(actual,_) if actual==id=>v,_=>script_error(13,"Type mismatch")},
         T::Byte => V::Byte(u8::try_from(integer(&v)).unwrap_or_else(|_|script_error(6,"Byte overflow"))),
         T::Integer => V::Integer(i32::try_from(integer(&v)).unwrap_or_else(|_|script_error(6,"Integer overflow"))),
         T::Long => V::Long(integer(&v)),
@@ -90,19 +108,19 @@ fn type_info(v: &V) -> (&'static str, i32) {
         V::Byte(_) => ("BYTE",17), V::Integer(_) => ("INTEGER",2), V::Long(_) => ("LONG",3),
         V::Single(_) => ("SINGLE",4), V::Double(_) => ("DOUBLE",5),
         V::Bool(_) => ("BOOLEAN",11), V::Str(_) => ("STRING",8),
-        V::Empty => ("EMPTY",0), V::Null => ("NULL",1), V::Currency(_) => ("CURRENCY",6), V::Date(_) => ("DATE",7), V::Array(_)=>("ARRAY",8192), V::List(_)=>script_error(13,"whole-list inspection is not supported yet"),
+        V::Empty => ("EMPTY",0), V::Null => ("NULL",1), V::Currency(_) => ("CURRENCY",6), V::Date(_) => ("DATE",7), V::Array(_)=>("ARRAY",8192), V::List(_)=>script_error(13,"whole-list inspection is not supported yet"), V::Record(..)=>script_error(13,"Type inspection is not supported yet"),
     }
 }
 fn is_numeric(v: &V) -> bool {
     match v {
-        V::Bool(_) | V::Empty | V::Null | V::Date(_) | V::Array(_) | V::List(_) => false,
+        V::Bool(_) | V::Empty | V::Null | V::Date(_) | V::Array(_) | V::List(_) | V::Record(..) => false,
         // Invariant decimal syntax; culture-specific NumberStyles.Any forms are pending.
         V::Str(s) => s.trim().parse::<f64>().is_ok(),
         _ => true,
     }
 }
 fn unary(op: &str, v: V) -> V {
-    if matches!(&v,V::Array(_)|V::List(_)){script_error(13,"scalar operator requires a scalar");}
+    if matches!(&v,V::Array(_)|V::List(_)|V::Record(..)){script_error(13,"scalar operator requires a scalar");}
     if op=="not" {return logical_not(v);}
     if matches!(&v,V::Null) { return V::Null; }
     if matches!(&v,V::Empty) { return V::Double(0.0); }
@@ -114,7 +132,7 @@ fn unary(op: &str, v: V) -> V {
     match v { V::Single(n) => V::Single(-n), _ => V::Double(-number(&v)) }
 }
 fn binary(op: &str, a: V, b: V) -> V {
-    if matches!(&a,V::Array(_)|V::List(_))||matches!(&b,V::Array(_)|V::List(_)){script_error(13,"scalar operator requires scalars");}
+    if matches!(&a,V::Array(_)|V::List(_)|V::Record(..))||matches!(&b,V::Array(_)|V::List(_)|V::Record(..)){script_error(13,"scalar operator requires scalars");}
     if relational(op) {return relate(op,a,b,false);}
     if logical(op) {return logic(op,a,b);}
     if op == "&" {
@@ -146,13 +164,13 @@ fn binary(op: &str, a: V, b: V) -> V {
 
 // Dynamic arithmetic follows the Variant result rules, rather than a typed target.
 fn variant_unary(op: &str, v: V) -> V {
-    if matches!(&v,V::Array(_)|V::List(_)){script_error(13,"scalar operator requires a scalar");}
+    if matches!(&v,V::Array(_)|V::List(_)|V::Record(..)){script_error(13,"scalar operator requires a scalar");}
     if op=="not" {return logical_not(v);}
     if matches!(&v,V::Null) { return V::Null; }
     V::Double(if op=="+" { number(&v) } else { -number(&v) })
 }
 fn variant_binary(op: &str, a: V, b: V) -> V {
-    if matches!(&a,V::Array(_)|V::List(_))||matches!(&b,V::Array(_)|V::List(_)){script_error(13,"scalar operator requires scalars");}
+    if matches!(&a,V::Array(_)|V::List(_)|V::Record(..))||matches!(&b,V::Array(_)|V::List(_)|V::Record(..)){script_error(13,"scalar operator requires scalars");}
     if relational(op) {return relate(op,a,b,true);}
     if logical(op) {return logic(op,a,b);}
     if op=="&" || matches!(&a,V::Null) || matches!(&b,V::Null) {

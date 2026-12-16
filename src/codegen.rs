@@ -6,6 +6,7 @@ use std::fmt::Write;
 
 #[derive(Clone,Default)]
 struct Scope {
+    records:std::rc::Rc<Vec<RecordDecl>>,
     types:HashMap<String,Ty>,
     constants:HashMap<String,constant::Value>,
     arrays:std::collections::HashSet<String>,
@@ -37,12 +38,20 @@ impl Scope {
         self.types.insert(n,ty)
     }
     fn insert_array(&mut self,n:&str,ty:Ty)->Result<(),String>{
+        if matches!(ty,Ty::Record(_)){return Err(crate::debug::diagnostic("arrays of Type values are not supported yet"));}
         if self.insert(n.to_owned(),ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate variable {n}")));}
         self.arrays.insert(n.to_owned());Ok(())
     }
     fn insert_list(&mut self,n:&str,ty:Ty)->Result<(),String>{
+        if matches!(ty,Ty::Record(_)){return Err(crate::debug::diagnostic("lists of Type values are not supported yet"));}
         if self.insert(n.to_owned(),ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate variable {n}")));}
         self.lists.insert(n.to_owned());Ok(())
+    }
+    fn member(&self,name:&str,field:&str)->Result<(usize,Ty),String>{
+        let Some(Ty::Record(id))=self.get(name) else{return Err(crate::debug::diagnostic(format!("{name} is not a declared Type value")));};
+        self.records[*id].fields.iter().enumerate().find(|(_, (n,_))|n==field)
+            .map(|(index,(_,ty))|(index,*ty))
+            .ok_or_else(||crate::debug::diagnostic(format!("unknown Type field {name}.{field}")))
     }
     fn list_type(&self,n:&str)->Option<Ty>{
         if self.lists.contains(n){self.get(n).copied()}else{None}
@@ -90,6 +99,16 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     out.push_str(include_str!("encoding_runtime.rs"));
     out.push_str(include_str!("builtin_runtime.rs"));
     let mut module_scope=Scope::new();
+    module_scope.records=std::rc::Rc::new(program.records.clone());
+    out.push_str("const RECORD_FIELDS:&[&[T]]=&[\n");
+    for record in &program.records{
+        if procs.contains_key(record.name.as_str()){
+            return Err(crate::debug::diagnostic(format!("Type conflicts with procedure {}",record.name)));
+        }
+        let fields=record.fields.iter().map(|(_,ty)|format!("T::{ty:?}")).collect::<Vec<_>>().join(",");
+        writeln!(out,"&[{fields}],").unwrap();
+    }
+    out.push_str("];\n");
     for (line,name,ty,value) in &program.constants {
         if procs.contains_key(name.as_str()){return Err(crate::debug::diagnostic(format!("line {line}: constant conflicts with procedure {name}")));}
         declare_constant(&mut module_scope,name,*ty,value).map_err(|e|format!("line {line}: {e}"))?;
@@ -355,6 +374,12 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             if !scope.is_indexable(name){return Err(crate::debug::diagnostic(format!("Erase requires an array: {name}")));}
             format!("array_erase(get(&v_{name}));")
         }
+        Stmt::MemberAssign(name,field,e)=>{
+            let (index,ty)=scope.member(name,field)?;
+            if ty!=Ty::Variant&&matches!(e,Expr::Null){return Err(crate::debug::diagnostic("Null requires a Variant target"));}
+            let value=if ty==Ty::Currency{currency_expr(e,scope,procs)?}else{expr_mode(e,scope,procs,ty==Ty::Variant)?};
+            format!("put(&record_field(&v_{name},{index}),T::{ty:?},{value});")
+        }
         Stmt::Assign(n, e) => {
             if let Some(ty)=scope.list_type(n){
                 if let Expr::Var(source)=e{
@@ -374,6 +399,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                 return Ok(format!("put(&v_{n},T::Variant,array_checked({},T::{ty:?}));",expr(e,scope,procs)?));
             }
             let ty = scope.get(n).ok_or_else(||crate::debug::diagnostic(format!("undeclared variable {n}")))?;
+            check_record_assignment(*ty,e,scope,procs)?;
             if *ty != Ty::Variant && matches!(e,Expr::Null) { return Err(crate::debug::diagnostic("Null requires a Variant target")); }
             format!("put(&v_{n}, T::{ty:?}, {});", if *ty==Ty::Currency { currency_expr(e,scope,procs)? } else {expr_mode(e, scope, procs, *ty==Ty::Variant)?})
         }
@@ -477,10 +503,22 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
 fn expr(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> Result<String, String> {
     expr_mode(e,scope,procs,false)
 }
+fn check_record_assignment(target:Ty,e:&Expr,scope:&Scope,procs:&Procs<'_>)->Result<(),String>{
+    let source=match e{
+        Expr::Var(name)=>scope.get(name).copied(),
+        Expr::Call(name,_)=>procs.get(name.as_str()).and_then(|p|p.returns),
+        _=>None,
+    };
+    if (matches!(target,Ty::Record(_))||matches!(source,Some(Ty::Record(_))))&&source!=Some(target){
+        return Err(crate::debug::diagnostic("Type assignment requires matching declared types"));
+    }
+    Ok(())
+}
 fn dynamic(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> bool {
     match e {
         Expr::Null | Expr::Empty => true,
         Expr::Var(n) => scope.get(n)==Some(&Ty::Variant),
+        Expr::Member(name,field)=>scope.member(name,field).is_ok_and(|(_,ty)|ty==Ty::Variant),
         Expr::Call(n,_) if scope.list_type(n).is_some()=>scope.list_type(n)==Some(Ty::Variant),
         Expr::Call(n,_) if scope.array_type(n).is_some()=>scope.array_type(n)==Some(Ty::Variant),
         Expr::Call(n,_) if scope.get(n)==Some(&Ty::Variant)&&!procs.contains_key(n.as_str())&&crate::builtins::find(n).is_none()=>true,
@@ -507,6 +545,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
             }
             format!("get(&v_{n})")
         }
+        Expr::Member(name,field)=>{let (index,_)=scope.member(name,field)?;format!("get(&record_field(&v_{name},{index}))")},
         Expr::Call(n, args) => call(n, args, scope, procs, true)?,
         Expr::Unary(op, e) => format!("{}({op:?}, {})", if variant {"variant_unary"} else {"unary"}, expr_mode(e, scope, procs,variant)?),
         Expr::Binary(op, a, b) => format!("{}({op:?}, {}, {})", if variant {"variant_binary"} else {"binary"}, expr_mode(a, scope, procs,variant)?, expr_mode(b, scope, procs,variant)?),
@@ -564,7 +603,14 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
                 result.push(format!("slot({value})"));
                 continue;
             }
+            check_record_assignment(param.ty,arg,scope,procs)?;
             if !copy {
+                if let Expr::Member(name,field)=arg{
+                    let (index,ty)=scope.member(name,field)?;
+                    if ty!=param.ty{return Err(crate::debug::diagnostic("ByRef Type field type mismatch"));}
+                    result.push(format!("record_field(&v_{name},{index})"));
+                    continue;
+                }
                 if let Expr::Call(name,indices)=arg {
                     if let Some(ty)=scope.list_type(name){
                         if ty!=param.ty{return Err(crate::debug::diagnostic("ByRef list element type mismatch"));}
