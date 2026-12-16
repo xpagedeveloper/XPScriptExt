@@ -1,0 +1,31 @@
+Option Declare
+
+Sub Main()
+    Dim numbers(2) As Integer
+    Dim tags List As String
+    Dim count As Integer
+
+    numbers(0) = 10
+    numbers(1) = 20
+    numbers(2) = 30
+
+    count = 0
+    ForAll value In numbers
+        count = count + 1
+    End ForAll
+    If count <> 3 Then
+        Error 9701
+    End If
+
+    tags("a") = "alpha"
+    tags("b") = "beta"
+    count = 0
+    ForAll value In tags
+        count = count + 1
+    End ForAll
+    If count <> 2 Then
+        Error 9702
+    End If
+
+    Print "FORALL_ARRAY_LIST=OK"
+End Sub

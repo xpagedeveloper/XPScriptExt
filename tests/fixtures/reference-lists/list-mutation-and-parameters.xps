@@ -1,0 +1,28 @@
+Option Declare
+Sub Main()
+    Dim entries List As String
+    entries("a") = "one"
+    entries("b") = "two"
+    entries("c") = "three"
+    ForAll item In entries
+        Print ListTag(item) & "=" & item
+        If ListTag(item) = "a" Then
+            item = "changed"
+            Erase entries("b")
+            entries("d") = "four"
+        End If
+    End ForAll
+    Print entries("a")
+    Erase entries("a")
+    entries("a") = "last"
+    ForAll item In entries
+        Print ListTag(item)
+    End ForAll
+    Call Change(entries)
+    Print entries("c")
+    Erase entries
+    Print IsElement(entries("c"))
+End Sub
+Sub Change(entries List As String)
+    entries("c") = "shared"
+End Sub

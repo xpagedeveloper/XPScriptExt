@@ -1,0 +1,7 @@
+Option Declare
+Sub Main()
+    Dim entries List As String
+    Print "before"
+    Print entries("absent")
+    Print "unreachable"
+End Sub
