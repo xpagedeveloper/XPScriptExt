@@ -193,7 +193,7 @@ impl Graph {
                 Edge::ResumeMode(next)=>writeln!(out,"__handler.resume_mode(); __resume=None; __pc={next};").unwrap(),
                 Edge::Resume(mode)=>{
                     let destination=match mode {ResumeTarget::Current=>"frame.current".into(),ResumeTarget::Next=>"frame.after".into(),ResumeTarget::Label(label)=>target(label)?.to_string()};
-                    writeln!(out,"let frame=__resume.take().unwrap_or_else(||script_error(20,\"Resume without error\")); __pc={destination}; __ranges=frame.ranges; __gosub=frame.gosub; for (id,value) in frame.locals {{*__locals[id].borrow_mut()=value;}} __handler.active=false;").unwrap();
+                    writeln!(out,"let frame=__resume.take().unwrap_or_else(||script_error(20,\"Resume without error\")); __pc={destination}; __ranges=frame.ranges; __gosub=frame.gosub; for (id,value) in frame.locals {{*__locals[id].borrow_mut()=value;}} __handler.active=false; clear_error();").unwrap();
                 }
                 Edge::Jump(label)=>writeln!(out,"__pc={};",target(label)?).unwrap(),
                 Edge::GoSub{label,next,saved}=>{
