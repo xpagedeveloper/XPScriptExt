@@ -1,0 +1,24 @@
+Option Declare
+
+Function Add(ByVal a As Long, ByVal b As Long) As Long
+    Add = a + b
+End Function
+
+Sub Increment(value As Long)
+    value = value + 1
+End Sub
+
+Sub Main()
+    Dim answer As Long
+    Dim name As String
+    Dim enabled As Boolean
+    Dim ratio As Double
+    answer = Add(20, 21)
+    Call Increment(answer)
+    name = "XPScript"
+    enabled = True
+    ratio = 7 / 2
+    Print name & ": " & CStr(answer)
+    Print enabled
+    Print ratio
+End Sub

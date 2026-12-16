@@ -1,0 +1,104 @@
+use std::{env, fs, path::{Path, PathBuf}, process::{Command, ExitCode}, time::{SystemTime, UNIX_EPOCH}};
+
+struct Temp(PathBuf);
+impl Temp {
+    fn new() -> Result<Self, String> {
+        let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?.as_nanos();
+        let path = env::temp_dir().join(format!("xpscriptext-{}-{stamp}", std::process::id()));
+        fs::create_dir(&path).map_err(|e| e.to_string())?;
+        Ok(Self(path))
+    }
+}
+impl Drop for Temp { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
+
+fn split_args(s: &str) -> Result<Vec<String>, String> {
+    let mut args = Vec::new();
+    let mut current = String::new();
+    let mut quotes = false;
+    for c in s.chars() {
+        if c == '"' { quotes = !quotes; }
+        else if c.is_whitespace() && !quotes {
+            if !current.is_empty() { args.push(std::mem::take(&mut current)); }
+        } else { current.push(c); }
+    }
+    if quotes { return Err("--Args contains an unmatched quote".into()); }
+    if !current.is_empty() { args.push(current); }
+    Ok(args)
+}
+fn execute() -> Result<i32, String> {
+    let mut args = env::args().skip(1).peekable();
+    if args.peek().is_none() || matches!(args.peek().map(String::as_str), Some("--help" | "-h")) {
+        println!("xpscriptext compile SOURCE [-o OUTPUT]\nxpscriptext run SOURCE [--Args \"arg1 arg2\"]\nxpscriptext validate SOURCE");
+        return Ok(0);
+    }
+    let cmd = if matches!(args.peek().map(String::as_str), Some("compile" | "run" | "validate")) { args.next().unwrap() } else { "compile".into() };
+    let mut source = None;
+    let mut output = None;
+    let mut program_args = Vec::new();
+    let mut args_seen = false;
+    while let Some(a) = args.next() {
+        match a.as_str() {
+            "-o" | "--output" if cmd == "compile" && output.is_none() => {
+                output = Some(PathBuf::from(args.next().ok_or("missing output path")?));
+            }
+            a if a.eq_ignore_ascii_case("--args") && cmd == "run" && !args_seen => {
+                args_seen = true;
+                program_args = split_args(&args.next().ok_or("--Args requires one quoted string")?)?;
+            }
+            a if !a.starts_with('-') && source.is_none() => { source = Some(PathBuf::from(a)); }
+            _ => return Err(format!("unsupported or unexpected argument: {a}")),
+        }
+    }
+    let source = source.ok_or("missing source path")?;
+    let code = xpscriptext::compile(&fs::read_to_string(&source).map_err(|e| e.to_string())?)?;
+    let temp = Temp::new()?;
+    let generated = temp.0.join("generated.rs");
+    fs::write(&generated, code).map_err(|e| e.to_string())?;
+    let executable = temp.0.join(if cfg!(windows) { "app.exe" } else { "app" });
+    let compiler = env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
+    let mut rustc = Command::new(compiler);
+    rustc.arg("--edition=2021").arg("--crate-name=xps_app").arg("-C").arg("opt-level=2");
+    if cmd == "validate" { rustc.arg("--emit=metadata"); }
+    let status = rustc.arg(&generated).arg("-o").arg(&executable).status().map_err(|e| format!("rustc: {e}"))?;
+    if !status.success() { return Err("native compilation failed".into()); }
+    if cmd == "validate" { println!("Validation succeeded"); return Ok(0); }
+    if cmd == "run" {
+        let status = Command::new(&executable).args(program_args).status().map_err(|e| e.to_string())?;
+        return Ok(status.code().unwrap_or(1));
+    }
+    let out = output.unwrap_or_else(|| {
+        let mut p = source.with_extension("");
+        if cfg!(windows) { p.set_extension("exe"); }
+        p
+    });
+    let canonical = fs::canonicalize(&source).map_err(|e| e.to_string())?;
+    if out == source || fs::canonicalize(&out).ok().as_ref() == Some(&canonical) { return Err("output must not overwrite source".into()); }
+    publish(&executable, &out)?;
+    println!("{}", out.display());
+    Ok(0)
+}
+fn publish(from: &Path, to: &Path) -> Result<(), String> {
+    // Refuse existing outputs in this milestone; avoids truncating source through hard links.
+    let mut dest = fs::OpenOptions::new().write(true).create_new(true).open(to).map_err(|e| format!("{}: {e}", to.display()))?;
+    let result = (|| -> std::io::Result<()> {
+        std::io::copy(&mut fs::File::open(from)?, &mut dest)?;
+        fs::set_permissions(to, fs::metadata(from)?.permissions())?;
+        Ok(())
+    })();
+    drop(dest);
+    if let Err(e) = result { let _ = fs::remove_file(to); return Err(e.to_string()); }
+    Ok(())
+}
+fn main() -> ExitCode {
+    match execute() {
+        Ok(code) => { if code == 0 { ExitCode::SUCCESS } else { std::process::exit(code) } }
+        Err(e) => { eprintln!("xpscriptext: {e}"); ExitCode::FAILURE }
+    }
+}
+#[cfg(test)]
+mod tests {
+    #[test] fn args_reference_split() {
+        assert_eq!(super::split_args("first \"second value\"").unwrap(), ["first", "second value"]);
+        assert!(super::split_args("\"oops").is_err());
+    }
+}
