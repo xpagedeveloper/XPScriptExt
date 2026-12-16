@@ -79,6 +79,44 @@ fn replace_text(args: &[V]) -> String {
     String::from_utf16_lossy(&out)
 }
 
+
+// XPscript uses Encoding.Default (.NET UTF-8) and replacement decoding.
+// Conversion counts in this API are signed 32-bit values.
+fn byte_count(v: &V) -> usize {
+    i32::try_from(integer(v)).expect("Integer overflow").max(0) as usize
+}
+fn byte_slice(s: &str, start: usize, n: usize) -> String {
+    let bytes = s.as_bytes();
+    let start = start.min(bytes.len());
+    let end = start.saturating_add(n).min(bytes.len());
+    String::from_utf8_lossy(&bytes[start..end]).into_owned()
+}
+fn proper_case(s: &str) -> String {
+    // Locale-independent approximation of XPscript's lower-then-title-case.
+    // Apostrophes within words do not begin a new word.
+    let mut at_start = true;
+    let mut result = String::new();
+    for c in s.to_lowercase().chars() {
+        if c.is_alphabetic() {
+            if at_start { result.extend(c.to_uppercase()); } else { result.push(c); }
+            at_start = false;
+        } else {
+            result.push(c);
+            if c != '\'' && c != '\u{2019}' && !c.is_numeric() { at_start = true; }
+        }
+    }
+    result
+}
+fn align_text(s: &str, width: usize, right: bool) -> String {
+    assert!(width <= 16 * 1024 * 1024, "alignment exceeds bootstrap allocation limit");
+    let len = s.encode_utf16().count();
+    if len >= width {
+        return slice_text(s, if right {len-width} else {0}, width);
+    }
+    let padding = " ".repeat(width-len);
+    if right { padding + s } else { s.to_owned() + &padding }
+}
+
 fn builtin(name: &str, args: Vec<V>) -> V {
     let a = &args[0];
     match name {
@@ -162,6 +200,41 @@ fn builtin(name: &str, args: Vec<V>) -> V {
             let scale=10f64.powi(digits as i32);
             V::Float(if n.abs()>=1e16 {n}else{(n*scale).round_ties_even()/scale})
         }
+
+
+        "leftb" => V::Str(byte_slice(&text(a), 0, byte_count(&args[1]))),
+        "rightb" => {
+            let s=text(a);
+            let start=s.len().saturating_sub(byte_count(&args[1]));
+            V::Str(byte_slice(&s,start,usize::MAX))
+        }
+        "midb" => {
+            let start=byte_count(&args[1]).saturating_sub(1);
+            let n=args.get(2).map(byte_count).unwrap_or(usize::MAX);
+            V::Str(byte_slice(&text(a),start,n))
+        }
+        "instrb" => {
+            let (start,s,n)=if args.len()==2 {(0,text(a),text(&args[1]))}
+                else {(byte_count(a).saturating_sub(1),text(&args[1]),text(&args[2]))};
+            let hay=s.as_bytes(); let needle=n.as_bytes();
+            let found=if needle.is_empty() {Some(start.min(hay.len()))}
+                else if start>hay.len(){None}
+                else {hay[start..].windows(needle.len()).position(|w|w==needle).map(|p|start+p)};
+            V::Int(found.map(|p|p as i64+1).unwrap_or(0))
+        }
+        "strconv" => {
+            let s=text(a);
+            let mode=match &args[1] {
+                V::Str(name)=>match name.trim().to_ascii_lowercase().as_str() {
+                    "upper"|"uppercase"=>1, "lower"|"lowercase"=>2, "proper"|"propercase"=>3,
+                    _=>panic!("unsupported StrConv conversion"),
+                },
+                v=>integer(v),
+            };
+            V::Str(match mode {1=>s.to_uppercase(),2=>s.to_lowercase(),3=>proper_case(&s),
+                _=>panic!("unsupported StrConv conversion")})
+        }
+        "lset" | "rset" => V::Str(align_text(&text(a),byte_count(&args[1]),name=="rset")),
 
         "sgn" => {
             let n = number(a);

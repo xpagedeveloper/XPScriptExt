@@ -76,4 +76,33 @@ Sub Main()
     Print Round(3.5)
     Print Round(-2.5)
     Print Round(1.125,2)
+    Print LeftB("åäx",2)
+    Print LeftB("åäx",1)
+    Print RightB("xå",2)
+    Print RightB("xå",1)
+    Print MidB("aåb",2,2)
+    Print MidB("aåb",4)
+    Print "[" & MidB("abc",99) & "]"
+    Print "[" & LeftB("abc",-1) & "]"
+    Print RightB("abc",99)
+    Print MidB("abc",0,2)
+    Print InStrB("åx","x")
+    Print InStrB(3,"åxå","å")
+    Print InStrB("abc","z")
+    Print InStrB(99,"abc","")
+    Print InStrB(99,"abc","x")
+    Print StrConv("abc",1)
+    Print StrConv("ABC",2)
+    Print StrConv("hELLO wORLD",3)
+    Print StrConv("abc"," UPPERCASE ")
+    Print StrConv("ABC","lower")
+    Print StrConv("hello-world","propercase")
+    Print "[" & LSet("ab",4) & "]"
+    Print "[" & RSet("ab",4) & "]"
+    Print LSet("abcd",2)
+    Print RSet("abcd",2)
+    Print "[" & RSet("abcd",0) & "]"
+    Print "[" & LSet("abcd",-1) & "]"
+    Print "[" & LSet("😀",3) & "]"
+    Print "[" & RSet("😀",3) & "]"
 End Sub

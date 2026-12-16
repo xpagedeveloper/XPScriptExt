@@ -65,6 +65,13 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "Bin", min: 1, max: 1, parameters: "number", returns: "String", description: "Return binary text.", section: "numeric", conversion: None },
     Builtin { name: "Oct", min: 1, max: 1, parameters: "number", returns: "String", description: "Return octal text.", section: "numeric", conversion: None },
     Builtin { name: "Round", min: 1, max: 2, parameters: "number [, digits]", returns: "Double", description: "Round to nearest, ties to even, with 0 to 15 digits.", section: "numeric", conversion: None },
+    Builtin { name: "LeftB", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return leading UTF-8 bytes decoded as text.", section: "string", conversion: None },
+    Builtin { name: "RightB", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return trailing UTF-8 bytes decoded as text.", section: "string", conversion: None },
+    Builtin { name: "MidB", min: 2, max: 3, parameters: "text, start [, count]", returns: "String", description: "Return text from a one-based byte offset.", section: "string", conversion: None },
+    Builtin { name: "InStrB", min: 2, max: 3, parameters: "[start,] text, find", returns: "Integer", description: "Return a one-based UTF-8 byte match position or zero.", section: "string", conversion: None },
+    Builtin { name: "StrConv", min: 2, max: 2, parameters: "text, conversion", returns: "String", description: "Convert text to upper, lower or proper case.", section: "string", conversion: None },
+    Builtin { name: "LSet", min: 2, max: 2, parameters: "text, width", returns: "String", description: "Pad or truncate text on the right to a UTF-16 width.", section: "string", conversion: None },
+    Builtin { name: "RSet", min: 2, max: 2, parameters: "text, width", returns: "String", description: "Pad or truncate text on the left to a UTF-16 width.", section: "string", conversion: None },
 ];
 pub fn find(name: &str) -> Option<&'static Builtin> {
     BUILTINS.iter().find(|b| b.name.eq_ignore_ascii_case(name))

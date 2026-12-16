@@ -10,3 +10,5 @@ For XPScriptExt, src/builtins.rs is the initial source of truth for implemented 
 Fields: name, qualifiedName, kind, syntax, parameters, description, returnType, writable, source, section, minArgs, maxArgs, status. Only registered functions appear. Pending functions remain in BUILTINS-TODO.md; do not advertise unimplemented functions as working. No changes were made to XPscript or the VS Code plugin.
 
 Next: define a versioned schema for overloads, typed parameters, defaults, source references, availability/targets and deprecation; generate the five-column documentation and runnable samples; export symbols/describe in the original machine-interface envelope; add CI inventory/schema and doc drift checks; connect a future editor adapter. The current JSON is editor-shaped, not a drop-in replacement for the XPscript machine interface.
+
+Extended string functions use the same registry and JSON export. Byte-based functions document UTF-8 offsets and decoding; scalar alignment documents UTF-16 width. Full locale and statement syntax parity remain tracked in BUILTINS-TODO.md.
