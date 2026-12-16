@@ -1,0 +1,97 @@
+Option Declare
+
+Function Probe(ByRef count As Long) As Boolean
+    count = count + 1
+    Probe = True
+End Function
+
+Function Grade(ByVal n As Long) As String
+    If n < 0 Then
+        Grade = "negative"
+        Exit Function
+    ElseIf n = 0 Then
+        Grade = "zero"
+    ElseIf n < 10 Then Grade = "small"
+    Else
+        Grade = "large"
+    End If
+End Function
+
+Sub StopEarly()
+    If True Then Exit Sub
+    Print "unreachable"
+End Sub
+
+Sub Main()
+    Dim n As Long
+    Dim v As Variant
+    Dim selected As String
+    Print Grade(-1)
+    Print Grade(0)
+    Print Grade(5)
+    Print Grade(10)
+    If True Then
+        Print "then"
+    Else
+        Print "wrong"
+    End If
+    If False Then
+        Print "wrong"
+    ElseIf False Then
+        Print "wrong"
+    ElseIf True Then
+        Print "elseif"
+    Else
+        Print "wrong"
+    End If
+    If False Then
+        Print "wrong"
+    Else
+        Print "else"
+    End If
+    If True Then
+        If False Then
+            Print "wrong"
+        Else
+            Print "nested"
+        End If
+    End If
+    If True Then Print "inline-true" Else Print "wrong"
+    If False Then Print "wrong" Else Print "inline-false"
+    If False Then Print "wrong"
+    If True Then If False Then Print "wrong" Else Print "nested-inline"
+    If 1 Then selected = "numeric"
+    Print selected
+    If 0 Then Print "wrong" Else Print "zero-false"
+    If "True" Then Print "string-true"
+    If "false" Then Print "wrong" Else Print "string-false"
+    If v Then Print "wrong" Else Print "empty-false"
+    v = Null
+    If v Then Print "wrong" Else Print "null-false"
+    If Null = 1 Then Print "wrong" Else Print "null-comparison-false"
+    If 1 = 2 And Probe(n) Then Print "wrong"
+    If 1 = 1 Or Probe(n) Then Print "or-short"
+    Print n
+    If 1 = 2 And 1 / 0 > 0 Then Print "wrong"
+    If 1 = 1 Or 1 / 0 > 0 Then Print "division-skipped"
+    If 1 = 1 And Probe(n) Then Print "and-evaluated"
+    Print n
+    If False And Probe(n) Then Print "wrong"
+    Print n
+    If 2 And 1 Then Print "wrong" Else Print "bitwise-false"
+    If 2 Or 1 Then Print "bitwise-true"
+    If True Then
+        Dim localValue As Long
+        localValue = 7
+        Print localValue
+    Else
+        Dim localValue As Long
+        Print localValue
+    End If
+    If False Then
+    ElseIf True Then
+        Print "empty-arm"
+    End If
+    Call StopEarly()
+    Print "done"
+End Sub

@@ -195,3 +195,45 @@ fn invalid_operator_syntax() {
         assert!(xpscriptext::compile(&format!("Sub Main()\n{s}\nEnd Sub")).is_err(),"{s}");
     }
 }
+
+#[test]
+fn conditional_native_regression() {
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/conditions.xps");
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(source).output().unwrap();
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),include_str!("conditions.expected").replace("\r\n","\n"));
+}
+#[test]
+fn invalid_conditional_syntax_and_scope() {
+    for s in [
+        "If True\nPrint 1\nEnd If",
+        "If True Then\nPrint 1",
+        "Else\nPrint 1",
+        "ElseIf True Then Print 1",
+        "End If",
+        "If True Then Print 1 Else",
+        "If True Then\nElse\nElse\nEnd If",
+        "If True Then\nElse\nElseIf True Then\nEnd If",
+        "If True Then If True Then\nEnd If",
+        "If True Then\nDim localValue As Long\nEnd If\nPrint localValue",
+        "If False Then Print missing",
+        "If True Then\nExit Function\nEnd If",
+    ] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\n{s}\nEnd Sub\n")).is_err(),"{s}");
+    }
+}
+#[test]
+fn invalid_condition_values() {
+    let dir=std::env::temp_dir().join(format!("xps-condition-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+    std::fs::create_dir(&dir).unwrap();
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}}
+    let _cleanup=Cleanup(dir.clone());
+    let source=dir.join("invalid.xps");
+    for e in ["\"bad\"","\"1\"","CDate(0)"] {
+        std::fs::write(&source,format!("Sub Main()\nIf {e} Then Print 1\nEnd Sub\n")).unwrap();
+        let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&source).output().unwrap();
+        assert!(!out.status.success(),"{e}");
+        assert!(String::from_utf8_lossy(&out.stderr).contains("invalid Boolean condition"),"{e}: {}",String::from_utf8_lossy(&out.stderr));
+    }
+}
