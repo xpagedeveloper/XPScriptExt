@@ -51,7 +51,7 @@ std::thread_local! {
 }
 fn randomize(args: Vec<V>) {
     let seed = match args.first() {
-        Some(v) => i32::try_from(integer(v)).expect("Randomize seed outside Integer range"),
+        Some(v) => i32::try_from(integer(v)).unwrap_or_else(|_|script_error(6,"Randomize seed outside Integer range")),
         None => automatic_seed(),
     };
     BASIC_RANDOM.with(|r| *r.borrow_mut() = BasicRandom::seeded(seed));

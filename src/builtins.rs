@@ -116,6 +116,10 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "DateDiff", min: 3, max: 3, parameters: "interval, first, second", returns: "Long", description: "Return the signed difference in the specified date interval.", section: "date", conversion: None },
     Builtin { name: "DatePart", min: 2, max: 2, parameters: "interval, date", returns: "Integer", description: "Return a calendar component; ww uses Sunday/FirstDay.", section: "date", conversion: None },
     Builtin { name: "Timer", min: 0, max: 0, parameters: "", returns: "Double", description: "Return local seconds since midnight.", section: "date", conversion: None },
+    Builtin { name: "Err", min: 0, max: 0, parameters: "", returns: "Integer", description: "Return the last captured script error number, or zero.", section: "error", conversion: None },
+    Builtin { name: "Erl", min: 0, max: 0, parameters: "", returns: "Integer", description: "Return the physical source line of the last captured error, or zero.", section: "error", conversion: None },
+    Builtin { name: "Error", min: 0, max: 1, parameters: "[number]", returns: "String", description: "Return the current error description or look up a numbered default message.", section: "error", conversion: None },
+    Builtin { name: "Error$", min: 0, max: 1, parameters: "[number]", returns: "String", description: "Alias for Error; return the current or numbered error description.", section: "error", conversion: None },
 ];
 pub fn find(name: &str) -> Option<&'static Builtin> {
     BUILTINS.iter().find(|b| b.name.eq_ignore_ascii_case(name))

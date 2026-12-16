@@ -1,0 +1,40 @@
+Sub Fail()
+    Error 7001, "inner failure"
+End Sub
+
+Sub Inspect()
+    On Error GoTo Handler
+    Call Fail()
+    Print "resumed"
+    Print Err
+    Print Erl
+    Print "[" & Error$ & "]"
+    Exit Sub
+Handler:
+    Print Err
+    Print Erl
+    Print Error()
+    Print Error$(53)
+    Print Err
+    Resume Next
+End Sub
+
+Sub Main()
+    Print Err
+    Print Erl
+    Print "[" & Error$ & "]"
+    Print Error(5)
+    Print Error$(999)
+    Call Inspect()
+    On Error Resume Next
+    Print 1 / 0
+    Print Err
+    Print Erl
+    Print Error$
+    Print CInt("bad")
+    Print Err()
+    Print Erl()
+    Print Error()
+    On Error GoTo 0
+    Print Err
+End Sub

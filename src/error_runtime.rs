@@ -8,6 +8,7 @@ struct ScriptError {
     line:usize,
 }
 std::thread_local! {
+    static LAST_ERROR:std::cell::RefCell<Option<ScriptError>> = const {std::cell::RefCell::new(None)};
     static SOURCE_SITE:std::cell::Cell<(&'static str,usize)> = const {std::cell::Cell::new(("",0))};
 }
 struct SourceFrame((&'static str,usize));
@@ -80,8 +81,9 @@ impl ErrorContext {
     fn resume_mode(&mut self){self.handlers.clear();self.resume_next=true;}
     fn capture(&mut self,error:&ScriptError)->HandlerAction {
         if self.active{return HandlerAction::Propagate;}
-        if self.resume_next{return HandlerAction::Next;}
+        if self.resume_next{remember_error(error);return HandlerAction::Next;}
         if let Some(target)=self.handlers.get(&error.number).or_else(||self.handlers.get(&0)).copied(){
+            remember_error(error);
             self.active=true;
             HandlerAction::Jump(target)
         }else{HandlerAction::Propagate}
@@ -96,4 +98,21 @@ struct ResumeFrame {
     ranges:Vec<Option<ForRange>>,
     locals:Vec<(usize,V)>,
     gosub:Vec<GoSubFrame>,
+}
+
+fn remember_error(error:&ScriptError){LAST_ERROR.with(|s|*s.borrow_mut()=Some(error.clone()));}
+fn clear_error(){LAST_ERROR.with(|s|*s.borrow_mut()=None);}
+fn error_builtin(name:&str,args:&[V])->V {
+    if matches!(name,"error"|"error$") {
+        if let Some(n)=args.first(){return V::Str(error_description(error_number(n)));}
+    }
+    LAST_ERROR.with(|s|{
+        let state=s.borrow();
+        match name {
+            "err"=>V::Integer(state.as_ref().map_or(0,|e|e.number)),
+            "erl"=>V::Integer(state.as_ref().map_or(0,|e|i32::try_from(e.line).unwrap_or(i32::MAX))),
+            "error"|"error$"=>V::Str(state.as_ref().map_or_else(String::new,|e|e.description.clone())),
+            _=>unreachable!("unknown error builtin"),
+        }
+    })
 }

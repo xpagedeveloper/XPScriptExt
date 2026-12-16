@@ -14,7 +14,7 @@ fn slice_text(s: &str, start: usize, n: usize) -> String {
 // matching and ASCII case folding, not the host's locale collation.
 fn compare_mode(v: Option<&V>) -> bool {
     match v.map(integer).unwrap_or(0) {
-        0 => false, 1 => true, _ => panic!("unsupported comparison mode"),
+        0 => false, 1 => true, _ => script_error(5,"unsupported comparison mode"),
     }
 }
 fn fold_unit(c: u16, insensitive: bool) -> u16 {
@@ -26,11 +26,11 @@ fn find_units(hay: &[u16], needle: &[u16], start: usize, insensitive: bool) -> O
     hay[start..].windows(needle.len()).position(|w| w.iter().zip(needle).all(|(&a,&b)| fold_unit(a,insensitive)==fold_unit(b,insensitive))).map(|i| start+i)
 }
 fn repeat_char(ch: char, n: usize) -> String {
-    assert!(n <= (16 * 1024 * 1024) / ch.len_utf8(), "String exceeds bootstrap allocation limit");
+    if n>(16*1024*1024)/ch.len_utf8(){script_error(5,"String exceeds bootstrap allocation limit");}
     std::iter::repeat(ch).take(n).collect()
 }
 fn code_unit(n: i64) -> char {
-    let n = u16::try_from(n).expect("invalid UTF-16 code");
+    let n = u16::try_from(n).unwrap_or_else(|_|script_error(5,"invalid UTF-16 code"));
     char::from_u32(n as u32).unwrap_or(char::REPLACEMENT_CHARACTER)
 }
 fn decimal_prefix(s: &str) -> f64 {
@@ -71,7 +71,7 @@ fn replace_text(args: &[V]) -> String {
         let Some(i)=find_units(&h,&n,pos,insensitive) else { break; };
         out.extend_from_slice(&h[pos..i]);
         out.extend_from_slice(&replacement);
-        assert!(out.len() <= 16*1024*1024, "Replace exceeds bootstrap allocation limit");
+        if out.len()>16*1024*1024{script_error(5,"Replace exceeds bootstrap allocation limit");}
         pos=i+n.len();
         done+=1;
     }
@@ -83,7 +83,7 @@ fn replace_text(args: &[V]) -> String {
 // Byte-string operations use the compile-time program charset.
 // Conversion counts in this API are signed 32-bit values.
 fn byte_count(v: &V) -> usize {
-    i32::try_from(integer(v)).expect("Integer overflow").max(0) as usize
+    i32::try_from(integer(v)).unwrap_or_else(|_|script_error(6,"Integer overflow")).max(0) as usize
 }
 fn byte_slice(bytes: &[u8], start: usize, n: usize) -> String {
     let start = start.min(bytes.len());
@@ -107,7 +107,7 @@ fn proper_case(s: &str) -> String {
     result
 }
 fn align_text(s: &str, width: usize, right: bool) -> String {
-    assert!(width <= 16 * 1024 * 1024, "alignment exceeds bootstrap allocation limit");
+    if width>16*1024*1024{script_error(5,"alignment exceeds bootstrap allocation limit");}
     let len = s.encode_utf16().count();
     if len >= width {
         return slice_text(s, if right {len-width} else {0}, width);
@@ -118,6 +118,7 @@ fn align_text(s: &str, width: usize, right: bool) -> String {
 
 fn builtin(name: &str, args: Vec<V>) -> V {
     if name == "rnd" { return rnd(&args); }
+    if matches!(name,"err"|"erl"|"error"|"error$"){return error_builtin(name,&args);}
     if matches!(name,"week"|"weekofyear"|"weekday"|"weekdayname"|"monthname"|"dateadd"|"datediff"|"datepart"|"timer") {
         return calendar_builtin(name,&args);
     }
@@ -126,8 +127,8 @@ fn builtin(name: &str, args: Vec<V>) -> V {
     }
     let a = &args[0];
     match name {
-        "len" => V::Integer(i32::try_from(text(a).encode_utf16().count()).expect("Integer overflow")),
-        "lenb" => V::Integer(i32::try_from(encode_text(&text(a),PROGRAM_CHARSET).len()).expect("Integer overflow")),
+        "len" => V::Integer(i32::try_from(text(a).encode_utf16().count()).unwrap_or_else(|_|script_error(6,"Integer overflow"))),
+        "lenb" => V::Integer(i32::try_from(encode_text(&text(a),PROGRAM_CHARSET).len()).unwrap_or_else(|_|script_error(6,"Integer overflow"))),
         "left" => V::Str(slice_text(&text(a), 0, count(&args[1]))),
         "right" => {
             let s = text(a);
@@ -147,7 +148,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         "fulltrim" => V::Str(text(a).split_whitespace().collect::<Vec<_>>().join(" ")),
         "space" => {
             let n = count(a);
-            assert!(n <= 16 * 1024 * 1024, "Space exceeds bootstrap allocation limit");
+            if n>16*1024*1024{script_error(5,"Space exceeds bootstrap allocation limit");}
             V::Str(" ".repeat(n))
         }
         "strreverse" => V::Str(text(a).chars().rev().collect()),
@@ -155,7 +156,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         "asc" => V::Integer(i32::from(text(a).encode_utf16().next().unwrap_or(0))),
         "chr" => V::Str(code_unit(integer(a)).to_string()),
         "uni" => V::Integer(text(a).chars().next().map(|c| c as i32).unwrap_or(0)),
-        "uchr" => V::Str(char::from_u32(u32::try_from(integer(a)).expect("invalid Unicode scalar")).expect("invalid Unicode scalar").to_string()),
+        "uchr" => V::Str(char::from_u32(u32::try_from(integer(a)).unwrap_or_else(|_|script_error(5,"invalid Unicode scalar"))).unwrap_or_else(||script_error(5,"invalid Unicode scalar")).to_string()),
         "string" => {
             let ch = match &args[1] {
                 v if integral(v).is_some() => code_unit(integer(v)),
@@ -170,8 +171,8 @@ fn builtin(name: &str, args: Vec<V>) -> V {
                 else {(count(a).saturating_sub(1),&args[1],&args[2],args.get(3))};
             let h:Vec<u16>=text(source).encode_utf16().collect();
             let n:Vec<u16>=text(needle).encode_utf16().collect();
-            assert!(start <= h.len(), "InStr start out of range");
-            V::Integer(find_units(&h,&n,start,compare_mode(mode)).map(|i|i32::try_from(i+1).expect("Integer overflow")).unwrap_or(0))
+            if start>h.len(){script_error(5,"InStr start out of range");}
+            V::Integer(find_units(&h,&n,start,compare_mode(mode)).map(|i|i32::try_from(i+1).unwrap_or_else(|_|script_error(6,"Integer overflow"))).unwrap_or(0))
         }
         "strcompare" | "strcomp" => {
             let ci=compare_mode(args.get(2));
@@ -202,8 +203,8 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         "oct" => V::Str(format!("{:o}",integer(a) as u64)),
         "round" => {
             let n=number(a); let digits=args.get(1).map(integer).unwrap_or(0);
-            assert!((0..=15).contains(&digits),"Round digits out of range");
-            assert!(n.is_finite(),"invalid Round input");
+            if !(0..=15).contains(&digits){script_error(5,"Round digits out of range");}
+            if !n.is_finite(){script_error(5,"invalid Round input");}
             let scale=10f64.powi(digits as i32);
             V::Double(if n.abs()>=1e16 {n}else{(n*scale).round_ties_even()/scale})
         }
@@ -227,19 +228,19 @@ fn builtin(name: &str, args: Vec<V>) -> V {
             let found=if needle.is_empty() {Some(start.min(hay.len()))}
                 else if start>hay.len(){None}
                 else {hay[start..].windows(needle.len()).position(|w|w==needle.as_slice()).map(|p|start+p)};
-            V::Integer(found.map(|p|i32::try_from(p+1).expect("Integer overflow")).unwrap_or(0))
+            V::Integer(found.map(|p|i32::try_from(p+1).unwrap_or_else(|_|script_error(6,"Integer overflow"))).unwrap_or(0))
         }
         "strconv" => {
             let s=text(a);
             let mode=match &args[1] {
                 V::Str(name)=>match name.trim().to_ascii_lowercase().as_str() {
                     "upper"|"uppercase"=>1, "lower"|"lowercase"=>2, "proper"|"propercase"=>3,
-                    _=>panic!("unsupported StrConv conversion"),
+                    _=>script_error(5,"unsupported StrConv conversion"),
                 },
                 v=>integer(v),
             };
             V::Str(match mode {1=>s.to_uppercase(),2=>s.to_lowercase(),3=>proper_case(&s),
-                _=>panic!("unsupported StrConv conversion")})
+                _=>script_error(5,"unsupported StrConv conversion")})
         }
         "lset" | "rset" => V::Str(align_text(&text(a),byte_count(&args[1]),name=="rset")),
 
@@ -253,7 +254,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         "base64encode" | "base64decode" | "tobase64" | "frombase64" | "urlencode" | "urldecode" => encoding_builtin(name,&args),
         "sgn" => {
             let n = number(a);
-            assert!(n.is_finite(), "invalid numeric argument");
+            if !n.is_finite(){script_error(5,"invalid numeric argument");}
             V::Integer(if n < 0.0 {-1} else if n > 0.0 {1} else {0})
         }
         _ => {
@@ -266,7 +267,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
                 "log" => n.ln(), "fraction" => n.fract(),
                 _ => unreachable!("unregistered builtin"),
             };
-            assert!(result.is_finite(), "invalid numeric result");
+            if !result.is_finite(){script_error(if result.is_nan()||name=="log"{5}else{6},"invalid numeric result");}
             V::Double(result)
         }
     }

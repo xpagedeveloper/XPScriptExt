@@ -36,7 +36,7 @@ impl BasicDate {
     fn to_oa(self)->f64 {
         if self.0==0 {return 0.0;}
         let total=if self.0<DAY_MS {self.0+Self::OA_EPOCH_MS}else{self.0};
-        assert!(total>=Self::days_before_year(100)*DAY_MS,"Date outside OLE Automation range");
+        if total<Self::days_before_year(100)*DAY_MS{script_error(6,"Date outside OLE Automation range");}
         let mut ms=total-Self::OA_EPOCH_MS;
         if ms<0 {let fraction=ms%DAY_MS;if fraction!=0 {ms-=2*(DAY_MS+fraction);}}
         ms as f64/DAY_MS as f64
@@ -90,17 +90,17 @@ fn is_date(v:&V)->bool {
 }
 
 fn checked_date(ms:i64)->BasicDate {
-    assert!((0..=BasicDate::MAX_MS).contains(&ms),"Date out of range");
+    if !(0..=BasicDate::MAX_MS).contains(&ms){script_error(6,"Date out of range");}
     BasicDate(ms)
 }
-fn date_integer(v:&V)->i64 { i64::from(i32::try_from(integer(v)).expect("Integer overflow")) }
+fn date_integer(v:&V)->i64 { i64::from(i32::try_from(integer(v)).unwrap_or_else(|_|script_error(6,"Integer overflow"))) }
 fn date_number(args:&[V])->BasicDate {
     let y=date_integer(&args[0]);let m=date_integer(&args[1]);let d=date_integer(&args[2]);
-    assert!((1..=9999).contains(&y),"DateNumber year out of range");
+    if !(1..=9999).contains(&y){script_error(5,"DateNumber year out of range");}
     let offset=m-1;
-    assert!((-120000..=120000).contains(&offset),"DateNumber month out of range");
+    if !(-120000..=120000).contains(&offset){script_error(5,"DateNumber month out of range");}
     let month=(y-1)*12+offset;
-    let first=BasicDate::from_parts(month.div_euclid(12)+1,month.rem_euclid(12)+1,1,0,0,0,0).expect("DateNumber month out of range");
+    let first=BasicDate::from_parts(month.div_euclid(12)+1,month.rem_euclid(12)+1,1,0,0,0,0).unwrap_or_else(||script_error(5,"DateNumber month out of range"));
     checked_date(first.0+(d-1)*DAY_MS)
 }
 fn time_number(args:&[V])->BasicDate {
@@ -117,7 +117,7 @@ fn date_builtin(name:&str,args:&[V])->V {
         "datevalue"=>V::Date(BasicDate(date_value(&args[0]).0/DAY_MS*DAY_MS)),
         "timevalue"=>{
             let d=match &args[0] {
-                V::Str(s) if s.contains(':') && !s.contains('-') => BasicDate::parse(&format!("1899-12-30 {}",s.trim())).expect("invalid TimeValue"),
+                V::Str(s) if s.contains(':') && !s.contains('-') => BasicDate::parse(&format!("1899-12-30 {}",s.trim())).unwrap_or_else(||script_error(13,"invalid TimeValue")),
                 v=>date_value(v),
             };
             V::Date(BasicDate(BasicDate::OA_EPOCH_MS+d.0%DAY_MS))
@@ -136,17 +136,17 @@ fn local_now()->BasicDate {
     #[repr(C)]
     struct Tm {sec:c_int,min:c_int,hour:c_int,mday:c_int,mon:c_int,year:c_int,wday:c_int,yday:c_int,isdst:c_int,gmtoff:c_long,zone:*const c_char}
     extern "C" {fn localtime_r(time:*const i64,out:*mut Tm)->*mut Tm;}
-    let now=SystemTime::now().duration_since(UNIX_EPOCH).expect("system clock before Unix epoch");
-    let seconds=i64::try_from(now.as_secs()).expect("system clock out of range");
+    let now=SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_else(|_|script_error(5,"system clock before Unix epoch"));
+    let seconds=i64::try_from(now.as_secs()).unwrap_or_else(|_|script_error(6,"system clock out of range"));
     let mut tm=MaybeUninit::<Tm>::uninit();
     // SAFETY: the C layout matches tm on supported 64-bit Linux/macOS targets.
     // localtime_r initializes the caller-owned output on a non-null return.
     let tm=unsafe {
-        assert!(!localtime_r(&seconds,tm.as_mut_ptr()).is_null(),"local time conversion failed");
+        if localtime_r(&seconds,tm.as_mut_ptr()).is_null(){script_error(5,"local time conversion failed");}
         tm.assume_init()
     };
     BasicDate::from_parts(i64::from(tm.year)+1900,i64::from(tm.mon)+1,i64::from(tm.mday),
-        i64::from(tm.hour),i64::from(tm.min),i64::from(tm.sec),i64::from(now.subsec_millis())).expect("invalid local system date")
+        i64::from(tm.hour),i64::from(tm.min),i64::from(tm.sec),i64::from(now.subsec_millis())).unwrap_or_else(||script_error(5,"invalid local system date"))
 }
 #[cfg(windows)]
 fn local_now()->BasicDate {
@@ -158,15 +158,15 @@ fn local_now()->BasicDate {
     let mut t=MaybeUninit::<SystemTime>::uninit();
     // SAFETY: GetLocalTime fills the caller-owned SYSTEMTIME structure.
     let t=unsafe {GetLocalTime(t.as_mut_ptr());t.assume_init()};
-    BasicDate::from_parts(t.year.into(),t.month.into(),t.day.into(),t.hour.into(),t.minute.into(),t.second.into(),t.millis.into()).expect("invalid local system date")
+    BasicDate::from_parts(t.year.into(),t.month.into(),t.day.into(),t.hour.into(),t.minute.into(),t.second.into(),t.millis.into()).unwrap_or_else(||script_error(5,"invalid local system date"))
 }
 #[cfg(not(any(windows,all(target_pointer_width="64",any(target_os="linux",target_os="macos")))))]
-fn local_now()->BasicDate {panic!("local time unsupported on this target")}
+fn local_now()->BasicDate {script_error(5,"local time unsupported on this target")}
 
 
 fn first_weekday(v: Option<&V>) -> i64 {
     let n=v.map(date_integer).unwrap_or(1);
-    assert!((1..=7).contains(&n),"first weekday must be 1 through 7");
+    if !(1..=7).contains(&n){script_error(5,"first weekday must be 1 through 7");}
     n
 }
 fn weekday(d: BasicDate, first: i64) -> i64 {
@@ -189,7 +189,7 @@ fn add_calendar_months(d: BasicDate, months: i64) -> BasicDate {
     let year=index.div_euclid(12)+1;
     let month=index.rem_euclid(12)+1;
     BasicDate::from_parts(year,month,day.min(BasicDate::month_days(year,month)),h,min,s,ms)
-        .expect("DateAdd out of range")
+        .unwrap_or_else(||script_error(6,"DateAdd out of range"))
 }
 fn add_date(interval: &str, amount: &V, d: BasicDate) -> BasicDate {
     let n=number(amount);
@@ -203,12 +203,12 @@ fn add_date(interval: &str, amount: &V, d: BasicDate) -> BasicDate {
         "h"|"n"|"s"=>{
             let unit=match interval {"h"=>3_600_000.0,"n"=>60_000.0,_=>1000.0};
             let ms=(n*unit).round();
-            assert!(ms.is_finite() && ms.abs()<=BasicDate::MAX_MS as f64,"DateAdd out of range");
+            if !ms.is_finite() || ms.abs()>BasicDate::MAX_MS as f64{script_error(6,"DateAdd out of range");}
             Some(ms as i64)
         },
-        _=>panic!("unsupported date interval"),
-    }.expect("DateAdd overflow");
-    checked_date(d.0.checked_add(offset).expect("DateAdd overflow"))
+        _=>script_error(5,"unsupported date interval"),
+    }.unwrap_or_else(||script_error(6,"DateAdd overflow"));
+    checked_date(d.0.checked_add(offset).unwrap_or_else(||script_error(6,"DateAdd overflow")))
 }
 fn diff_date(interval: &str, a: BasicDate, b: BasicDate) -> i64 {
     let (ay,am,_,_,_,_,_)=a.parts();
@@ -223,7 +223,7 @@ fn diff_date(interval: &str, a: BasicDate, b: BasicDate) -> i64 {
         "h"=>span/3_600_000,
         "n"=>span/60_000,
         "s"=>span/1000,
-        _=>panic!("unsupported date interval"),
+        _=>script_error(5,"unsupported date interval"),
     }
 }
 fn date_part(interval: &str,d: BasicDate) -> i64 {
@@ -236,7 +236,7 @@ fn date_part(interval: &str,d: BasicDate) -> i64 {
         // XPscript DatePart uses Sunday/FirstDay, not ISO week numbering.
         "ww"=>(ordinal+(jan1+1).rem_euclid(7))/7+1,
         "h"=>h,"n"=>min,"s"=>s,
-        _=>panic!("unsupported date interval"),
+        _=>script_error(5,"unsupported date interval"),
     }
 }
 fn calendar_builtin(name:&str,args:&[V])->V {
@@ -251,10 +251,10 @@ fn calendar_builtin(name:&str,args:&[V])->V {
             let abbreviate=args.get(1).map(|v|matches!(coerce(T::Boolean,v.clone()),V::Bool(true))).unwrap_or(false);
             // shortcut: invariant English names until locale support is implemented.
             let value=if name=="weekdayname" {
-                assert!((1..=7).contains(&n),"weekday must be 1 through 7");
+                if !(1..=7).contains(&n){script_error(5,"weekday must be 1 through 7");}
                 DAYS[((n+first_weekday(args.get(2))-2)%7) as usize]
             } else {
-                assert!((1..=12).contains(&n),"month must be 1 through 12");
+                if !(1..=12).contains(&n){script_error(5,"month must be 1 through 12");}
                 MONTHS[(n-1) as usize]
             };
             V::Str(if abbreviate {value[..3].to_owned()}else{value.to_owned()})

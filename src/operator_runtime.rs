@@ -18,7 +18,7 @@ fn numeric_order(a:&V,b:&V)->Ordering {
     }
     // Preserve integer precision when comparing a floating value with a Long.
     fn compare_int_float(i:i64,f:f64)->Ordering {
-        assert!(f.is_finite(),"invalid numeric comparison");
+        if !f.is_finite(){script_error(13,"invalid numeric comparison");}
         if f>=9223372036854775808.0{return Ordering::Less;}
         if f<i64::MIN as f64{return Ordering::Greater;}
         i.cmp(&(f as i64)).then_with(||0.0f64.partial_cmp(&f.fract()).unwrap())
@@ -29,7 +29,7 @@ fn numeric_order(a:&V,b:&V)->Ordering {
     if let Some(i)=integral(b) {
         if matches!(a,V::Single(_)|V::Double(_)){return compare_int_float(i,number(a)).reverse();}
     }
-    number(a).partial_cmp(&number(b)).expect("invalid numeric comparison")
+    number(a).partial_cmp(&number(b)).unwrap_or_else(||script_error(13,"invalid numeric comparison"))
 }
 fn relate(op:&str,a:V,b:V,dynamic:bool)->V {
     if matches!(&a,V::Null)||matches!(&b,V::Null){return V::Null;}

@@ -47,7 +47,7 @@ fn invalid_builtin_arguments_fail_at_runtime() {
         std::fs::write(&path,format!("Sub Main()\nPrint {expression}\nEnd Sub")).unwrap();
         let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
         assert!(!out.status.success(),"{expression}");
-        assert!({let s=String::from_utf8_lossy(&out.stderr);s.contains("panicked")||(s.contains("XPScript error ")&&s.contains(" at main:"))},"{expression}: {}",String::from_utf8_lossy(&out.stderr));
+        assert!({let s=String::from_utf8_lossy(&out.stderr);s.contains("XPScript error ")&&s.contains(" at main:")&&!s.contains("panicked")},"{expression}: {}",String::from_utf8_lossy(&out.stderr));
     }
 }
 
@@ -138,7 +138,7 @@ fn date_time_invalid_inputs_and_local_clock() {
         std::fs::write(&source,format!("Sub Main()\nPrint {e}\nEnd Sub\n")).unwrap();
         let out=Command::new(cli).arg("run").arg(&source).output().unwrap();
         assert!(!out.status.success(),"{e}");
-        assert!({let s=String::from_utf8_lossy(&out.stderr);s.contains("panicked")||(s.contains("XPScript error ")&&s.contains(" at main:"))},"{e}: {}",String::from_utf8_lossy(&out.stderr));
+        assert!({let s=String::from_utf8_lossy(&out.stderr);s.contains("XPScript error ")&&s.contains(" at main:")&&!s.contains("panicked")},"{e}: {}",String::from_utf8_lossy(&out.stderr));
     }
     std::fs::write(&source,"Sub Main()\nPrint CDbl(Now())\nEnd Sub\n").unwrap();
     let exe=dir.join(if cfg!(windows){"clock.exe"}else{"clock"});

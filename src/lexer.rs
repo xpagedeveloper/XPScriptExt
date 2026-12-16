@@ -34,6 +34,7 @@ pub(crate) fn lex_text(source: &str) -> Result<Vec<Token>, String> {
                 while chars.peek().is_some_and(|c| c.is_ascii_alphanumeric() || *c == '_') {
                     s.push(chars.next().unwrap());
                 }
+                if s.eq_ignore_ascii_case("error") && chars.peek()==Some(&'$') {s.push(chars.next().unwrap());}
                 Kind::Word(s.to_ascii_lowercase())
             }
             c if c.is_ascii_digit() => {
