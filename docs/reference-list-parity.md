@@ -47,7 +47,7 @@ The dedicated [Linux list reference comparison](../.github/workflows/list-refere
 - Invariant tag conversion and exact string equality versus current-culture conversion and comparison. Unicode/culture parity is not established.
 - Native missing-key error 9 versus the reference KeyNotFoundException. The uncaught missing-key fixture matched stdout and exit code 1; handled error-number normalization remains unverified.
 - ListCount, explicit ByVal copying, indexed ByRef list elements and module/static lists are native extensions; they are covered by native regression tests rather than assumed to be reference-compatible.
-- Whole-list Variant values, nested collections, list-returning functions and class/object element semantics remain open.
+- Whole-list Variant values, direct nested collection descriptors, list-returning functions and class/object element semantics remain open. Native typed lists of Type values are documented separately in docs/types.md; they were not covered by the pinned list comparison.
 - Native Windows/macOS verification remains pending. The Linux executable comparison passed for the six fixtures listed above, using the pinned reference and .NET SDK 10.0.405.
 
 ## Recorded verification

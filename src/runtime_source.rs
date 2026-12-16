@@ -5,7 +5,7 @@ enum V { Byte(u8), Integer(i32), Long(i64), Single(f32), Double(f64), Bool(bool)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum T { Byte, Integer, Long, Single, Double, Boolean, String, Variant, Currency, Date, Record(usize) }
 #[derive(Clone)]
-enum Slot { Local(Rc<RefCell<V>>), Element(V,Vec<V>), ListElement(V,String), RecordField(Rc<RefCell<V>>,Vec<usize>) }
+enum Slot { Local(Rc<RefCell<V>>), Element(V,Vec<V>), ListElement(V,String), RecordField(Box<Slot>,Vec<usize>) }
 fn slot(v: V) -> Slot { Slot::Local(Rc::new(RefCell::new(v))) }
 // A whole Type read has value semantics. An array field read still aliases
 // its descriptor, just like a declared array variable.
@@ -21,13 +21,15 @@ fn read_value(value:&V)->V{
 }
 fn get(s: &Slot) -> V {
     match s {Slot::Local(v)=>read_value(&v.borrow()),Slot::Element(array,indices)=>array_get(array.clone(),indices.clone()),Slot::ListElement(list,tag)=>list_get_key(list,tag),
-        Slot::RecordField(root,path)=>{
-            let borrowed=root.borrow();
-            let mut value=&*borrowed;
-            for index in path{
-                value=match value{V::Record(_,fields)=>&fields[*index],_=>script_error(13,"invalid Type field access")};
+        Slot::RecordField(root,path)=>match root.as_ref(){
+            Slot::Local(cell)=>read_value(record_at(&cell.borrow(),path)),
+            Slot::ListElement(value,key)=>{
+                let list=list_ref(value);
+                let borrowed=list.borrow();
+                let entry=borrowed.values.get(key).unwrap_or_else(||script_error(9,"list element does not exist"));
+                read_value(record_at(entry,path))
             }
-            read_value(value)
+            _=>script_error(13,"invalid Type storage"),
         }}
 }
 fn put(s: &Slot, t: T, v: V) {
@@ -35,31 +37,56 @@ fn put(s: &Slot, t: T, v: V) {
     match s {Slot::Local(cell)=>*cell.borrow_mut()=v,Slot::Element(array,indices)=>array_set(array.clone(),indices.clone(),v),Slot::ListElement(list,tag)=>list_set(list.clone(),V::Str(tag.clone()),v),
         Slot::RecordField(root,path)=>{
             if matches!(&v,V::Array(_)|V::List(_)){script_error(13,"whole-array field assignment and collection-valued Variant fields are not supported");}
-            let mut borrowed=root.borrow_mut();
-            let mut target=&mut *borrowed;
-            for index in path{
-                target=match target{V::Record(_,fields)=>&mut fields[*index],_=>script_error(13,"invalid Type field access")};
+            match root.as_ref(){
+                Slot::Local(cell)=>*record_at_mut(&mut cell.borrow_mut(),path)=v,
+                Slot::ListElement(value,key)=>{
+                    let list=list_ref(value);
+                    let mut borrowed=list.borrow_mut();
+                    let entry=borrowed.values.get_mut(key).unwrap_or_else(||script_error(9,"list element does not exist"));
+                    *record_at_mut(entry,path)=v;
+                }
+                _=>script_error(13,"invalid Type storage"),
             }
-            *target=v;
         }}
+}
+fn record_at<'a>(mut value:&'a V,path:&[usize])->&'a V{
+    for index in path{
+        value=match value{
+            V::Record(_,fields)=>&fields[*index],
+            _=>script_error(13,"invalid Type field access"),
+        };
+    }
+    value
+}
+fn record_at_mut<'a>(mut value:&'a mut V,path:&[usize])->&'a mut V{
+    for index in path{
+        value=match value{
+            V::Record(_,fields)=>&mut fields[*index],
+            _=>script_error(13,"invalid Type field access"),
+        };
+    }
+    value
 }
 fn record_field(root:&Slot,path:&[usize])->Slot{
     match root{
-        Slot::Local(cell)=>Slot::RecordField(cell.clone(),path.to_vec()),
-        Slot::RecordField(cell,parent)=>{
+        Slot::Local(_)|Slot::ListElement(..)=>Slot::RecordField(Box::new(root.clone()),path.to_vec()),
+        Slot::RecordField(owner,parent)=>{
             let mut indices=parent.clone();
             indices.extend_from_slice(path);
-            Slot::RecordField(cell.clone(),indices)
+            Slot::RecordField(owner.clone(),indices)
         }
         _=>script_error(13,"invalid Type storage"),
     }
 }
-// Collection elements are scalar or Variant scalars at this milestone.
-// Copy descriptors once; scalar values and whole Type reads already own their data.
+// Copy collection descriptors once. Whole Type reads already own their data.
 fn copy_value(value:V)->V{
     match value{
         V::Array(array)=>V::Array(Rc::new(RefCell::new(array.borrow().clone()))),
-        V::List(list)=>V::List(Rc::new(RefCell::new(list.borrow().clone()))),
+        V::List(list)=>{
+            let list=list.borrow();
+            let values=list.values.iter().map(|(key,value)|(key.clone(),read_value(value))).collect();
+            V::List(Rc::new(RefCell::new(BasicList{element:list.element,values,order:list.order.clone()})))
+        },
         scalar=>scalar,
     }
 }

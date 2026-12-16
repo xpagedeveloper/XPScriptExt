@@ -1,0 +1,100 @@
+Option Declare
+Type DetailInfo
+    Number As Long
+    Scores() As Long
+End Type
+Type PersonInfo
+    Name As String
+    Detail As DetailInfo
+End Type
+Public sharedItems List As PersonInfo
+Sub Main()
+    Dim people List As PersonInfo
+    Dim aliasItems List As PersonInfo
+    Dim person As PersonInfo
+    Dim copied As PersonInfo
+    person.Name = "original"
+    person.Detail.Number = 1
+    ReDim person.Detail.Scores(1 To 2)
+    person.Detail.Scores(1) = 10
+    people("a") = person
+    person.Name = "changed"
+    person.Detail.Scores(1) = 99
+    copied = people("a")
+    Print copied.Name
+    Print copied.Detail.Scores(1)
+    copied.Detail.Scores(1) = 50
+    Call Bump(people("a"))
+    Call Bump(ByVal(people("a")))
+    Call MutateList(ByVal(people))
+    aliasItems = people
+    Call MutateList(aliasItems)
+    copied = people("a")
+    Print copied.Detail.Number
+    Print copied.Detail.Scores(1)
+    people("b") = copied
+    Print ListCount(people)
+    ForAll item In people
+        Print ListTag(item)
+        item.Detail.Number = item.Detail.Number + 1
+        Call AddOne(item.Detail.Scores(1))
+    End ForAll
+    copied = people("a")
+    Print copied.Detail.Number
+    Print copied.Detail.Scores(1)
+    Call Managed(people)
+    copied = people("a")
+    Print copied.Detail.Number
+    Print IsElement(people("b"))
+    sharedItems("key") = copied
+    Call Saved()
+    Call Saved()
+    Print ListCount(sharedItems)
+    Erase people
+    Print ListCount(aliasItems)
+End Sub
+Sub AddOne(ByRef number As Long)
+    number = number + 1
+End Sub
+Sub Bump(ByRef item As PersonInfo)
+    item.Detail.Number = item.Detail.Number + 1
+    item.Detail.Scores(1) = item.Detail.Scores(1) + 1
+End Sub
+Sub MutateList(ByRef items List As PersonInfo)
+    Call Bump(items("a"))
+End Sub
+Sub Managed(items List As PersonInfo)
+    On Error Resume Next
+    ForAll item In items
+        If ListTag(item) = "a" Then
+            Call AddOne(item.Detail.Number)
+            Erase items("b")
+        End If
+    End ForAll
+    Call Removed(items,items("a"))
+End Sub
+Sub Removed(items List As PersonInfo,ByRef item As PersonInfo)
+    On Error Resume Next
+    Erase items("a")
+    item.Detail.Number = 77
+    Print Err()
+    Print IsElement(items("a"))
+    Dim restored As PersonInfo
+    restored.Detail.Number = 9
+    items("a") = restored
+    Call AddOne(item.Detail.Number)
+End Sub
+Sub Saved()
+    Static entries List As PersonInfo
+    Dim person As PersonInfo
+    If Not IsElement(entries("key")) Then
+        person = sharedItems("key")
+        entries("key") = person
+    End If
+    Call AddOneStored(entries("key"))
+    person = entries("key")
+    Print person.Detail.Number
+End Sub
+Sub AddOneStored(ByRef item As PersonInfo)
+    item.Detail.Number = item.Detail.Number + 1
+End Sub
