@@ -5,6 +5,7 @@ struct ScriptError {
     number:i32,
     description:String,
     procedure:&'static str,
+    file:&'static str,
     line:usize,
 }
 std::thread_local! {
@@ -32,8 +33,10 @@ fn error_description(number:i32)->String {
     }.into()
 }
 fn script_error(number:i32,description:impl Into<String>)->! {
-    let (procedure,line)=SOURCE_SITE.with(|s|s.get());
-    std::panic::resume_unwind(Box::new(ScriptError{number,description:description.into(),procedure,line}))
+    let (procedure,id)=SOURCE_SITE.with(|s|s.get());
+    let (file,line)=SOURCE_FILES.iter().find(|(_,first,count)|id>=*first&&id-*first<*count)
+        .map_or(("",id),|(file,first,_)|(*file,id-*first+1));
+    std::panic::resume_unwind(Box::new(ScriptError{number,description:description.into(),procedure,file,line}))
 }
 fn error_number(number:&V)->i32 {
     i32::try_from(integer(number)).unwrap_or_else(|_|script_error(6,"Error number overflow"))
@@ -57,7 +60,8 @@ fn catch_script<T>(f:impl FnOnce()->T)->Result<T,ScriptError> {
 }
 fn run_program(main:impl FnOnce()) {
     if let Err(error)=catch_script(main) {
-        eprintln!("XPScript error {} at {}:{}: {}",error.number,error.procedure,error.line,error.description);
+        eprintln!("XPScript error {} at {}:{}: {}",error.number,error.procedure.to_ascii_lowercase(),error.line,error.description);
+        if !error.file.is_empty(){eprintln!("Source: {}:{}",error.file,error.line);}
         std::process::exit(1);
     }
 }
@@ -109,6 +113,8 @@ fn error_builtin(name:&str,args:&[V])->V {
     LAST_ERROR.with(|s|{
         let state=s.borrow();
         match name {
+            "errfunc"=>V::Str(state.as_ref().map_or_else(String::new,|e|e.procedure.to_owned())),
+            "errfile"=>V::Str(state.as_ref().map_or_else(String::new,|e|e.file.to_owned())),
             "err"=>V::Integer(state.as_ref().map_or(0,|e|e.number)),
             "erl"=>V::Integer(state.as_ref().map_or(0,|e|i32::try_from(e.line).unwrap_or(i32::MAX))),
             "error"|"error$"=>V::Str(state.as_ref().map_or_else(String::new,|e|e.description.clone())),

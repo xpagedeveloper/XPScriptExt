@@ -43,6 +43,9 @@ fn execute() -> Result<i32, String> {
             for b in xpscriptext::builtins::BUILTINS.iter().filter(|b| b.name.to_ascii_lowercase().contains(&search.to_ascii_lowercase())) {
                 println!("{}({}) As {}: {}", b.name, b.parameters, b.returns, b.description);
             }
+            if xpscriptext::builtins::INCLUDE_DIRECTIVE.to_ascii_lowercase().contains(&search.to_ascii_lowercase()) {
+                println!("{}: {}",xpscriptext::builtins::INCLUDE_SYNTAX,xpscriptext::builtins::INCLUDE_DESCRIPTION);
+            }
             if xpscriptext::builtins::CHARSET_DIRECTIVE.to_ascii_lowercase().contains(&search.to_ascii_lowercase()) {
                 println!("{}: {}",xpscriptext::builtins::CHARSET_SYNTAX,xpscriptext::builtins::CHARSET_DESCRIPTION);
             }
@@ -73,7 +76,7 @@ fn execute() -> Result<i32, String> {
         }
     }
     let source = source.ok_or("missing source path")?;
-    let code = xpscriptext::compile_bytes(&fs::read(&source).map_err(|e| e.to_string())?)?;
+    let code = xpscriptext::compile_file(&source)?;
     let temp = Temp::new()?;
     let generated = temp.0.join("generated.rs");
     fs::write(&generated, code).map_err(|e| e.to_string())?;

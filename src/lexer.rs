@@ -1,7 +1,7 @@
 #[derive(Clone, Debug, PartialEq)]
 pub enum Kind { Word(String), Int(i64), Float(f64, String), Text(String), Sym(char), Rel(String), Newline, Eof }
 #[derive(Clone, Debug)]
-pub struct Token { pub kind: Kind, pub line: usize }
+pub struct Token { pub kind: Kind, pub line: usize, pub spelling: Option<String> }
 
 pub fn lex(source: &str) -> Result<Vec<Token>, String> {
     lex_text(source.strip_prefix('\u{feff}').unwrap_or(source))
@@ -12,6 +12,7 @@ pub(crate) fn lex_text(source: &str) -> Result<Vec<Token>, String> {
     let mut tokens = Vec::new();
     let mut line = 1;
     while let Some(c) = chars.next() {
+        let mut spelling=None;
         let kind = match c {
             '\r' => continue,
             '\n' => Kind::Newline,
@@ -35,6 +36,7 @@ pub(crate) fn lex_text(source: &str) -> Result<Vec<Token>, String> {
                     s.push(chars.next().unwrap());
                 }
                 if s.eq_ignore_ascii_case("error") && chars.peek()==Some(&'$') {s.push(chars.next().unwrap());}
+                spelling=Some(s.clone());
                 Kind::Word(s.to_ascii_lowercase())
             }
             c if c.is_ascii_digit() => {
@@ -59,10 +61,10 @@ pub(crate) fn lex_text(source: &str) -> Result<Vec<Token>, String> {
             _ => return Err(format!("line {line}: unsupported character {c:?}")),
         };
         let newline = kind == Kind::Newline;
-        tokens.push(Token { kind, line });
+        tokens.push(Token { kind, line, spelling });
         if newline { line += 1; }
     }
-    tokens.push(Token { kind: Kind::Eof, line });
+    tokens.push(Token { kind: Kind::Eof, line, spelling:None });
     Ok(tokens)
 }
 

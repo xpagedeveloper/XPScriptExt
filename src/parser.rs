@@ -27,7 +27,7 @@ impl Parser {
     fn name(&mut self) -> Res<String> {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
-                "dim"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|
+                "dim"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
                 "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"error$"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
@@ -68,6 +68,7 @@ impl Parser {
     }
     fn proc(&mut self) -> Res<Procedure> {
         let function = if self.word("function") { true } else { self.need_word("sub")?; false };
+        let spelling=self.tokens[self.pos].spelling.clone().unwrap_or_default();
         let name = self.name()?;
         self.need_sym('(')?;
         let mut params = Vec::new();
@@ -87,7 +88,7 @@ impl Parser {
         self.need_word("end")?;
         self.need_word(if function {"function"} else {"sub"})?;
         self.eol()?;
-        Ok(Procedure { name, params, returns, body })
+        Ok(Procedure { name, spelling, params, returns, body })
     }
     fn block(&mut self, function: bool) -> Res<Block> {
         let mut body=Vec::new();

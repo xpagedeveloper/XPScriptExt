@@ -7,6 +7,9 @@ type Scope = HashMap<String, Ty>;
 type Procs<'a> = HashMap<&'a str, &'a Procedure>;
 
 pub fn generate(program: &Program) -> Result<String, String> {
+    generate_with_sources(program,&[])
+}
+pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::SourceFile])->Result<String,String> {
     let mut procs = Procs::new();
     for p in &program.procedures {
         if procs.insert(&p.name, p).is_some() { return Err(format!("duplicate procedure {}", p.name)); }
@@ -16,6 +19,12 @@ pub fn generate(program: &Program) -> Result<String, String> {
     let mut out = String::from("#![allow(dead_code, unused_variables, unreachable_code)]\n");
     out.push_str(include_str!("runtime_source.rs"));
     out.push_str(include_str!("error_runtime.rs"));
+    out.push_str("const SOURCE_FILES:&[(&str,usize,usize)]=&[\n");
+    for f in files {
+        let name=f.path.file_name().unwrap_or_default().to_string_lossy();
+        writeln!(out,"({name:?},{},{}),",f.first,f.lines).unwrap();
+    }
+    out.push_str("];\n");
     out.push_str(include_str!("currency_runtime.rs"));
     out.push_str(include_str!("date_runtime.rs"));
     out.push_str(include_str!("operator_runtime.rs"));
@@ -33,7 +42,7 @@ pub fn generate(program: &Program) -> Result<String, String> {
         }
         let ret = if p.returns.is_some() {"V"} else {"()"};
         writeln!(out, "\nfn p_{}({}) -> {ret} {{", p.name, params.join(", ")).unwrap();
-        writeln!(out,"let __source_frame=SourceFrame::enter({:?});",p.name).unwrap();
+        writeln!(out,"let __source_frame=SourceFrame::enter({:?});",p.spelling).unwrap();
         if let Some(ty) = p.returns {
             if scope.insert(p.name.clone(), ty).is_some() { return Err("parameter conflicts with function result".into()); }
             writeln!(out, "let v_{} = slot(default_value(T::{ty:?}));", p.name).unwrap();
@@ -175,7 +184,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
         Expr::Null => "V::Null".into(), Expr::Empty => "V::Empty".into(),
         Expr::Var(n) => {
             if !scope.contains_key(n) {
-                if matches!(n.as_str(),"rnd"|"now"|"today"|"date"|"time"|"timer"|"err"|"erl"|"error"|"error$") { return call(n, &[], scope, procs, true); }
+                if matches!(n.as_str(),"rnd"|"now"|"today"|"date"|"time"|"timer"|"err"|"erl"|"error"|"error$"|"errfunc"|"errfile") { return call(n, &[], scope, procs, true); }
                 return Err(format!("undeclared variable {n}"));
             }
             format!("get(&v_{n})")
