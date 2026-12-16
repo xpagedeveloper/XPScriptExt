@@ -2,6 +2,10 @@
 
 A new BASIC-style native compiler written in Rust, using [XPscript](https://github.com/xpagedeveloper/XPscript/tree/394720a6a7fd7ee3c9be1dba78d051682758306f) as a read-only language and CLI reference.
 
+## Language reference
+
+The primary BASIC language reference is [HCL Domino Designer 14.0.0 LotusScript Language Reference](https://help.hcl-software.com/dom_designer/14.0.0/basic/LSAZ_CHAPTER_7_STATEMENTS_BUILTIN_FUNCTIONS_SUBS_DATA_TYPES_AND_DIRECTIVES.html). XPscript remains the read-only compatibility reference for its extensions, CLI, runtime APIs and intentional deviations from LotusScript. See the implementation TODO for compatibility rules.
+
 ## Bootstrap
 
 Lexer -> AST parser -> scoped semantic checks -> Rust source generation -> rustc -> native executable.

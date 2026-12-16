@@ -4,6 +4,14 @@ Reference only: [XPscript](https://github.com/xpagedeveloper/XPscript/tree/39472
 
 Each item requires positive and negative tests; unsupported features must fail explicitly. Do not mark parity complete until tested against the reference.
 
+## Normative references and compatibility
+
+- [HCL Domino Designer 14.0.0 LotusScript Language Reference](https://help.hcl-software.com/dom_designer/14.0.0/basic/LSAZ_CHAPTER_7_STATEMENTS_BUILTIN_FUNCTIONS_SUBS_DATA_TYPES_AND_DIRECTIVES.html): primary baseline for BASIC language statements, built-in functions and subs, data types, directives and their semantics.
+- XPscript: read-only reference for XPscript-specific behavior, extensions, application/runtime APIs and CLI parameters. Keep its existing behavior where it intentionally differs from LotusScript; record divergences explicitly rather than silently changing compatibility.
+- XPScriptExt: independent Rust implementation. Do not copy HCL documentation verbatim; record links and implement original code and tests.
+
+For each language feature, record the reference topic, expected behavior, XPscript deviations if any, implementation status and positive/negative regression tests. Verify scalar type widths, defaults, overflow, conversions and parameter passing first. In particular, do not assume the bootstrap Integer/Long widths match LotusScript or XPscript. Keep unresolved differences open until verified.
+
 ## Language
 - [ ] 01 Lexer implemented for ASCII identifiers, comments, escaped strings, CRLF/LF and physical line numbers. Full spans and reference parity pending.
 - [ ] 02 Initial AST and parser implemented; verify compatibility: Option Declare, Dim, assignment, Print, scalar types, arithmetic, Sub Main, Function, Call, ByVal, ByRef (default), function-name return.
