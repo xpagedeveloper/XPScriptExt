@@ -1,8 +1,11 @@
 #[test]
-fn shared_module_scalars(){
+fn shared_module_state(){
     let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/module-state.xps");
-    for _ in 0..2 {
-        let out=std::process::Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&source).output().unwrap();
+    for debug in [false,true] {
+        let mut cmd=std::process::Command::new(env!("CARGO_BIN_EXE_xpscriptext"));
+        cmd.arg("run").arg(&source);
+        if debug{cmd.arg("--debug");}
+        let out=cmd.output().unwrap();
         assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
         assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n0\n2\n12\n13\n0.3\nshared\n16\n15\n8\n3\n0\n9\n");
     }

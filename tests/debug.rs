@@ -112,3 +112,15 @@ fn native_panic_is_not_converted_to_a_script_error(){
     let err=stderr(&failed);
     assert!(err.contains("native compiler fixture")&&err.contains("generated.rs:2:"),"{err}");
 }
+
+#[test]
+fn debug_preserves_module_initialization_entry(){
+    let source="Dim values(2) As Long\nSub Main()\nPrint values(0)\nEnd Sub\n";
+    let plain=xpscriptext::compile(source).unwrap();
+    let traced=debug::with_enabled(true,||xpscriptext::compile(source)).unwrap();
+    assert!(plain.contains("run_program(|| { initialize_modules(); p_main(); })"));
+    assert!(traced.contains("install_native_debug_hook(); run_program(|| { initialize_modules(); p_main(); })"));
+    for code in [&plain,&traced]{
+        assert!(code.contains("set_source_line(1); m_values.with(|_|());"));
+    }
+}

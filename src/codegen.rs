@@ -78,7 +78,9 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         writeln!(out,"std::thread_local! {{ static m_{name}: Slot = slot({initial}); }}").unwrap();
         writeln!(initialize_modules,"set_source_line({line}); m_{name}.with(|_|());").unwrap();
     }
-    writeln!(out,"fn initialize_modules() {{ {initialize_modules} }}").unwrap();
+    if !program.module_variables.is_empty(){
+        writeln!(out,"fn initialize_modules() {{ {initialize_modules} }}").unwrap();
+    }
     for p in &program.procedures {
         let mut scope = module_scope.clone();
         let mut params = Vec::new();
@@ -107,11 +109,12 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         if p.returns.is_some() { writeln!(out, "get(&v_{})", p.name).unwrap(); }
         out.push_str("}\n");
     }
+    let entry=if program.module_variables.is_empty(){"p_main"}else{"|| { initialize_modules(); p_main(); }"};
     if crate::debug::enabled(){
         out.push_str(include_str!("native_debug_runtime.rs"));
-        out.push_str("fn main() { install_native_debug_hook(); run_program(|| { initialize_modules(); p_main(); }); }\n");
+        writeln!(out,"fn main() {{ install_native_debug_hook(); run_program({entry}); }}").unwrap();
     }else{
-        out.push_str("fn main() { run_program(|| { initialize_modules(); p_main(); }); }\n");
+        writeln!(out,"fn main() {{ run_program({entry}); }}").unwrap();
     }
     Ok(out)
 }
