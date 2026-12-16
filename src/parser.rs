@@ -28,7 +28,7 @@ impl Parser {
     fn name(&mut self) -> Res<String> {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
-                "dim"|"redim"|"preserve"|"erase"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
+                "const"|"dim"|"redim"|"preserve"|"erase"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
                 "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"select"|"case"|"is"|"forall"|"in"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"error$"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
@@ -72,9 +72,23 @@ impl Parser {
             }
             self.eol()?;
         }
+        let mut constants = Vec::new();
         let mut procedures = Vec::new();
-        while self.peek() != &Kind::Eof { procedures.push(self.proc()?); }
-        Ok(Program { procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
+        while self.peek() != &Kind::Eof {
+            if self.word("const") {
+                let line=self.line();
+                let (name,ty,value)=self.constant()?;
+                constants.push((line,name,ty,value));
+                self.eol()?;
+            }else{procedures.push(self.proc()?);}
+        }
+        Ok(Program { constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
+    }
+    fn constant(&mut self)->Res<(String,Option<Ty>,Expr)>{
+        let name=self.name()?;
+        let ty=if matches!(self.peek(),Kind::Word(s) if s=="as"){Some(self.ty()?)}else{None};
+        self.need_sym('=')?;
+        Ok((name,ty,self.expr(0)?))
     }
     fn proc(&mut self) -> Res<Procedure> {
         let function = if self.word("function") { true } else { self.need_word("sub")?; false };
@@ -178,6 +192,9 @@ impl Parser {
             let after=self.loop_condition()?;
             if before.is_some() && after.is_some(){return self.err("Do cannot have both pre-test and post-test conditions");}
             Stmt::Do{before,after,after_line,body}
+        } else if self.word("const") {
+            let (name,ty,value)=self.constant()?;
+            Stmt::Const(name,ty,value)
         } else if self.word("dim") {
             let name=self.name()?;
             if self.peek()==&Kind::Sym('('){

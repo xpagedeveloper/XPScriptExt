@@ -1,4 +1,5 @@
 mod flow;
+mod constant;
 use crate::ast::*;
 use std::collections::HashMap;
 use std::fmt::Write;
@@ -6,13 +7,14 @@ use std::fmt::Write;
 #[derive(Clone,Default)]
 struct Scope {
     types:HashMap<String,Ty>,
+    constants:HashMap<String,constant::Value>,
     arrays:std::collections::HashSet<String>,
 }
 impl Scope {
     fn new()->Self{Self::default()}
     fn get(&self,n:&str)->Option<&Ty>{self.types.get(n)}
-    fn contains_key(&self,n:&str)->bool{self.types.contains_key(n)}
-    fn insert(&mut self,n:String,ty:Ty)->Option<Ty>{self.types.insert(n,ty)}
+    fn contains_key(&self,n:&str)->bool{self.types.contains_key(n)||self.constants.contains_key(n)}
+    fn insert(&mut self,n:String,ty:Ty)->Option<Ty>{if self.constants.contains_key(&n){Some(ty)}else{self.types.insert(n,ty)}}
     fn insert_array(&mut self,n:&str,ty:Ty)->Result<(),String>{
         if self.contains_key(n){return Err(crate::debug::diagnostic(format!("duplicate variable {n}")));}
         self.types.insert(n.to_owned(),ty);self.arrays.insert(n.to_owned());Ok(())
@@ -46,6 +48,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     out.push_str("];\n");
     out.push_str(include_str!("currency_runtime.rs"));
     out.push_str(include_str!("date_runtime.rs"));
+    out.push_str(include_str!("local_clock_runtime.rs"));
     out.push_str(include_str!("operator_runtime.rs"));
     out.push_str(include_str!("random_runtime.rs"));
     out.push_str(include_str!("charset.rs"));
@@ -53,8 +56,13 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     writeln!(out, "const PROGRAM_COMPARE_NO_CASE: bool = {};", program.compare_no_case).unwrap();
     out.push_str(include_str!("encoding_runtime.rs"));
     out.push_str(include_str!("builtin_runtime.rs"));
+    let mut module_scope=Scope::new();
+    for (line,name,ty,value) in &program.constants {
+        if procs.contains_key(name.as_str()){return Err(crate::debug::diagnostic(format!("line {line}: constant conflicts with procedure {name}")));}
+        declare_constant(&mut module_scope,name,*ty,value).map_err(|e|format!("line {line}: {e}"))?;
+    }
     for p in &program.procedures {
-        let mut scope = Scope::new();
+        let mut scope = module_scope.clone();
         let mut params = Vec::new();
         for arg in &p.params {
             if arg.array {scope.insert_array(&arg.name,arg.ty)?;}
@@ -138,8 +146,15 @@ fn indices_code(indices:&[Expr],scope:&Scope,procs:&Procs<'_>)->Result<String,St
     let values=indices.iter().map(|e|expr(e,scope,procs)).collect::<Result<Vec<_>,_>>()?;
     Ok(format!("vec![{}]",values.join(",")))
 }
+fn declare_constant(scope:&mut Scope,name:&str,ty:Option<Ty>,value:&Expr)->Result<(),String>{
+    if scope.contains_key(name){return Err(crate::debug::diagnostic(format!("duplicate declaration {name}")));}
+    let value=constant::evaluate(value,ty,&scope.constants)?;
+    scope.constants.insert(name.to_owned(),value);
+    Ok(())
+}
 fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>, loops: &[LoopKind]) -> Result<String, String> {
     Ok(match stmt {
+        Stmt::Const(n,ty,value)=>{declare_constant(scope,n,*ty,value)?;String::new()}
         Stmt::Dim(n, ty) => {
             if scope.insert(n.clone(), *ty).is_some() { return Err(crate::debug::diagnostic(format!("duplicate variable {n}"))); }
             format!("let v_{n} = slot(default_value(T::{ty:?}));")
@@ -289,6 +304,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
         Expr::Bool(b) => format!("V::Bool({b})"),
         Expr::Null => "V::Null".into(), Expr::Empty => "V::Empty".into(),
         Expr::Var(n) => {
+            if let Some(code)=scope.constants.get(n){return Ok(code.emit());}
             if !scope.contains_key(n) {
                 if matches!(n.as_str(),"rnd"|"now"|"today"|"date"|"time"|"timer"|"err"|"erl"|"error"|"error$"|"errfunc"|"errfile") { return call(n, &[], scope, procs, true); }
                 return Err(crate::debug::diagnostic(format!("undeclared variable {n}")));
@@ -338,6 +354,10 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
                     }
                 }
                 if let Expr::Var(name) = arg {
+                    if scope.constants.contains_key(name){
+                        result.push(format!("slot(assign_value(T::{:?}, {}))",param.ty,expr(arg,scope,procs)?));
+                        continue;
+                    }
                     let ty = scope.get(name).ok_or_else(||crate::debug::diagnostic(format!("undeclared variable {name}")))?;
                     if scope.array_type(name).is_some()||*ty != param.ty { return Err(crate::debug::diagnostic(format!("ByRef type mismatch for {name}"))); }
                     result.push(format!("v_{name}.clone()"));

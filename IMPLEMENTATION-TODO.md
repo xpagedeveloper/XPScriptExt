@@ -160,7 +160,7 @@ The compiler workspace forbids unsafe Rust; every project crate must inherit the
 
 The owner has assigned this migration low priority in the late implementation backlog. Continue with Task 14c and the remaining core language, standard library and CLI implementation milestones before scheduling this hardening task. It is not a completion gate for Task 14 or the next implementation milestone. Reassess priority if a concrete security defect or release requirement emerges. The current workspace lint and release policy remain mandatory; do not introduce new project-owned unsafe Rust.
 
-- [ ] Replace the existing emitted local-clock FFI in src/date_runtime.rs with a reviewed safe cross-platform Rust API, preserve host-local time and TZ behavior, and retain native standalone executable deployment. Do not introduce runtime shell commands as a substitute.
+- [ ] Replace the existing emitted local-clock FFI in src/local_clock_runtime.rs with a reviewed safe cross-platform Rust API, preserve host-local time and TZ behavior, and retain native standalone executable deployment. Do not introduce runtime shell commands as a substitute.
 - [ ] Once the local-clock migration is complete, enforce forbid(unsafe_code) in all generated Rust source, including normal and debug executables. Verify all native targets and add a negative lint regression.
 
 - [ ] Evaluate Jiff (including `TimeZone::try_system()`) or another safe API, review licenses and security advisories, lock dependencies, and preserve static native deployment and release/debug settings. Preserve millisecond precision, fractional offsets, DST, and typed script errors. Review the exploratory tests on `feature/safe-local-time` before reusing them; they are not yet verified.
@@ -170,3 +170,11 @@ The Cargo workspace lint does not cover runtime fragments embedded as text and p
 ## Task 14c: Native array library
 
 All ten scoped functions (Array, Split, Join, ArrayAppend, ArrayGetIndex, ArrayReplace, ArrayUnique, ArraySlice, ArraySplice and ArraySort) are implemented, documented and covered by native regression tests. Linux branch CI 201 and pull request CI 202 passed. See docs/arrays.md and docs/functions/README.md. Full reference parity remains open: locale collation, general Option Compare semantics, allocated empty results, fixed-array splice resizing and reference-corpus verification. This milestone closes initial implementation, not those parity tasks. Native Windows and macOS verification remains pending.
+
+## Task 15: Constants and persistent state
+
+- [x] 15a: Initial native constants. Procedure-local and module-level declarations, inferred and explicit scalar types, compile-time scalar expressions, immutable reads, earlier constant aliases and ByRef temporary copies. Linux implementation CI run 49777961002 passed.
+- [ ] 15b: Module-level variables and shared state.
+- [ ] 15c: Static procedure variables.
+
+See docs/constants.md. Calls, Variant constants, Null/Empty, shadowing and full reference parity remain open. Native Windows and macOS verification remains pending. The existing local-clock adapter is isolated as an emitted-only fragment without changing its code.

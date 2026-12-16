@@ -1,0 +1,29 @@
+Const baseValue As Integer = 42
+Sub Main()
+    Const answer As Integer = 42
+    Const greeting = "hello"
+    Const flag = True
+    Const wide = 2147483648
+    Call Change(answer)
+    Print answer
+    On Error Resume Next
+    Const aliasValue = answer
+    Print aliasValue
+    Print greeting
+    Print flag
+    Print wide
+    Const calculated = (answer + 8) * 2
+    Const negative = -5
+    Const decimalValue As Currency = 0.1 + 0.2
+    Print calculated
+    Print negative
+    Print decimalValue
+    Print baseValue
+    Call ShowBase()
+End Sub
+Sub Change(value As Integer)
+    value = 0
+End Sub
+Sub ShowBase()
+    Print baseValue
+End Sub

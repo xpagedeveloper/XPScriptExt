@@ -21,6 +21,7 @@ pub enum Stmt {
     ReDim { name:String, ty:Option<Ty>, bounds:Vec<(Expr,Expr)>, preserve:bool },
     ArrayAssign { name:String, indices:Vec<Expr>, value:Expr },
     Erase(String),
+    Const(String, Option<Ty>, Expr),
     Dim(String, Ty), Assign(String, Expr), Print(Expr), Call(String, Vec<Expr>), Exit,
     If { branches: Vec<(usize, Expr, Block)>, otherwise: Block },
     Select { selector: Expr, cases: Vec<CaseArm>, otherwise: Block },
@@ -51,4 +52,4 @@ pub struct Procedure {
     pub body: Block,
 }
 #[derive(Clone, Debug)]
-pub struct Program { pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset, pub compare_no_case: bool }
+pub struct Program { pub constants: Vec<(usize, String, Option<Ty>, Expr)>, pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset, pub compare_no_case: bool }
