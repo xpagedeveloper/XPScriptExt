@@ -174,7 +174,7 @@ All ten scoped functions (Array, Split, Join, ArrayAppend, ArrayGetIndex, ArrayR
 ## Task 15: Constants and persistent state
 
 - [x] 15a: Initial native constants. Procedure-local and module-level declarations, inferred and explicit scalar types, compile-time scalar expressions, immutable reads, earlier constant aliases and ByRef temporary copies. Linux implementation CI run 49777961002 passed.
-- [ ] 15b: Module-level variables and shared state.
+- [ ] 15b: Module-level variables and shared state. Initial scalar and fixed/dynamic array declarations share persistent slots. Fixed module bounds are constant expressions checked during compilation. Scalar CI run 49782672548 passed. Array CI run 49782845260 failed because the generated entry point changed for programs without module variables. The correction preserves the existing entry point and adds debug module-state coverage. Fresh CI, shadowing and reference parity remain pending.
 - [ ] 15c: Static procedure variables.
 
 See docs/constants.md. Calls, Variant constants, Null/Empty, shadowing and full reference parity remain open. Native Windows and macOS verification remains pending. The existing local-clock adapter is isolated as an emitted-only fragment without changing its code.

@@ -61,6 +61,26 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         if procs.contains_key(name.as_str()){return Err(crate::debug::diagnostic(format!("line {line}: constant conflicts with procedure {name}")));}
         declare_constant(&mut module_scope,name,*ty,value).map_err(|e|format!("line {line}: {e}"))?;
     }
+    // Each generated program owns one slot per module declaration.
+    let mut initialize_modules=String::new();
+    for (line,name,ty,bounds) in &program.module_variables {
+        if procs.contains_key(name.as_str()) || module_scope.contains_key(name){
+            return Err(crate::debug::diagnostic(format!("line {line}: duplicate module declaration {name}")));
+        }
+        let initial=if let Some(bounds)=bounds {
+            let code=constant::array_bounds(bounds,&module_scope.constants).map_err(|e|format!("line {line}: {e}"))?;
+            module_scope.insert_array(name,*ty)?;
+            format!("array_new(T::{ty:?},{},{code})",bounds.is_empty())
+        }else{
+            module_scope.insert(name.clone(),*ty);
+            format!("default_value(T::{ty:?})")
+        };
+        writeln!(out,"std::thread_local! {{ static m_{name}: Slot = slot({initial}); }}").unwrap();
+        writeln!(initialize_modules,"set_source_line({line}); m_{name}.with(|_|());").unwrap();
+    }
+    if !program.module_variables.is_empty(){
+        writeln!(out,"fn initialize_modules() {{ {initialize_modules} }}").unwrap();
+    }
     for p in &program.procedures {
         let mut scope = module_scope.clone();
         let mut params = Vec::new();
@@ -72,6 +92,9 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         let ret = if p.returns.is_some() {"V"} else {"()"};
         writeln!(out, "\nfn p_{}({}) -> {ret} {{", p.name, params.join(", ")).unwrap();
         writeln!(out,"let __source_frame=SourceFrame::enter({:?});",p.spelling).unwrap();
+        for (_,name,_,_) in &program.module_variables {
+            writeln!(out,"let v_{name}=m_{name}.with(Clone::clone);").unwrap();
+        }
         if let Some(ty) = p.returns {
             if scope.insert(p.name.clone(), ty).is_some() { return Err(crate::debug::diagnostic("parameter conflicts with function result")); }
             writeln!(out, "let v_{} = slot(default_value(T::{ty:?}));", p.name).unwrap();
@@ -86,11 +109,12 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         if p.returns.is_some() { writeln!(out, "get(&v_{})", p.name).unwrap(); }
         out.push_str("}\n");
     }
+    let entry=if program.module_variables.is_empty(){"p_main"}else{"|| { initialize_modules(); p_main(); }"};
     if crate::debug::enabled(){
         out.push_str(include_str!("native_debug_runtime.rs"));
-        out.push_str("fn main() { install_native_debug_hook(); run_program(p_main); }\n");
+        writeln!(out,"fn main() {{ install_native_debug_hook(); run_program({entry}); }}").unwrap();
     }else{
-        out.push_str("fn main() { run_program(p_main); }\n");
+        writeln!(out,"fn main() {{ run_program({entry}); }}").unwrap();
     }
     Ok(out)
 }
