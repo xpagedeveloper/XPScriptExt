@@ -76,3 +76,7 @@ See the [individual function documentation](docs/functions/README.md) for execut
 ## Debug diagnostics
 
 Use `xpscriptext run --debug source.xps`, `xpscriptext compile source.xps --debug`, or `xpscriptext validate source.xps --debug` to diagnose compiler internals. Debug logging goes to stderr, preserves XPScript error semantics and does not change the symbol catalog. See [native debug diagnostics](docs/debug.md).
+
+## Rust safety and release policy
+
+The compiler workspace forbids unsafe Rust. Release builds and generated native programs use optimization level 3, fat LTO, one codegen unit and overflow checks. The existing generated local-clock FFI must be migrated before the emitted Rust can enforce the same unsafe prohibition. See [Rust build policy](docs/rust-build-policy.md).

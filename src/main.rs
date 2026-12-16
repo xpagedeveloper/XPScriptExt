@@ -100,6 +100,15 @@ fn execute() -> Result<i32, String> {
     if debug_mode{debug::install_compiler_panic_hook();}
     debug::with_enabled(debug_mode,||run_command(&cmd,source,output,program_args))
 }
+// Generated programs are built directly by rustc, outside Cargo's release profile.
+fn native_compiler(compiler:std::ffi::OsString,validate:bool,debug_mode:bool)->Command{
+    let mut command=Command::new(compiler);
+    command.args(["--edition=2021","--crate-name=xps_app",
+        "-C","opt-level=3","-C","lto=fat","-C","codegen-units=1","-C","overflow-checks=yes"]);
+    if validate{command.arg("--emit=metadata");}
+    if debug_mode{command.args(["-C","debuginfo=2"]);}
+    command
+}
 fn run_command(cmd:&str,source:PathBuf,output:Option<PathBuf>,program_args:Vec<String>)->Result<i32,String>{
     debug::trace(format_args!("command {cmd}; source {}",source.display()));
     let code = xpscriptext::compile_file(&source)?;
@@ -109,10 +118,7 @@ fn run_command(cmd:&str,source:PathBuf,output:Option<PathBuf>,program_args:Vec<S
     let executable = temp.0.join(if cfg!(windows) { "app.exe" } else { "app" });
     let compiler = env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
     debug::trace(format_args!("native compiler {:?}; generated Rust {}",compiler,generated.display()));
-    let mut rustc = Command::new(compiler);
-    rustc.arg("--edition=2021").arg("--crate-name=xps_app").arg("-C").arg("opt-level=2");
-    if cmd == "validate" { rustc.arg("--emit=metadata"); }
-    if debug::enabled(){rustc.args(["-C","debuginfo=2"]);}
+    let mut rustc = native_compiler(compiler,cmd=="validate",debug::enabled());
     // Preserve the actual Rust input only when an opt-in native build fails.
     temp.1=debug::enabled();
     let start=std::time::Instant::now();
@@ -160,6 +166,19 @@ fn main() -> ExitCode {
 }
 #[cfg(test)]
 mod tests {
+    #[test] fn native_release_policy(){
+        for validate in [false,true]{
+            for debug in [false,true]{
+                let command=super::native_compiler("rustc".into(),validate,debug);
+                let args=command.get_args().map(|a|a.to_str().unwrap()).collect::<Vec<_>>();
+                for option in ["opt-level=3","lto=fat","codegen-units=1","overflow-checks=yes"]{
+                    assert!(args.windows(2).any(|p|p==["-C",option]),"{option}: {args:?}");
+                }
+                assert_eq!(args.contains(&"--emit=metadata"),validate);
+                assert_eq!(args.contains(&"debuginfo=2"),debug);
+            }
+        }
+    }
     #[test] fn args_reference_split() {
         assert_eq!(super::split_args("first \"second value\"").unwrap(), ["first", "second value"]);
         assert!(super::split_args("\"oops").is_err());
