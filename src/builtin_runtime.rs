@@ -118,6 +118,7 @@ fn align_text(s: &str, width: usize, right: bool) -> String {
 }
 
 fn builtin(name: &str, args: Vec<V>) -> V {
+    if name == "rnd" { return rnd(&args); }
     let a = &args[0];
     match name {
         "len" => V::Integer(i32::try_from(text(a).encode_utf16().count()).expect("Integer overflow")),

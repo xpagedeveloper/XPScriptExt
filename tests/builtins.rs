@@ -58,3 +58,32 @@ fn scalar_type_inspection_regression() {
     assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),include_str!("type-inspection.expected").replace("\r\n","\n"));
 }
+
+#[test]
+fn random_function_regression() {
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/random.xps");
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(source).output().unwrap();
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    let raw=String::from_utf8(out.stdout).unwrap();
+    let lines=raw.lines().collect::<Vec<_>>();
+    assert_eq!(lines.len(),11);
+    let expected=[0.24866858415709278,0.11074397718102856,0.46701067987224587,
+        0.24866858415709278,0.24866858415709278,0.6681064659115423,0.14090729837348093,0.12551828945312568];
+    for (line,want) in lines.iter().zip(expected) {
+        let n=line.parse::<f64>().unwrap();
+        assert!((n-want).abs()<1e-14,"{n} != {want}");
+    }
+    assert_eq!(lines[8],"DOUBLE");
+    for line in &lines[9..] { assert!((0.0..1.0).contains(&line.parse::<f64>().unwrap())); }
+}
+#[test]
+fn rejects_invalid_random_syntax() {
+    for s in ["Print Randomize(1)", "Randomize 1,2", "Randomize(1,2)", "Print Rnd(1,2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\n{s}\nEnd Sub")).is_err(),"{s}");
+    }
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).args(["symbols","--search","randomize","--result-format","json"]).output().unwrap();
+    assert!(out.status.success());
+    let json=String::from_utf8(out.stdout).unwrap();
+    assert!(json.contains("\"kind\":\"keyword\""));
+    assert!(json.contains("\"returnType\":\"Void\""));
+}

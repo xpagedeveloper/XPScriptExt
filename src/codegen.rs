@@ -14,6 +14,7 @@ pub fn generate(program: &Program) -> Result<String, String> {
     if main.returns.is_some() || !main.params.is_empty() { return Err("entry point must be Sub Main()".into()); }
     let mut out = String::from("#![allow(dead_code, unused_variables, unreachable_code)]\n");
     out.push_str(include_str!("runtime_source.rs"));
+    out.push_str(include_str!("random_runtime.rs"));
     out.push_str(include_str!("builtin_runtime.rs"));
     for p in &program.procedures {
         let mut scope = Scope::new();
@@ -61,7 +62,10 @@ fn expr(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> Result<String, String> {
         Expr::Text(s) => format!("V::Str({s:?}.to_owned())"),
         Expr::Bool(b) => format!("V::Bool({b})"),
         Expr::Var(n) => {
-            if !scope.contains_key(n) { return Err(format!("undeclared variable {n}")); }
+            if !scope.contains_key(n) {
+                if n == "rnd" { return call(n, &[], scope, procs, true); }
+                return Err(format!("undeclared variable {n}"));
+            }
             format!("get(&v_{n})")
         }
         Expr::Call(n, args) => call(n, args, scope, procs, true)?,
@@ -90,6 +94,11 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
     if let Some(b) = crate::builtins::find(n) {
         if args.len() < b.min || args.len() > b.max {
             return Err(format!("{} expects {}..={} arguments, got {}", b.name, b.min, b.max, args.len()));
+        }
+        if b.returns == "Void" {
+            if value { return Err(format!("{} is a statement and cannot return a value", b.name)); }
+            let values = args.iter().map(|a| expr(a, scope, procs)).collect::<Result<Vec<_>, _>>()?;
+            return Ok(format!("randomize(vec![{}])", values.join(", ")));
         }
         if let Some(ty) = b.conversion {
             return Ok(format!("coerce(T::{ty:?}, {})", expr(&args[0], scope, procs)?));

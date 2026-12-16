@@ -1,0 +1,20 @@
+Option Declare
+Sub Main()
+    Randomize 1
+    Print Rnd()
+    Print Rnd(0)
+    Print Rnd
+    Randomize(1)
+    Print Rnd()
+    Call Randomize(-1)
+    Print Rnd()
+    Randomize 42
+    Print Rnd(-1)
+    Print Rnd(1)
+    Print Rnd(0)
+    Print TypeName(Rnd())
+    Randomize
+    Print Rnd()
+    Randomize()
+    Print Rnd()
+End Sub
