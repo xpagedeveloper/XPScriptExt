@@ -136,19 +136,23 @@ pub const INCLUDE_DESCRIPTION:&str="Include a source file at compile time, relat
 pub const CHARSET_DIRECTIVE: &str = "Option Charset";
 pub const CHARSET_SYNTAX: &str = "Option Charset \"charset\"";
 pub const CHARSET_DESCRIPTION: &str = "Select the program text charset; default UTF-8.";
+pub fn documentation_path(name:&str)->String {
+    let slug=if name.eq_ignore_ascii_case("Error$"){"error-dollar".to_owned()}else{name.to_ascii_lowercase()};
+    format!("docs/functions/{slug}.md")
+}
 pub fn json(search: &str) -> String {
     let mut rows = BUILTINS.iter().filter(|b| b.name.to_ascii_lowercase().contains(&search.to_ascii_lowercase())).map(|b| {
         let syntax = if b.returns == "Void" { format!("{} {}", b.name, b.parameters) } else { format!("{}({})", b.name, b.parameters) };
         let kind = if b.returns == "Void" { "keyword" } else { "function" };
-        format!(r#"{{"name":{},"qualifiedName":{},"kind":{},"syntax":{},"parameters":{},"description":{},"returnType":{},"writable":false,"source":"src/builtins.rs","section":{},"minArgs":{},"maxArgs":{},"status":"initial"}}"#,
-            quote(b.name), quote(b.name), quote(kind), quote(&syntax), quote(b.parameters), quote(b.description), quote(b.returns), quote(b.section), b.min, b.max)
+        format!(r#"{{"name":{},"qualifiedName":{},"kind":{},"syntax":{},"parameters":{},"description":{},"returnType":{},"writable":false,"source":"src/builtins.rs","section":{},"minArgs":{},"maxArgs":{},"status":"initial","documentation":{}}}"#,
+            quote(b.name), quote(b.name), quote(kind), quote(&syntax), quote(b.parameters), quote(b.description), quote(b.returns), quote(b.section), b.min, b.max, quote(&documentation_path(b.name)))
     }).collect::<Vec<_>>();
     if CHARSET_DIRECTIVE.to_ascii_lowercase().contains(&search.to_ascii_lowercase()) {
-        rows.push(format!(r#"{{"name":{},"qualifiedName":{},"kind":"directive","syntax":{},"parameters":"charset","description":{},"returnType":"Void","writable":false,"source":"src/parser.rs","section":"encoding","minArgs":1,"maxArgs":1,"status":"initial"}}"#,
+        rows.push(format!(r#"{{"name":{},"qualifiedName":{},"kind":"directive","syntax":{},"parameters":"charset","description":{},"returnType":"Void","writable":false,"source":"src/parser.rs","section":"encoding","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/text-encoding.md"}}"#,
             quote(CHARSET_DIRECTIVE),quote(CHARSET_DIRECTIVE),quote(CHARSET_SYNTAX),quote(CHARSET_DESCRIPTION)));
     }
     if INCLUDE_DIRECTIVE.to_ascii_lowercase().contains(&search.to_ascii_lowercase()) {
-        rows.push(format!(r#"{{"name":{},"qualifiedName":{},"kind":"directive","syntax":{},"parameters":"path","description":{},"returnType":"Void","writable":false,"source":"src/source.rs","section":"source","minArgs":1,"maxArgs":1,"status":"initial"}}"#,quote(INCLUDE_DIRECTIVE),quote(INCLUDE_DIRECTIVE),quote(INCLUDE_SYNTAX),quote(INCLUDE_DESCRIPTION)));
+        rows.push(format!(r#"{{"name":{},"qualifiedName":{},"kind":"directive","syntax":{},"parameters":"path","description":{},"returnType":"Void","writable":false,"source":"src/source.rs","section":"source","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/source-includes.md"}}"#,quote(INCLUDE_DIRECTIVE),quote(INCLUDE_DIRECTIVE),quote(INCLUDE_SYNTAX),quote(INCLUDE_DESCRIPTION)));
     }
     format!("[{}]", rows.join(","))
 }
