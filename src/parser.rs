@@ -84,9 +84,10 @@ impl Parser {
             }else if self.word("dim") || self.word("public") || self.word("private") {
                 let line=self.line();
                 let name=self.name()?;
-                let bounds=if self.peek()==&Kind::Sym('('){Some(self.array_bounds()?)}else{None};
+                let list=self.word("list");
+                let bounds=if !list&&self.peek()==&Kind::Sym('('){Some(self.array_bounds()?)}else{None};
                 let ty=self.ty()?;
-                module_variables.push((line,name,ty,bounds));
+                module_variables.push((line,name,ty,bounds,list));
                 self.eol()?;
             }else{procedures.push(self.proc()?);}
         }
@@ -209,8 +210,10 @@ impl Parser {
         } else if self.word("static") {
             if inline{return self.err("Static requires a procedure-level declaration");}
             let name=self.name()?;
-            let bounds=if self.peek()==&Kind::Sym('('){Some(self.array_bounds()?)}else{None};
-            Stmt::Static(name,self.ty()?,bounds)
+            if self.word("list"){Stmt::StaticList(name,self.ty()?)}else{
+                let bounds=if self.peek()==&Kind::Sym('('){Some(self.array_bounds()?)}else{None};
+                Stmt::Static(name,self.ty()?,bounds)
+            }
         } else if self.word("dim") {
             let name=self.name()?;
             if self.word("list"){

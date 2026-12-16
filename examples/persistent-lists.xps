@@ -1,0 +1,126 @@
+Option Declare
+Public globalItems List As Long
+Private hiddenItems List As Variant
+Dim bareItems List As String
+
+Sub Main()
+    Print ListCount(globalItems)
+    Print ListCount(hiddenItems)
+    Print ListCount(bareItems)
+    Call Populate()
+    Print globalItems("a")
+    Print IsNull(hiddenItems("null"))
+    Print bareItems("name")
+    Call Mutate(globalItems)
+    Call Mutate(ByVal(globalItems))
+    Print globalItems("a")
+    Call ShadowList()
+    Call ShadowScalar()
+    Call ShadowParameter(globalItems)
+    Print globalItems("a")
+    Call Saved()
+    Call Saved()
+    Call Other()
+    Call Other()
+    Call Nested()
+    Call Nested()
+    Call Managed()
+    Call Managed()
+    Print Visit(3)
+    Print Visit(1)
+    Call ShadowStatic()
+    Call ShadowStatic()
+    Print globalItems("a")
+    Call ClearGlobal()
+    Print ListCount(globalItems)
+End Sub
+
+Sub Populate()
+    On Error Resume Next
+    globalItems("a") = 1
+    hiddenItems("null") = Null
+    bareItems("name") = "shared"
+End Sub
+
+Sub Mutate(items List As Long)
+    items("a") = items("a") + 10
+End Sub
+
+Sub ShadowList()
+    Dim globalItems List As String
+    globalItems("a") = "local"
+    Print globalItems("a")
+End Sub
+
+Sub ShadowScalar()
+    On Error Resume Next
+    Dim globalItems As Long
+    globalItems = 7
+    Print globalItems
+End Sub
+
+Sub ShadowParameter(globalItems List As Long)
+    globalItems("a") = globalItems("a") + 1
+End Sub
+
+Sub Increment(ByRef value As Long)
+    value = value + 1
+End Sub
+
+Sub Saved()
+    Static entries List As Long
+    If Not IsElement(entries("key")) Then
+        entries("key") = 0
+    End If
+    Call Increment(entries("key"))
+    Print entries("key")
+End Sub
+
+Sub Other()
+    Static entries List As Long
+    Print ListCount(entries)
+    entries("other") = 1
+End Sub
+
+Sub Nested()
+    If False Then
+        Static entries List As Variant
+    End If
+    Print ListCount(entries)
+    entries("null") = Null
+    Print IsNull(entries("null"))
+End Sub
+
+Static Sub Managed()
+    On Error Resume Next
+    Dim entries List As Long
+    If Not IsElement(entries("key")) Then
+        entries("key") = 0
+    End If
+    ForAll item In entries
+        item = item + 1
+        Print ListTag(item)
+    End ForAll
+    Print entries("key")
+End Sub
+
+Static Function Visit(ByVal depth As Long) As Long
+    Dim visits List As Long
+    visits(depth) = depth
+    If depth > 1 Then
+        Visit = Visit(depth - 1)
+    Else
+        Visit = ListCount(visits)
+    End If
+End Function
+
+Sub ShadowStatic()
+    On Error Resume Next
+    Static globalItems List As String
+    Print ListCount(globalItems)
+    globalItems("a") = "persistent local"
+End Sub
+
+Sub ClearGlobal()
+    Erase globalItems
+End Sub
