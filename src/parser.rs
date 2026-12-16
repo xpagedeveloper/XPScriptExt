@@ -72,9 +72,23 @@ impl Parser {
             }
             self.eol()?;
         }
+        let mut constants = Vec::new();
         let mut procedures = Vec::new();
-        while self.peek() != &Kind::Eof { procedures.push(self.proc()?); }
-        Ok(Program { procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
+        while self.peek() != &Kind::Eof {
+            if self.word("const") {
+                let line=self.line();
+                let (name,ty,value)=self.constant()?;
+                constants.push((line,name,ty,value));
+                self.eol()?;
+            }else{procedures.push(self.proc()?);}
+        }
+        Ok(Program { constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
+    }
+    fn constant(&mut self)->Res<(String,Option<Ty>,Expr)>{
+        let name=self.name()?;
+        let ty=if matches!(self.peek(),Kind::Word(s) if s=="as"){Some(self.ty()?)}else{None};
+        self.need_sym('=')?;
+        Ok((name,ty,self.expr(0)?))
     }
     fn proc(&mut self) -> Res<Procedure> {
         let function = if self.word("function") { true } else { self.need_word("sub")?; false };
@@ -179,10 +193,8 @@ impl Parser {
             if before.is_some() && after.is_some(){return self.err("Do cannot have both pre-test and post-test conditions");}
             Stmt::Do{before,after,after_line,body}
         } else if self.word("const") {
-            let name=self.name()?;
-            let ty=if matches!(self.peek(),Kind::Word(s) if s=="as"){Some(self.ty()?)}else{None};
-            self.need_sym('=')?;
-            Stmt::Const(name,ty,self.expr(0)?)
+            let (name,ty,value)=self.constant()?;
+            Stmt::Const(name,ty,value)
         } else if self.word("dim") {
             let name=self.name()?;
             if self.peek()==&Kind::Sym('('){

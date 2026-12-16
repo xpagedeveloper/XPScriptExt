@@ -1,3 +1,4 @@
+Const baseValue As Integer = 42
 Sub Main()
     Const answer As Integer = 42
     Const greeting = "hello"
@@ -11,7 +12,12 @@ Sub Main()
     Print greeting
     Print flag
     Print wide
+    Print baseValue
+    Call ShowBase()
 End Sub
 Sub Change(value As Integer)
     value = 0
+End Sub
+Sub ShowBase()
+    Print baseValue
 End Sub

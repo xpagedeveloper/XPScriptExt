@@ -54,8 +54,13 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     writeln!(out, "const PROGRAM_COMPARE_NO_CASE: bool = {};", program.compare_no_case).unwrap();
     out.push_str(include_str!("encoding_runtime.rs"));
     out.push_str(include_str!("builtin_runtime.rs"));
+    let mut module_scope=Scope::new();
+    for (line,name,ty,value) in &program.constants {
+        if procs.contains_key(name.as_str()){return Err(crate::debug::diagnostic(format!("line {line}: constant conflicts with procedure {name}")));}
+        declare_constant(&mut module_scope,name,*ty,value).map_err(|e|format!("line {line}: {e}"))?;
+    }
     for p in &program.procedures {
-        let mut scope = Scope::new();
+        let mut scope = module_scope.clone();
         let mut params = Vec::new();
         for arg in &p.params {
             if arg.array {scope.insert_array(&arg.name,arg.ty)?;}
