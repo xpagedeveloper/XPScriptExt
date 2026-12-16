@@ -13,7 +13,7 @@ ArrayGetIndex(array, value [, compare])
 
 ## Behavior
 
-Returns a Long index or Null. Compares scalar text; an odd compare value enables case-insensitive comparison. The initial implementation uses invariant comparison; locale and Option Compare parity remain pending.
+Returns a Long index or Null. Compares scalar text; an odd compare value enables case-insensitive comparison. The default follows Option Compare Case or NoCase; an explicit compare argument overrides it. Comparison is invariant; host locale parity remains pending.
 
 ## Example
 
