@@ -28,7 +28,7 @@ impl Parser {
     fn name(&mut self) -> Res<String> {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
-                "const"|"dim"|"redim"|"preserve"|"erase"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
+                "const"|"static"|"dim"|"redim"|"preserve"|"erase"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
                 "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"select"|"case"|"is"|"forall"|"in"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"error$"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
@@ -117,11 +117,18 @@ impl Parser {
         }
         let returns = if function { Some(self.ty()?) } else { None };
         self.eol()?;
-        let body = self.block(function)?;
+        let mut body = Vec::new();
+        let mut static_variables = Vec::new();
+        for (line,stmt) in self.block(function)? {
+            match stmt {
+                Stmt::Static(name,ty,bounds)=>static_variables.push((line,name,ty,bounds)),
+                other=>body.push((line,other)),
+            }
+        }
         self.need_word("end")?;
         self.need_word(if function {"function"} else {"sub"})?;
         self.eol()?;
-        Ok(Procedure { name, spelling, params, returns, body })
+        Ok(Procedure { name, spelling, params, returns, body, static_variables })
     }
     fn block(&mut self, function: bool) -> Res<Block> {
         let mut body=Vec::new();
@@ -203,6 +210,11 @@ impl Parser {
         } else if self.word("const") {
             let (name,ty,value)=self.constant()?;
             Stmt::Const(name,ty,value)
+        } else if self.word("static") {
+            if inline{return self.err("Static requires a procedure-level declaration");}
+            let name=self.name()?;
+            let bounds=if self.peek()==&Kind::Sym('('){Some(self.array_bounds()?)}else{None};
+            Stmt::Static(name,self.ty()?,bounds)
         } else if self.word("dim") {
             let name=self.name()?;
             if self.peek()==&Kind::Sym('('){
