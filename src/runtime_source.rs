@@ -4,10 +4,16 @@ use std::{cell::RefCell, rc::Rc};
 enum V { Byte(u8), Integer(i32), Long(i64), Single(f32), Double(f64), Bool(bool), Str(String), Currency(Decimal), Date(BasicDate), Null, Empty, Array(Rc<RefCell<BasicArray>>) }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum T { Byte, Integer, Long, Single, Double, Boolean, String, Variant, Currency, Date }
-type Slot = Rc<RefCell<V>>;
-fn slot(v: V) -> Slot { Rc::new(RefCell::new(v)) }
-fn get(s: &Slot) -> V { s.borrow().clone() }
-fn put(s: &Slot, t: T, v: V) { *s.borrow_mut() = assign_value(t, v); }
+#[derive(Clone)]
+enum Slot { Local(Rc<RefCell<V>>), Element(V,Vec<V>) }
+fn slot(v: V) -> Slot { Slot::Local(Rc::new(RefCell::new(v))) }
+fn get(s: &Slot) -> V {
+    match s {Slot::Local(v)=>v.borrow().clone(),Slot::Element(array,indices)=>array_get(array.clone(),indices.clone())}
+}
+fn put(s: &Slot, t: T, v: V) {
+    let v=assign_value(t,v);
+    match s {Slot::Local(cell)=>*cell.borrow_mut()=v,Slot::Element(array,indices)=>array_set(array.clone(),indices.clone(),v)}
+}
 fn int_literal(n: i64) -> V {
     match i32::try_from(n) { Ok(n) => V::Integer(n), Err(_) => V::Long(n) }
 }

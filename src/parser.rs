@@ -29,7 +29,7 @@ impl Parser {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
                 "dim"|"redim"|"preserve"|"erase"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
-                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"select"|"case"|"is"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"error$"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
+                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"select"|"case"|"is"|"forall"|"in"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"error$"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
     }
@@ -82,8 +82,9 @@ impl Parser {
             loop {
                 let by_ref = if self.word("byval") { false } else { self.word("byref"); true };
                 let name = self.name()?;
+                let array=if self.sym('('){self.need_sym(')')?;true}else{false};
                 let ty = self.ty()?;
-                params.push(Param { name, ty, by_ref });
+                params.push(Param { name, ty, by_ref, array });
                 if self.sym(')') { break; }
                 self.need_sym(',')?;
             }
@@ -138,6 +139,15 @@ impl Parser {
         } else if self.word("select") {
             if inline{return self.err("Select Case requires a multiline block");}
             self.select_statement(function)?
+        } else if self.word("forall") {
+            if inline{return self.err("ForAll requires a multiline block");}
+            let variable=self.name()?;
+            self.need_word("in")?;
+            let collection=self.expr(0)?;
+            self.eol()?;
+            let body=self.block(function)?;
+            self.need_word("end")?;self.need_word("forall")?;
+            Stmt::ForAll{variable,collection,body}
         } else if self.word("for") {
             if inline {return self.err("For requires a multiline block");}
             let variable=self.name()?;self.need_sym('=')?;
@@ -189,7 +199,8 @@ impl Parser {
         } else if self.word("call") {
             let n=self.name()?;Stmt::Call(n,self.args()?)
         } else if self.word("exit") {
-            if self.word("for"){Stmt::ExitLoop(LoopKind::For)}
+            if self.word("forall"){Stmt::ExitLoop(LoopKind::ForAll)}
+            else if self.word("for"){Stmt::ExitLoop(LoopKind::For)}
             else if self.word("while"){Stmt::ExitLoop(LoopKind::While)}
             else if self.word("do"){Stmt::ExitLoop(LoopKind::Do)}
             else {self.need_word(if function {"function"} else {"sub"})?;Stmt::Exit}

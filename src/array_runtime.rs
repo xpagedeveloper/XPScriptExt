@@ -103,3 +103,43 @@ fn array_erase(value:V){
     if array.dynamic{array.bounds.clear();array.data=Vec::new();}
     else{let element=array.element;for cell in &mut array.data{*cell=default_value(element);}}
 }
+
+
+fn array_checked(value:V,element:T)->V{
+    if array_ref(&value).borrow().element!=element{script_error(13,"array element type mismatch");}
+    value
+}
+fn element_slot(value:V,indices:Vec<V>,element:T)->Slot{
+    {
+        let array=array_ref(&value);
+        let array=array.borrow();
+        if array.element!=element{script_error(13,"ByRef array element type mismatch");}
+        array.offset(&indices);
+    }
+    // Evaluate subscripts once, but resolve the selected cell against current storage.
+    Slot::Element(value,indices)
+}
+fn array_snapshot(value:V)->Vec<V>{
+    let array=array_ref(&value);
+    let array=array.borrow();
+    array.allocated();
+    if array.bounds.len()!=1{script_error(13,"ForAll supports only one-dimensional arrays");}
+    array.data.clone()
+}
+fn forall_snapshot(value:V)->V{
+    let data=array_snapshot(value);
+    // Keep CFG iteration state in ordinary hidden locals, so Resume and GoSub reuse it.
+    let upper=data.len() as i32-1;
+    V::Array(Rc::new(RefCell::new(BasicArray{element:T::Variant,dynamic:false,bounds:vec![(0,upper)],data})))
+}
+fn forall_advance(snapshot:&Slot,cursor:&Slot,alias:&Slot)->bool{
+    let value=get(snapshot);
+    let array=array_ref(&value);
+    let array=array.borrow();
+    let index=integer(&get(cursor)) as usize;
+    if let Some(value)=array.data.get(index){
+        put(alias,T::Variant,value.clone());
+        put(cursor,T::Long,V::Long(index as i64+1));
+        true
+    }else{false}
+}

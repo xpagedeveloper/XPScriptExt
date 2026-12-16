@@ -24,6 +24,7 @@ pub enum Stmt {
     Dim(String, Ty), Assign(String, Expr), Print(Expr), Call(String, Vec<Expr>), Exit,
     If { branches: Vec<(usize, Expr, Block)>, otherwise: Block },
     Select { selector: Expr, cases: Vec<CaseArm>, otherwise: Block },
+    ForAll { variable:String, collection:Expr, body:Block },
     For { variable: String, start: Expr, end: Expr, step: Expr, body: Block },
     While { condition: Expr, body: Block },
     Do { before: Option<(bool, Expr)>, after: Option<(bool, Expr)>, after_line: usize, body: Block },
@@ -34,7 +35,7 @@ pub enum Stmt {
     OnErrorResumeNext, Resume(ResumeTarget),
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LoopKind { For, While, Do }
+pub enum LoopKind { For, ForAll, While, Do }
 #[derive(Clone, Debug)]
 pub enum ResumeTarget { Current, Next, Label(String) }
 #[derive(Clone, Debug)]
@@ -43,7 +44,7 @@ pub enum CaseCondition { Equal(Expr), Range(Expr,Expr), Rel(String,Expr) }
 pub struct CaseArm { pub line:usize, pub conditions:Vec<CaseCondition>, pub body:Block }
 pub type Block = Vec<(usize, Stmt)>;
 #[derive(Clone, Debug)]
-pub struct Param { pub name: String, pub ty: Ty, pub by_ref: bool }
+pub struct Param { pub name: String, pub ty: Ty, pub by_ref: bool, pub array:bool }
 #[derive(Clone, Debug)]
 pub struct Procedure {
     pub name: String, pub spelling: String, pub params: Vec<Param>, pub returns: Option<Ty>,

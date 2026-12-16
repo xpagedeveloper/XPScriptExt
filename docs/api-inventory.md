@@ -61,3 +61,5 @@ CI checks snapshot equality, page coverage, signatures and native execution of a
 Select Case, Case, Case Else and End Select are exported as language keywords, separate from the 112 registered built-ins. Their arity fields refer to the grammar parameter (one expression or condition list), not callable function arguments. See [Select Case](select-case.md).
 
 LBound, UBound and IsArray are registered built-ins with individual runnable references. Dim, ReDim, ReDim Preserve, Erase and Option Base are language entries linked to [arrays.md](arrays.md). The catalog also documents array-aware type inspection. Function count: 115; full symbol count: 126.
+
+ForAll, End ForAll and Exit ForAll are language keywords linked to [arrays.md](arrays.md). The catalog contains 129 symbols and 115 registered built-ins. Array-valued calls use the existing function and procedure model.

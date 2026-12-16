@@ -29,6 +29,47 @@ ReDim allocates or replaces storage. As in the XPscript runtime, an allocated ar
 
 LBound and UBound accept an optional one-based dimension number. IsArray recognizes array descriptors; TypeName returns ARRAY, DataType returns 8192, and IsScalar/IsNumeric return False. The same array can be referenced by a Variant alias; mutations are shared. Direct indexed assignment coerces elements to the declared element type. Indexing and resizing errors use typed script errors, including 9 for invalid bounds or indices and 6 for allocation limits/overflow. Failed resizing leaves the previous array intact. On Error, Resume, Erl and source-origin APIs work through the direct and CFG code paths. The implementation caps total elements per array at 1,048,576 to limit allocation pressure.
 
-This initial array task covers declarations, allocation, typed indexed access, resizing, clearing and bounds/inspection. Array-valued assignment to a declared array, explicit array parameters and returns, nested array values, ByRef element aliases, ForAll, Split/Join and the remaining array library are follow-up tasks. Locale/managed interop parity and native Windows/macOS verification remain pending.
+Array-valued assignment, parameters, Variant returns, ByRef elements and one-dimensional ForAll are implemented. Nested array values, Split/Join and the remaining array library are follow-up tasks. Locale/managed interop parity and native Windows/macOS verification remain pending.
 
 Reference: XPscript CoreCompatibilityRuntimeSource.cs (LSArray), CoreCompatibilityTranspiler.cs, and samples/core-language.xps.
+
+## Array values and procedure calls
+
+```xps
+Function CreateValues() As Variant
+    Dim values(1 To 2) As Long
+    values(1) = 10
+    values(2) = 20
+    CreateValues = values
+End Function
+
+Sub Increment(ByRef value As Long)
+    value = value + 1
+End Sub
+
+Sub Touch(values() As Long)
+    Call Increment(values(1))
+End Sub
+
+Sub Main()
+    Dim values() As Long
+    values = CreateValues()
+    Call Touch(values)
+    ForAll item In values
+        Print item
+    End ForAll
+End Sub
+```
+
+Expected output:
+
+```text
+11
+20
+```
+
+Whole-array assignment shares the source descriptor, rather than copying all elements. Typed array assignments and explicit array parameters require matching element types. A Variant can hold an array descriptor. Functions return arrays through As Variant, matching the existing value model. Explicit array parameter syntax is name() As type. As in XPscript's parameter lowering, both ByVal and ByRef array parameters share element mutations but rebinding the parameter itself is local to the procedure. Scalar ByRef arguments can reference indexed array elements; subscripts evaluate once at call entry and the selected cell is read/written directly, including when a later error unwinds the procedure. Access after a resize checks current bounds. ByVal scalar parameters receive a converted copy.
+
+## ForAll
+
+ForAll item In collection ... End ForAll creates a block-local Variant alias. Exit ForAll leaves the nearest matching loop. Only one-dimensional allocated arrays are accepted; multidimensional values raise error 13, unallocated arrays raise error 9. Values are visited in ascending subscript order. The current native implementation takes a shallow snapshot at entry; assignment to the loop alias changes that local value, not the array element. This deliberately keeps iteration stable during resizing or mutation; full reference mutation-during-enumeration parity is pending. The CFG saves its cursor and snapshot in continuation locals so Resume and GoSub restore the correct loop state. Future lists and other iterable types will extend this loop model.
