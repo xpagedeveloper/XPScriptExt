@@ -118,7 +118,8 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         let mut scope = module_scope.procedure_scope();
         let mut params = Vec::new();
         for arg in &p.params {
-            if arg.array {scope.insert_array(&arg.name,arg.ty)?;}
+            if arg.list {scope.insert_list(&arg.name,arg.ty)?;}
+            else if arg.array {scope.insert_array(&arg.name,arg.ty)?;}
             else if scope.insert(arg.name.clone(), arg.ty).is_some() { return Err(crate::debug::diagnostic(format!("duplicate parameter {}", arg.name))); }
             params.push(format!("v_{}: Slot", arg.name));
         }
@@ -347,7 +348,14 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             format!("array_erase(get(&v_{name}));")
         }
         Stmt::Assign(n, e) => {
-            if scope.list_type(n).is_some(){return Err(crate::debug::diagnostic("whole-list assignment is not supported yet"));}
+            if let Some(ty)=scope.list_type(n){
+                if let Expr::Var(source)=e{
+                    if scope.list_type(source)==Some(ty){
+                        return Ok(format!("put(&v_{n},T::Variant,get(&v_{source}));"));
+                    }
+                }
+                return Err(crate::debug::diagnostic("whole-list assignment requires a declared list of the same element type"));
+            }
             if let Some(ty)=scope.array_type(n){
                 // Array values may come from a variable or a Variant-returning call.
                 if !matches!(e,Expr::Var(_)|Expr::Call(..)){return Err(crate::debug::diagnostic("whole-array assignment requires an array value"));}
@@ -508,6 +516,7 @@ fn currency_expr(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> Result<String,St
     })
 }
 fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -> Result<String, String> {
+    if n=="byval"{return Err(crate::debug::diagnostic("ByVal(expression) is only supported as a procedure argument"));}
     if scope.list_type(n).is_some(){
         if !value{return Err(crate::debug::diagnostic("list indexing is not a procedure call"));}
         return Ok(format!("list_get(get(&v_{n}),{})",list_key_code(args,scope,procs)?));
@@ -521,17 +530,39 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
         if p.params.len() != args.len() { return Err(crate::debug::diagnostic(format!("wrong argument count for {n}"))); }
         let mut result = Vec::new();
         for (param, arg) in p.params.iter().zip(args) {
+            // Collapse call-site ByVal wrappers before choosing a single copy path.
+            let mut arg=arg;
+            let mut copy=!param.by_ref;
+            while let Expr::Call(name,inner)=arg{
+                if name!="byval"{break;}
+                if inner.len()!=1{return Err(crate::debug::diagnostic("ByVal expects exactly one expression"));}
+                copy=true;arg=&inner[0];
+            }
+            if param.list{
+                let Expr::Var(name)=arg else{return Err(crate::debug::diagnostic("list parameter requires a declared list"));};
+                if scope.list_type(name)!=Some(param.ty){return Err(crate::debug::diagnostic("list parameter requires a list of the same element type"));}
+                let value=format!("get(&v_{name})");
+                let value=if copy{format!("copy_value({value})")}else{value};
+                result.push(format!("slot({value})"));
+                continue;
+            }
             if param.array {
                 if let Expr::Var(name)=arg {
                     if !scope.is_indexable(name){return Err(crate::debug::diagnostic("array parameter requires an array value"));}
                     if scope.array_type(name).is_some_and(|t|t!=param.ty){return Err(crate::debug::diagnostic("array parameter element type mismatch"));}
                 }
-                result.push(format!("slot(array_checked({},T::{:?}))",expr(arg,scope,procs)?,param.ty));
+                let value=format!("array_checked({},T::{:?})",expr(arg,scope,procs)?,param.ty);
+                let value=if copy{format!("copy_value({value})")}else{value};
+                result.push(format!("slot({value})"));
                 continue;
             }
-            if param.by_ref {
+            if !copy {
                 if let Expr::Call(name,indices)=arg {
-                    if scope.list_type(name).is_some(){return Err(crate::debug::diagnostic("ByRef list elements are not supported yet"));}
+                    if let Some(ty)=scope.list_type(name){
+                        if ty!=param.ty{return Err(crate::debug::diagnostic("ByRef list element type mismatch"));}
+                        result.push(format!("list_element_slot(get(&v_{name}),{},T::{:?})",list_key_code(indices,scope,procs)?,param.ty));
+                        continue;
+                    }
                     if scope.array_type(name).is_some()||(scope.get(name)==Some(&Ty::Variant)&&!procs.contains_key(name.as_str())&&crate::builtins::find(name).is_none()){
                         if scope.array_type(name).is_some_and(|t|t!=param.ty){return Err(crate::debug::diagnostic("ByRef array element type mismatch"));}
                         result.push(format!("element_slot(get(&v_{name}),{},T::{:?})",indices_code(indices,scope,procs)?,param.ty));
@@ -550,7 +581,9 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
                 }
             }
             if param.ty!=Ty::Variant && matches!(arg,Expr::Null) { return Err(crate::debug::diagnostic("Null requires a Variant parameter")); }
-            result.push(format!("slot(assign_value(T::{:?}, {}))", param.ty, if param.ty==Ty::Currency {currency_expr(arg,scope,procs)?}else{expr(arg, scope, procs)?}));
+            let value=if param.ty==Ty::Currency {currency_expr(arg,scope,procs)?}else{expr(arg, scope, procs)?};
+            let value=if copy{format!("copy_value({value})")}else{value};
+            result.push(format!("slot(assign_value(T::{:?}, {value}))",param.ty));
         }
         return Ok(format!("p_{n}({})", result.join(", ")));
     }

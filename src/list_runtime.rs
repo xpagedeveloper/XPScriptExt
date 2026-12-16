@@ -1,5 +1,5 @@
 // Native lists use hashed lookup and preserve insertion order separately.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 struct BasicList {
     element:T,
     values:std::collections::HashMap<String,V>,
@@ -75,4 +75,15 @@ fn list_forall_advance(list:&Slot,snapshot:&Slot,cursor:&Slot,tag:&Slot)->bool{
 fn list_count(value:&V)->V{
     let count=list_ref(value).borrow().values.len();
     V::Long(i64::try_from(count).unwrap_or_else(|_|script_error(6,"list count overflow")))
+}
+
+fn list_element_slot(value:V,tag:V,element:T)->Slot{
+    let key=text(&tag);
+    {
+        let list=list_ref(&value);
+        let list=list.borrow();
+        if list.element!=element{script_error(13,"ByRef list element type mismatch");}
+        if !list.values.contains_key(&key){script_error(9,"list element does not exist");}
+    }
+    Slot::ListElement(value,key)
 }

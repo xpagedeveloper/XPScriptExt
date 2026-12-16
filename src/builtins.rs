@@ -217,6 +217,9 @@ pub fn json(search: &str) -> String {
     if "dim list".contains(&search.to_ascii_lowercase()) {
         rows.push(r#"{"name":"Dim List","qualifiedName":"Dim List","kind":"keyword","syntax":"Dim name List As type","parameters":"declaration","description":"Declare a procedure-local typed list with string tags.","returnType":"Void","writable":false,"source":"src/parser.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/lists.md"}"#.into());
     }
+    if "byval".contains(&search.to_ascii_lowercase()) {
+        rows.push(r#"{"name":"ByVal","qualifiedName":"ByVal","kind":"keyword","syntax":"ByVal(expression)","parameters":"expression","description":"Copy a procedure argument once, overriding default ByRef; explicit ByVal parameters use the same copy semantics.","returnType":"Void","writable":false,"source":"src/codegen.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/parameter-copy.md"}"#.into());
+    }
     format!("[{}]", rows.join(","))
 }
 #[cfg(test)]

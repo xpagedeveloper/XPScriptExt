@@ -104,3 +104,38 @@ fn invalid_list_count(){
         assert!(xpscriptext::compile(source).is_err(),"{source}");
     }
 }
+
+#[test]
+fn list_parameters_and_explicit_copies(){
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/list-parameters.xps");
+    for debug in [false,true]{
+        let mut cmd=std::process::Command::new(env!("CARGO_BIN_EXE_xpscriptext"));
+        cmd.arg("run").arg(&source);
+        if debug{cmd.arg("--debug");}
+        let out=cmd.output().unwrap();
+        assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"2\n2\n2\n1\n1\n3\n3\n9\noriginal\noriginal\nchanged\n5\n5\n5\n6\n6\n8\n9\n0\nkey\n11\n");
+    }
+}
+#[test]
+fn byval_copy_is_generated_once(){
+    let source="Sub Touch(ByVal x List As Long)\nEnd Sub\nSub Main()\nDim x List As Long\nCall Touch(ByVal(ByVal(x)))\nEnd Sub";
+    let generated=xpscriptext::compile(source).unwrap();
+    assert!(generated.contains("p_touch(slot(copy_value(get(&v_x))))"));
+    assert!(!generated.contains("copy_value(copy_value("));
+}
+#[test]
+fn invalid_list_parameters_and_byval(){
+    for source in [
+        "Sub Main()\nDim x List As String\nCall Touch(x)\nEnd Sub\nSub Touch(x List As Long)\nEnd Sub",
+        "Sub Main()\nDim x(1) As Long\nCall Touch(x)\nEnd Sub\nSub Touch(x List As Long)\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nCall Touch(x(1))\nEnd Sub\nSub Touch(x As String)\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nDim y List As String\nx=y\nEnd Sub",
+        "Sub Main()\nCall Touch(ByVal())\nEnd Sub\nSub Touch(x As Long)\nEnd Sub",
+        "Sub Main()\nCall Touch(ByVal(1,2))\nEnd Sub\nSub Touch(x As Long)\nEnd Sub",
+        "Sub Main()\nPrint ByVal(1)\nEnd Sub",
+        "Sub Main()\nEnd Sub\nSub Touch(x() List As Long)\nEnd Sub",
+    ]{
+        assert!(xpscriptext::compile(source).is_err(),"{source}");
+    }
+}

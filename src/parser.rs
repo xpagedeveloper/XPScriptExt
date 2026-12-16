@@ -110,8 +110,10 @@ impl Parser {
                 let by_ref = if self.word("byval") { false } else { self.word("byref"); true };
                 let name = self.name()?;
                 let array=if self.sym('('){self.need_sym(')')?;true}else{false};
+                let list=self.word("list");
+                if array&&list{return self.err("parameter cannot be both an array and a list");}
                 let ty = self.ty()?;
-                params.push(Param { name, ty, by_ref, array });
+                params.push(Param { name, ty, by_ref, array, list });
                 if self.sym(')') { break; }
                 self.need_sym(',')?;
             }

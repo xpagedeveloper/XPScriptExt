@@ -48,7 +48,7 @@ pub enum CaseCondition { Equal(Expr), Range(Expr,Expr), Rel(String,Expr) }
 pub struct CaseArm { pub line:usize, pub conditions:Vec<CaseCondition>, pub body:Block }
 pub type Block = Vec<(usize, Stmt)>;
 #[derive(Clone, Debug)]
-pub struct Param { pub name: String, pub ty: Ty, pub by_ref: bool, pub array:bool }
+pub struct Param { pub name: String, pub ty: Ty, pub by_ref: bool, pub array:bool, pub list:bool }
 #[derive(Clone, Debug)]
 pub struct Procedure {
     pub name: String, pub spelling: String, pub params: Vec<Param>, pub returns: Option<Ty>,
