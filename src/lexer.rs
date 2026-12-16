@@ -4,7 +4,10 @@ pub enum Kind { Word(String), Int(i64), Float(f64, String), Text(String), Sym(ch
 pub struct Token { pub kind: Kind, pub line: usize }
 
 pub fn lex(source: &str) -> Result<Vec<Token>, String> {
-    let source = source.strip_prefix('\u{feff}').unwrap_or(source);
+    lex_text(source.strip_prefix('\u{feff}').unwrap_or(source))
+}
+
+pub(crate) fn lex_text(source: &str) -> Result<Vec<Token>, String> {
     let mut chars = source.chars().peekable();
     let mut tokens = Vec::new();
     let mut line = 1;

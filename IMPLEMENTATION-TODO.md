@@ -75,3 +75,5 @@ Task 7a implements Variant locals/parameters/results, distinct Null and Empty, i
 Task 7b adds decimal Currency, CCur and typed decimal arithmetic. Full CLR decimal intermediate range and culture parity remain open; see BUILTINS-TODO.md. Date follows.
 
 Task 7c adds the Date type, CDate/CDat/CVDate, IsDate, OLE Automation conversions and ISO formatting. Date/time functions, locale and comparison parity remain pending. All project documentation must be written in English; Ponytail full mode is required for implementation choices.
+
+Shared BOM-aware text input decoding is implemented and used by compiler source loading. UTF-8/UTF-16 BOMs override fallback decoding; malformed Unicode and unsupported UTF-32 BOMs fail. Future text file readers must reuse the decoder; stream/preamble writing tests remain pending. Binary and Base64 payloads are not stripped.

@@ -409,3 +409,5 @@ XPscript uses CLR decimal (96-bit coefficient, scale 0..28), rather than LotusSc
 ## Task 7c: Date
 
 Date stores Gregorian calendar date/time in milliseconds from year 1 through 9999, with the XPscript default of 0001-01-01. CDate, CDat and CVDate support OLE Automation serials, numeric strings, Empty and invariant ISO date/time text. CDbl converts Date to an OLE Automation serial with its negative-fraction convention. IsDate checks Date values and supported text. DataType 7 and TypeName DATE preserve identity in Variant and procedure arguments. ISO formatting is deterministic rather than locale-dependent. Null and invalid dates fail explicitly. Locale-dependent parsing, sub-millisecond precision, date comparisons and calendar arithmetic remain pending. Date/time functions are the next task. Reference: XPScriptRuntimeSource.cs, ReferenceRuntimeExtensionsSource.cs and AdvancedXPScriptTranspiler.cs at the pinned XPscript revision.
+
+BOM-aware text input decoding is shared with the existing charset codecs. Base64 and byte-string functions retain exact payload semantics; file stream integration remains pending. See docs/text-encoding.md.

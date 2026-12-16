@@ -73,7 +73,7 @@ fn execute() -> Result<i32, String> {
         }
     }
     let source = source.ok_or("missing source path")?;
-    let code = xpscriptext::compile(&fs::read_to_string(&source).map_err(|e| e.to_string())?)?;
+    let code = xpscriptext::compile_bytes(&fs::read(&source).map_err(|e| e.to_string())?)?;
     let temp = Temp::new()?;
     let generated = temp.0.join("generated.rs");
     fs::write(&generated, code).map_err(|e| e.to_string())?;
