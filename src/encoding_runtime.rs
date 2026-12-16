@@ -7,54 +7,8 @@ fn charset(name: &str) -> Charset {
         Charset::parse(name).expect("unsupported charset")
     }
 }
-// Windows-1252 uses Latin-1 outside 0x80..0x9F. Undefined slots retain
-// their C1 control code points so every byte round-trips deterministically.
-const CP1252: [char;32] = [
-    '€','\u{81}','‚','ƒ','„','…','†','‡','ˆ','‰','Š','‹','Œ','\u{8d}','Ž','\u{8f}',
-    '\u{90}','‘','’','“','”','•','–','—','˜','™','š','›','œ','\u{9d}','ž','Ÿ',
-];
-const LATIN9: [(u8,char);8] = [
-    (0xa4,'€'),(0xa6,'Š'),(0xa8,'š'),(0xb4,'Ž'),(0xb8,'ž'),(0xbc,'Œ'),(0xbd,'œ'),(0xbe,'Ÿ'),
-];
-fn single_byte(b: u8, c: Charset) -> char {
-    match c {
-        Charset::Windows1252 if (0x80..=0x9f).contains(&b) => CP1252[(b-0x80) as usize],
-        Charset::Latin9 => LATIN9.iter().find(|&&(n,_)|n==b).map(|&(_,ch)|ch).unwrap_or(char::from(b)),
-        Charset::Ascii if !b.is_ascii() => '?',
-        _ => char::from(b),
-    }
-}
-fn encode_single(ch: char, c: Charset) -> u8 {
-    if let Ok(b)=u8::try_from(ch as u32) {
-        if single_byte(b,c)==ch { return b; }
-    }
-    match c {
-        Charset::Windows1252 => CP1252.iter().position(|&x|x==ch).map(|i|0x80+i as u8).unwrap_or(b'?'),
-        Charset::Latin9 => LATIN9.iter().find(|&&(_,x)|x==ch).map(|&(b,_)|b).unwrap_or(b'?'),
-        _ => b'?',
-    }
-}
-fn encode_text(s: &str, c: Charset) -> Vec<u8> {
-    match c {
-        Charset::Utf8 => s.as_bytes().to_vec(),
-        Charset::Latin1 | Charset::Latin9 | Charset::Windows1252 | Charset::Ascii => s.chars().map(|ch|encode_single(ch,c)).collect(),
-        Charset::Utf16Le | Charset::Utf16Be => s.encode_utf16().flat_map(|u| {
-            if matches!(c, Charset::Utf16Le) { u.to_le_bytes() } else { u.to_be_bytes() }
-        }).collect(),
-    }
-}
 fn decode_text(bytes: &[u8], c: Charset) -> String {
-    match c {
-        Charset::Utf8 => String::from_utf8(bytes.to_vec()).expect("invalid UTF-8"),
-        Charset::Latin1 | Charset::Latin9 | Charset::Windows1252 | Charset::Ascii => bytes.iter().map(|&b|single_byte(b,c)).collect(),
-        Charset::Utf16Le | Charset::Utf16Be => {
-            assert!(bytes.len()%2==0,"invalid UTF-16 byte length");
-            let units:Vec<u16>=bytes.chunks_exact(2).map(|p| {
-                if matches!(c, Charset::Utf16Le) {u16::from_le_bytes([p[0],p[1]])} else {u16::from_be_bytes([p[0],p[1]])}
-            }).collect();
-            String::from_utf16(&units).expect("invalid UTF-16")
-        }
-    }
+    decode_bytes(bytes,c).unwrap_or_else(|e|panic!("{e}"))
 }
 // Byte slicing can cut a multibyte character; unlike Base64 decode,
 // it replaces incomplete code units instead of rejecting the whole slice.

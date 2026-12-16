@@ -63,7 +63,7 @@ All compiler and runtime filesystem functionality targets Linux, Windows and mac
 
 ## Text encoding policy
 
-UTF-8 without BOM is the default on Linux, Windows and macOS. Use `Option Charset "iso-8859-1"` or another supported name to select a program-wide text charset. Byte-string functions use the selected charset; partial character slices return replacement characters. Omitted, empty and `default` charset values select the program charset. Explicit `latin1`, `latin-1`, `iso-8859-1` and `ansi` retain Latin-1 behavior for charset-aware functions. This is an intentional deviation from XPscript's legacy Latin-1 default. Future text file I/O follows the same policy; binary data is not transcoded. See [text encoding](docs/text-encoding.md) for all supported names and precedence rules.
+UTF-8 without BOM is the default on Linux, Windows and macOS. Use `Option Charset "iso-8859-1"` or another supported name to select a program-wide text charset. Byte-string functions use the selected charset; partial character slices return replacement characters. Omitted, empty and `default` charset values select the program charset. Explicit `latin1`, `latin-1`, `iso-8859-1` and `ansi` retain Latin-1 behavior for charset-aware functions. This is an intentional deviation from XPscript's legacy Latin-1 default. Source input recognizes UTF-8 and UTF-16 BOMs; malformed Unicode and UTF-32 BOMs are rejected. Future text file I/O follows the same policy; binary data is not transcoded. See [text encoding](docs/text-encoding.md) for all supported names and precedence rules.
 
 ## Documentation language
 

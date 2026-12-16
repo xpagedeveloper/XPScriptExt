@@ -9,3 +9,8 @@ pub fn compile(source: &str) -> Result<String, String> {
 pub mod builtins;
 
 pub mod charset;
+
+pub fn compile_bytes(source: &[u8]) -> Result<String, String> {
+    let source=charset::decode_text_input(source,charset::Charset::Utf8)?;
+    codegen::generate(&parser::parse(lexer::lex_text(&source)?)?)
+}
