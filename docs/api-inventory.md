@@ -17,4 +17,4 @@ Type inspection functions are exported with XPscript return types. Len/LenB meta
 
 Randomize is exported as kind `keyword` with returnType `Void` and statement syntax; Rnd is a function. The registry rejects using a void builtin as an expression.
 
-Encoding entries describe explicit charset support. Byte-string functions use UTF-8 by deliberate XPScriptExt policy. Omitted, empty and default charset selections resolve to UTF-8; explicit Latin-1 remains available.
+Encoding entries describe explicit charset support. Byte-string functions use the program charset, default UTF-8. Option Charset is exported separately as kind directive, with quoted charset syntax. Omitted, empty and default charset selections resolve to the program charset; explicit operation charsets override it. See text-encoding.md.

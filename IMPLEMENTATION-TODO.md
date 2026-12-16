@@ -68,4 +68,4 @@ All file handling must work on Linux, Windows and macOS. See [filesystem portabi
 
 ## Encoding policy
 
-UTF-8 without BOM is the project-wide default for text. Byte-string offsets count UTF-8 bytes. Future file APIs must use UTF-8 by default and support explicit legacy charsets; binary I/O is unchanged. See README and the filesystem portability contract. This is an intentional compatibility deviation from XPscript.
+UTF-8 without BOM is the project-wide default for text. Option Charset overrides the program default. Byte-string offsets count bytes in the selected charset. Future file APIs must honor the program charset and explicit overrides; binary I/O is unchanged. See README and the filesystem portability contract. This is an intentional compatibility deviation from XPscript.
