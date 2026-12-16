@@ -120,6 +120,8 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "Erl", min: 0, max: 0, parameters: "", returns: "Integer", description: "Return the physical source line of the last captured error, or zero.", section: "error", conversion: None },
     Builtin { name: "Error", min: 0, max: 1, parameters: "[number]", returns: "String", description: "Return the current error description or look up a numbered default message.", section: "error", conversion: None },
     Builtin { name: "Error$", min: 0, max: 1, parameters: "[number]", returns: "String", description: "Alias for Error; return the current or numbered error description.", section: "error", conversion: None },
+    Builtin { name: "ErrFunc", min: 0, max: 0, parameters: "", returns: "String", description: "Return the original failing Function or Sub name, or an empty string.", section: "error", conversion: None },
+    Builtin { name: "ErrFile", min: 0, max: 0, parameters: "", returns: "String", description: "Return the original failing source file name, or an empty string.", section: "error", conversion: None },
 ];
 pub fn find(name: &str) -> Option<&'static Builtin> {
     BUILTINS.iter().find(|b| b.name.eq_ignore_ascii_case(name))
@@ -128,6 +130,9 @@ pub fn find(name: &str) -> Option<&'static Builtin> {
 fn quote(s: &str) -> String {
     format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n").replace('\r', "\\r").replace('\t', "\\t"))
 }
+pub const INCLUDE_DIRECTIVE:&str="Include";
+pub const INCLUDE_SYNTAX:&str="Include \"file.xps\"";
+pub const INCLUDE_DESCRIPTION:&str="Include a source file at compile time, relative to the declaring file or by absolute path.";
 pub const CHARSET_DIRECTIVE: &str = "Option Charset";
 pub const CHARSET_SYNTAX: &str = "Option Charset \"charset\"";
 pub const CHARSET_DESCRIPTION: &str = "Select the program text charset; default UTF-8.";
@@ -141,6 +146,9 @@ pub fn json(search: &str) -> String {
     if CHARSET_DIRECTIVE.to_ascii_lowercase().contains(&search.to_ascii_lowercase()) {
         rows.push(format!(r#"{{"name":{},"qualifiedName":{},"kind":"directive","syntax":{},"parameters":"charset","description":{},"returnType":"Void","writable":false,"source":"src/parser.rs","section":"encoding","minArgs":1,"maxArgs":1,"status":"initial"}}"#,
             quote(CHARSET_DIRECTIVE),quote(CHARSET_DIRECTIVE),quote(CHARSET_SYNTAX),quote(CHARSET_DESCRIPTION)));
+    }
+    if INCLUDE_DIRECTIVE.to_ascii_lowercase().contains(&search.to_ascii_lowercase()) {
+        rows.push(format!(r#"{{"name":{},"qualifiedName":{},"kind":"directive","syntax":{},"parameters":"path","description":{},"returnType":"Void","writable":false,"source":"src/source.rs","section":"source","minArgs":1,"maxArgs":1,"status":"initial"}}"#,quote(INCLUDE_DIRECTIVE),quote(INCLUDE_DIRECTIVE),quote(INCLUDE_SYNTAX),quote(INCLUDE_DESCRIPTION)));
     }
     format!("[{}]", rows.join(","))
 }

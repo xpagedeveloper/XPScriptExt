@@ -37,7 +37,7 @@ pub type Block = Vec<(usize, Stmt)>;
 pub struct Param { pub name: String, pub ty: Ty, pub by_ref: bool }
 #[derive(Clone, Debug)]
 pub struct Procedure {
-    pub name: String, pub params: Vec<Param>, pub returns: Option<Ty>,
+    pub name: String, pub spelling: String, pub params: Vec<Param>, pub returns: Option<Ty>,
     pub body: Block,
 }
 #[derive(Clone, Debug)]
