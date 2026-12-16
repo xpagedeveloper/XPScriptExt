@@ -49,6 +49,7 @@ impl Parser {
         let mut charset = None;
         let mut declare = false;
         let mut base_seen=false;
+        let mut compare=None;
         while self.word("option") {
             if self.word("declare") {
                 if declare { return self.err("duplicate Option Declare"); }
@@ -57,6 +58,9 @@ impl Parser {
                 if base_seen{return self.err("duplicate Option Base");}
                 self.array_base=match self.take(){Kind::Int(n @ (0|1))=>n,_=>return self.err("Option Base must be 0 or 1")};
                 base_seen=true;
+            } else if self.word("compare") {
+                if compare.is_some(){return self.err("duplicate Option Compare");}
+                compare=Some(if self.word("nocase"){true}else if self.word("case"){false}else{return self.err("Option Compare must be Case or NoCase");});
             } else if self.word("charset") {
                 if charset.is_some() { return self.err("duplicate Option Charset"); }
                 let line = self.line();
@@ -64,13 +68,13 @@ impl Parser {
                 charset = Some(crate::charset::Charset::parse(&name)
                     .ok_or_else(|| crate::debug::diagnostic(format!("line {line}: unsupported charset {name:?}")))?);
             } else {
-                return self.err("expected Option Declare, Option Base or Option Charset");
+                return self.err("expected Option Declare, Option Base, Option Compare or Option Charset");
             }
             self.eol()?;
         }
         let mut procedures = Vec::new();
         while self.peek() != &Kind::Eof { procedures.push(self.proc()?); }
-        Ok(Program { procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8) })
+        Ok(Program { procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
     }
     fn proc(&mut self) -> Res<Procedure> {
         let function = if self.word("function") { true } else { self.need_word("sub")?; false };

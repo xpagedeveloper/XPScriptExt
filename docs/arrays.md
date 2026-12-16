@@ -29,7 +29,7 @@ ReDim allocates or replaces storage. As in the XPscript runtime, an allocated ar
 
 LBound and UBound accept an optional one-based dimension number. IsArray recognizes array descriptors; TypeName returns ARRAY, DataType returns 8192, and IsScalar/IsNumeric return False. The same array can be referenced by a Variant alias; mutations are shared. Direct indexed assignment coerces elements to the declared element type. Indexing and resizing errors use typed script errors, including 9 for invalid bounds or indices and 6 for allocation limits/overflow. Failed resizing leaves the previous array intact. On Error, Resume, Erl and source-origin APIs work through the direct and CFG code paths. The implementation caps total elements per array at 1,048,576 to limit allocation pressure.
 
-Array-valued assignment, parameters, Variant returns, ByRef elements and one-dimensional ForAll are implemented. Nested array values, Split/Join and the remaining array library are follow-up tasks. Locale/managed interop parity and native Windows/macOS verification remain pending.
+Array-valued assignment, parameters, Variant returns, ByRef elements and one-dimensional ForAll are implemented. Nested array values remain a follow-up task. The array library is described below. Locale/managed interop parity and native Windows/macOS verification remain pending.
 
 Reference: XPscript CoreCompatibilityRuntimeSource.cs (LSArray), CoreCompatibilityTranspiler.cs, and samples/core-language.xps.
 
@@ -73,3 +73,9 @@ Whole-array assignment shares the source descriptor, rather than copying all ele
 ## ForAll
 
 ForAll item In collection ... End ForAll creates a block-local Variant alias. Exit ForAll leaves the nearest matching loop. Only one-dimensional allocated arrays are accepted; multidimensional values raise error 13, unallocated arrays raise error 9. Values are visited in ascending subscript order. The current native implementation takes a shallow snapshot at entry; assignment to the loop alias changes that local value, not the array element. This deliberately keeps iteration stable during resizing or mutation; full reference mutation-during-enumeration parity is pending. The CFG saves its cursor and snapshot in continuation locals so Resume and GoSub restore the correct loop state. Future lists and other iterable types will extend this loop model.
+
+## Array library
+
+Array, Split, Join, ArrayAppend, ArrayGetIndex, ArrayReplace, ArrayUnique, ArraySlice, ArraySplice and ArraySort provide native array operations. See the [function reference](functions/README.md#array) for signatures and executable samples. Allocated empty arrays have a lower bound and an upper bound one less than the lower bound. Unlike unallocated descriptors, they can be joined and iterated without errors. ArraySplice validates replacement values before committing mutations and refuses size changes to fixed arrays.
+
+Option Compare Case (default) and Option Compare NoCase set the default comparison for ArrayGetIndex, ArrayUnique and ArraySort. Explicit compare arguments override the default for search and uniqueness. This is initial array-library support, not a general implementation of Option Compare for all string operators. Invariant comparison, empty-array behavior and fixed-array splice restrictions are documented compatibility differences pending full reference-corpus verification.

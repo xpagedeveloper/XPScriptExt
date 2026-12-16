@@ -90,8 +90,10 @@ fn array_resize(value:V,preserve:bool,bounds:Vec<(V,V)>){
         let old_width=(old_high-old_low+1) as usize;
         let width=(high-low+1) as usize;
         let count=old_width.min(width);
-        for (old,new) in array.data.chunks_exact(old_width).zip(data.chunks_exact_mut(width)){
-            new[..count].clone_from_slice(&old[..count]);
+        if count>0{
+            for (old,new) in array.data.chunks_exact(old_width).zip(data.chunks_exact_mut(width)){
+                new[..count].clone_from_slice(&old[..count]);
+            }
         }
     }
     array.bounds=bounds;
@@ -142,4 +144,196 @@ fn forall_advance(snapshot:&Slot,cursor:&Slot,alias:&Slot)->bool{
         put(cursor,T::Long,V::Long(index as i64+1));
         true
     }else{false}
+}
+
+ // Construct an allocated one-dimensional result, including zero-length arrays.
+fn array_result(element:T,low:i32,data:Vec<V>)->V{
+    let high=i64::from(low)+data.len() as i64-1;
+    if !(-32768..=32767).contains(&low)||high>32767||data.len()>MAX_ARRAY_ELEMENTS{
+        script_error(6,"array allocation limit exceeded");
+    }
+    if data.iter().any(|v|matches!(v,V::Array(_))){
+        script_error(13,"nested array values are not supported");
+    }
+    V::Array(Rc::new(RefCell::new(BasicArray{element,dynamic:true,bounds:vec![(low,high as i32)],data})))
+}
+fn split_array(args:&[V])->V{
+    let input=text(&args[0]);
+    let delimiter=args.get(1).map(text).unwrap_or_else(||" ".into());
+    let limit=args.get(2).map(integer).unwrap_or(-1);
+    // The pinned XPscript implementation accepts compare but uses ordinal splitting.
+    if let Some(compare)=args.get(3){integer(compare);}
+    let mut data=Vec::new();
+    if limit!=0{
+        if delimiter.is_empty(){data.push(V::Str(input));}
+        else{
+            let count=if limit<0{usize::MAX}else{usize::try_from(limit).unwrap_or(usize::MAX)};
+            for part in input.splitn(count,&delimiter){
+                if data.len()>=32768{script_error(6,"array allocation limit exceeded");}
+                data.push(V::Str(part.to_owned()));
+            }
+        }
+    }
+    array_result(T::String,0,data)
+}
+fn join_array(args:&[V])->V{
+    let delimiter=args.get(1).map(text).unwrap_or_else(||" ".into());
+    if let V::Array(array)=&args[0]{
+        let array=array.borrow();
+        array.allocated();
+        let mut result=String::new();
+        for (i,value) in array.data.iter().enumerate(){
+            let part=text(value);
+            let sep=if i==0{""}else{delimiter.as_str()};
+            let extra=sep.len().checked_add(part.len()).unwrap_or_else(||script_error(6,"string allocation limit exceeded"));
+            result.try_reserve(extra).unwrap_or_else(|_|script_error(6,"string allocation failed"));
+            result.push_str(sep);
+            result.push_str(&part);
+        }
+        V::Str(result)
+    }else{V::Str(text(&args[0]))}
+}
+
+fn array_append(args:&[V])->V{
+    let source=array_ref(&args[0]);
+    let source=source.borrow();
+    source.allocated();
+    if source.bounds.len()!=1{script_error(13,"ArrayAppend requires a one-dimensional array");}
+    let low=source.bounds[0].0;
+    let mut data=source.data.clone();
+    if matches!(&args[1],V::Array(_)){
+        data.extend(array_snapshot(args[1].clone()));
+    }else{
+        data.push(args[1].clone());
+    }
+    array_result(T::Variant,low,data)
+}
+fn array_get_index(args:&[V])->V{
+    let source=array_ref(&args[0]);
+    let source=source.borrow();
+    source.allocated();
+    if source.bounds.len()!=1{script_error(13,"ArrayGetIndex requires a one-dimensional array");}
+    let ignore_case=args.get(2).map(integer).unwrap_or(i64::from(PROGRAM_COMPARE_NO_CASE))&1!=0;
+    let target=text(&args[1]);
+    let target=if ignore_case{target.to_lowercase()}else{target};
+    for (offset,item) in source.data.iter().enumerate(){
+        let value=text(item);
+        let value=if ignore_case{value.to_lowercase()}else{value};
+        if value==target{return V::Long(i64::from(source.bounds[0].0)+offset as i64);}
+    }
+    V::Null
+}
+
+fn array_same_type(a:&V,b:&V)->bool{
+    std::mem::discriminant(a)==std::mem::discriminant(b)
+}
+fn array_equal(a:&V,b:&V,ignore_case:bool)->bool{
+    if !array_same_type(a,b){return false;}
+    match (a,b){
+        (V::Null,V::Null)|(V::Empty,V::Empty)=>true,
+        (V::Str(a),V::Str(b))=>if ignore_case{a.to_lowercase()==b.to_lowercase()}else{a==b},
+        (V::Bool(a),V::Bool(b))=>a==b,
+        (V::Date(a),V::Date(b))=>a==b,
+        _=>numeric_order(a,b)==Ordering::Equal,
+    }
+}
+fn array_unique(args:&[V])->V{
+    let source=array_ref(&args[0]);
+    let source=source.borrow();
+    source.allocated();
+    if source.bounds.len()!=1{script_error(13,"ArrayUnique requires a one-dimensional array");}
+    let ignore_case=args.get(1).map(integer).unwrap_or(i64::from(PROGRAM_COMPARE_NO_CASE))&1!=0;
+    let mut data=Vec::new();
+    for value in &source.data{
+        if !data.iter().any(|old|array_equal(old,value,ignore_case)){data.push(value.clone());}
+    }
+    array_result(source.element,source.bounds[0].0,data)
+}
+fn array_position(raw:i64,len:usize)->usize{
+    let len=len as i64;
+    (if raw<0{len.saturating_add(raw)}else{raw}).clamp(0,len) as usize
+}
+fn array_slice(args:&[V])->V{
+    let source=array_ref(&args[0]);
+    let source=source.borrow();
+    source.allocated();
+    if source.bounds.len()!=1{script_error(13,"ArraySlice requires a one-dimensional array");}
+    let len=source.data.len();
+    let from=array_position(args.get(1).map(integer).unwrap_or(0),len);
+    let to=array_position(args.get(2).map(integer).unwrap_or(i64::MAX),len).max(from);
+    array_result(source.element,0,source.data[from..to].to_vec())
+}
+fn array_splice(args:&[V])->V{
+    let source=array_ref(&args[0]);
+    let mut source=source.borrow_mut();
+    source.allocated();
+    if source.bounds.len()!=1{script_error(13,"ArraySplice requires a one-dimensional array");}
+    let len=source.data.len();
+    let from=array_position(integer(&args[1]),len);
+    let count=args.get(2).map(integer).unwrap_or(i64::MAX).clamp(0,(len-from) as i64) as usize;
+    let inserted=args.get(3..).unwrap_or(&[]);
+    let size=len-count+inserted.len();
+    if !source.dynamic && size!=len{script_error(9,"ArraySplice cannot resize a fixed array");}
+    let low=source.bounds[0].0;
+    if size>MAX_ARRAY_ELEMENTS||i64::from(low)+size as i64-1>32767{script_error(6,"array allocation limit exceeded");}
+    let removed=array_result(source.element,0,source.data[from..from+count].to_vec());
+    let mut data=Vec::new();
+    data.try_reserve_exact(size).unwrap_or_else(|_|script_error(6,"array allocation failed"));
+    data.extend_from_slice(&source.data[..from]);
+    for value in inserted{
+        if matches!(value,V::Array(_)){script_error(13,"nested array values are not supported");}
+        data.push(assign_value(source.element,value.clone()));
+    }
+    data.extend_from_slice(&source.data[from+count..]);
+    source.bounds[0].1=(i64::from(low)+size as i64-1) as i32;
+    source.data=data;
+    removed
+}
+fn array_sort(args:&[V])->V{
+    let source=array_ref(&args[0]);
+    let source=source.borrow();
+    source.allocated();
+    if source.bounds.len()!=1{script_error(13,"ArraySort requires a one-dimensional array");}
+    let mut data=source.data.clone();
+    match source.element{
+        T::String|T::Date=>data.sort_by_cached_key(|v|{
+            let s=text(v);
+            let s=if PROGRAM_COMPARE_NO_CASE{s.to_lowercase()}else{s};
+            s.encode_utf16().collect::<Vec<_>>()
+        }),
+        T::Integer|T::Long|T::Double=>data.sort_by(numeric_order),
+        _=>script_error(13,"ArraySort does not support this element type"),
+    }
+    array_result(source.element,source.bounds[0].0,data)
+}
+fn array_replace_values(value:&V)->Vec<V>{
+    if let V::Array(a)=value{
+        let a=a.borrow();a.allocated();a.data.clone()
+    }else{vec![value.clone()]}
+}
+fn array_replace_equal(a:&V,b:&V)->bool{
+    if matches!(a,V::Null)|matches!(b,V::Null){return matches!((a,b),(V::Null,V::Null));}
+    if matches!(a,V::Empty)|matches!(b,V::Empty){return matches!((a,b),(V::Empty,V::Empty));}
+    if is_numeric(a)&&is_numeric(b){return numeric_order(a,b)==Ordering::Equal;}
+    if matches!(a,V::Date(_))||matches!(b,V::Date(_)){
+        let parsed=|v:&V|match v{V::Date(d)=>Some(*d),V::Str(s)=>BasicDate::parse(s),_=>None};
+        return matches!((parsed(a),parsed(b)),(Some(a),Some(b)) if a==b);
+    }
+    text(a)==text(b)
+}
+fn array_replace(args:&[V])->V{
+    let compare=array_replace_values(&args[1]);
+    let replacement=array_replace_values(&args[2]);
+    let source=array_ref(&args[0]);
+    let source=source.borrow();
+    source.allocated();
+    let default=default_value(source.element);
+    let element=if replacement.iter().all(|v|array_same_type(v,&default)){source.element}else{T::Variant};
+    let mut data=Vec::new();
+    data.try_reserve_exact(source.data.len()).unwrap_or_else(|_|script_error(6,"array allocation failed"));
+    for value in &source.data{
+        let new_value=compare.iter().position(|v|array_replace_equal(value,v)).and_then(|i|replacement.get(i)).unwrap_or(value);
+        data.push(new_value.clone());
+    }
+    V::Array(Rc::new(RefCell::new(BasicArray{element,dynamic:true,bounds:source.bounds.clone(),data})))
 }

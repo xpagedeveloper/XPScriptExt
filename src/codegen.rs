@@ -50,6 +50,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     out.push_str(include_str!("random_runtime.rs"));
     out.push_str(include_str!("charset.rs"));
     writeln!(out, "const PROGRAM_CHARSET: Charset = Charset::{:?};", program.charset).unwrap();
+    writeln!(out, "const PROGRAM_COMPARE_NO_CASE: bool = {};", program.compare_no_case).unwrap();
     out.push_str(include_str!("encoding_runtime.rs"));
     out.push_str(include_str!("builtin_runtime.rs"));
     for p in &program.procedures {
@@ -273,7 +274,7 @@ fn dynamic(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> bool {
         Expr::Var(n) => scope.get(n)==Some(&Ty::Variant),
         Expr::Call(n,_) if scope.array_type(n).is_some()=>scope.array_type(n)==Some(Ty::Variant),
         Expr::Call(n,_) if scope.get(n)==Some(&Ty::Variant)&&!procs.contains_key(n.as_str())&&crate::builtins::find(n).is_none()=>true,
-        Expr::Call(n,_) => procs.get(n.as_str()).map(|p|p.returns==Some(Ty::Variant)).unwrap_or(n=="cvar"),
+        Expr::Call(n,_) => procs.get(n.as_str()).map(|p|p.returns==Some(Ty::Variant)).unwrap_or_else(||crate::builtins::find(n).is_some_and(|b|b.returns=="Variant")),
         Expr::Unary(_,a) => dynamic(a,scope,procs),
         Expr::Binary(_,a,b) => dynamic(a,scope,procs)||dynamic(b,scope,procs),
         _=>false,

@@ -125,6 +125,16 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "LBound", min: 1, max: 2, parameters: "array [, dimension]", returns: "Integer", description: "Return the lower bound of an allocated array dimension.", section: "array", conversion: None },
     Builtin { name: "UBound", min: 1, max: 2, parameters: "array [, dimension]", returns: "Integer", description: "Return the upper bound of an allocated array dimension.", section: "array", conversion: None },
     Builtin { name: "IsArray", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test whether a value contains an array.", section: "array", conversion: None },
+    Builtin { name: "Split", min: 1, max: 4, parameters: "text [, delimiter [, count [, compare]]]", returns: "String array", description: "Split text into an allocated string array.", section: "array", conversion: None },
+    Builtin { name: "Join", min: 1, max: 2, parameters: "values [, delimiter]", returns: "String", description: "Join array elements using a delimiter.", section: "array", conversion: None },
+    Builtin { name: "Array", min: 0, max: 32768, parameters: "value1, value2, ...", returns: "Variant", description: "Create an allocated Variant array from values.", section: "array", conversion: None },
+    Builtin { name: "ArrayAppend", min: 2, max: 2, parameters: "array, value", returns: "Variant", description: "Return a Variant array with appended values.", section: "array", conversion: None },
+    Builtin { name: "ArrayGetIndex", min: 2, max: 3, parameters: "array, value [, compare]", returns: "Variant", description: "Return the first matching array index or Null.", section: "array", conversion: None },
+    Builtin { name: "ArrayReplace", min: 3, max: 3, parameters: "source, compare, replacement", returns: "Variant", description: "Return an array with matching elements replaced.", section: "array", conversion: None },
+    Builtin { name: "ArrayUnique", min: 1, max: 2, parameters: "array [, compare]", returns: "Variant", description: "Return distinct array elements in their original order.", section: "array", conversion: None },
+    Builtin { name: "ArraySlice", min: 1, max: 3, parameters: "array [, start [, end]]", returns: "Variant", description: "Return a zero-based array containing the selected range.", section: "array", conversion: None },
+    Builtin { name: "ArraySplice", min: 2, max: 32768, parameters: "array, start [, count [, values...]]", returns: "Variant", description: "Modify an array and return the removed elements.", section: "array", conversion: None },
+    Builtin { name: "ArraySort", min: 1, max: 1, parameters: "array", returns: "Variant", description: "Return an ascending sorted copy of a typed array.", section: "array", conversion: None },
 ];
 pub fn find(name: &str) -> Option<&'static Builtin> {
     BUILTINS.iter().find(|b| b.name.eq_ignore_ascii_case(name))

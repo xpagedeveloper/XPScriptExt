@@ -118,6 +118,16 @@ fn align_text(s: &str, width: usize, right: bool) -> String {
 
 fn builtin(name: &str, args: Vec<V>) -> V {
     if name == "rnd" { return rnd(&args); }
+    if name == "array" { return array_result(T::Variant,0,args); }
+    if name == "arrayappend" { return array_append(&args); }
+    if name == "arraygetindex" { return array_get_index(&args); }
+    if name == "arrayreplace" { return array_replace(&args); }
+    if name == "arrayunique" { return array_unique(&args); }
+    if name == "arrayslice" { return array_slice(&args); }
+    if name == "arraysplice" { return array_splice(&args); }
+    if name == "arraysort" { return array_sort(&args); }
+    if name == "split" { return split_array(&args); }
+    if name == "join" { return join_array(&args); }
     if matches!(name,"err"|"erl"|"error"|"error$"|"errfunc"|"errfile"){return error_builtin(name,&args);}
     if matches!(name,"week"|"weekofyear"|"weekday"|"weekdayname"|"monthname"|"dateadd"|"datediff"|"datepart"|"timer") {
         return calendar_builtin(name,&args);

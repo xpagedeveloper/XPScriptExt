@@ -51,4 +51,4 @@ pub struct Procedure {
     pub body: Block,
 }
 #[derive(Clone, Debug)]
-pub struct Program { pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset }
+pub struct Program { pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset, pub compare_no_case: bool }

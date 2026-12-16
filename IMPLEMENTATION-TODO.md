@@ -34,10 +34,10 @@ Before Select Case, arrays, filesystem and further library expansion:
 - [x] 12d On Error Resume Next, Resume, Resume Next and Resume label, including nested statement/loop continuation targets. Initial implementation merged and Linux verified.
 - [x] 12e Err, Error/Error$, Erl and native error regression corpus. Initial implementation complete; full external reference parity is tracked separately.
 - [x] 13 Select Case. Initial implementation; locale and full reference parity pending.
-- [ ] 14 Arrays and remaining language/library work.
+- [x] 14 Arrays and remaining language/library work (initial implementation; reference parity tracked separately).
   - [x] 14a Native declared arrays, Option Base, ReDim/Preserve, Erase, indexed access and bounds/inspection.
   - [x] 14b Array-valued assignment, parameters, Variant returns, ByRef elements and one-dimensional ForAll (initial implementation).
-  - [ ] 14c Array creation, Split/Join and XPscript array library.
+  - [x] 14c Array creation, Split/Join and XPscript array library (initial implementation, Linux verified).
 
 Keep ordinary procedures on direct Rust code generation. Procedures requiring arbitrary control transfer use a native CFG; add structured error edges rather than treating Rust panics as script exceptions. No interpreter dependency. Do not mark reference parity complete before testing.
 
@@ -166,3 +166,7 @@ The owner has assigned this migration low priority in the late implementation ba
 - [ ] Evaluate Jiff (including `TimeZone::try_system()`) or another safe API, review licenses and security advisories, lock dependencies, and preserve static native deployment and release/debug settings. Preserve millisecond precision, fractional offsets, DST, and typed script errors. Review the exploratory tests on `feature/safe-local-time` before reusing them; they are not yet verified.
 
 The Cargo workspace lint does not cover runtime fragments embedded as text and passed directly to rustc. The two existing local-clock unsafe blocks are not yet eliminated; the compiler's own crate policy is enforced immediately. See docs/rust-build-policy.md.
+
+## Task 14c: Native array library
+
+All ten scoped functions (Array, Split, Join, ArrayAppend, ArrayGetIndex, ArrayReplace, ArrayUnique, ArraySlice, ArraySplice and ArraySort) are implemented, documented and covered by native regression tests. Linux branch CI 201 and pull request CI 202 passed. See docs/arrays.md and docs/functions/README.md. Full reference parity remains open: locale collation, general Option Compare semantics, allocated empty results, fixed-array splice resizing and reference-corpus verification. This milestone closes initial implementation, not those parity tasks. Native Windows and macOS verification remains pending.
