@@ -14,6 +14,7 @@ fn scalar_type_values_native(){
         ("examples/type-array-fields.xps","1\n2\n0\n6\n5\n8\n7\nTrue\n3\nTrue\n2\n0\n2\n9\n2\n5\n5\nTrue\nFalse\n"),
         ("examples/indexed-type-list-members.xps","1\n2\nchanged\n4\n11\noriginal\n3\n10\n12\n99\n2\n9\nFalse\n9\n11\n100\n"),
         ("tests/fixtures/type-array-cfg-frames.xps","sub\n10\n11\n71\n10\n11\nsub\n20\n21\n71\n20\n21\n10\n20\n"),
+        ("tests/fixtures/type-variant-boundaries.xps","True\n1\n7\n13\n7\n"),
         ("examples/type-array-values.xps","0\n1\noriginal\n10\n4\n12\n12\n0\n104\n103\n100\n4\n14\n13\n10\n9\n5\n1\n2\n0\n0\n9\n"),
         ("examples/indexed-type-field-resize.xps","9\n3\n0\n"),
         ("tests/fixtures/type-array-allocation-limit.xps","6\nTrue\n9\n"),
@@ -146,5 +147,14 @@ fn invalid_type_array_elements(){
         let source=format!("{prefix}{body}\nEnd Sub\nSub Change(v As Other)\nEnd Sub\n");
         let error=xpscriptext::compile(&source).unwrap_err();
         assert!(error.contains(expected),"{error}");
+    }
+}
+
+#[test]
+fn rejects_direct_type_variant_conversion(){
+    for statement in ["v = item","item = v","v = items(1)","items(1) = v","item.Payload = item","Call Accept(item)"]{
+        let source=format!("Type Info\nPayload As Variant\nEnd Type\nSub Accept(ByVal x As Variant)\nEnd Sub\nSub Main()\nDim item As Info\nDim items(1) As Info\nDim v As Variant\n{statement}\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains("direct conversion between Type and Variant"),"{statement}: {err}");
     }
 }

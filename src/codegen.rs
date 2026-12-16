@@ -652,6 +652,9 @@ fn check_record_assignment(target:Ty,e:&Expr,scope:&Scope,procs:&Procs<'_>)->Res
         Expr::Call(name,_)=>procs.get(name.as_str()).and_then(|p|p.returns),
         _=>None,
     };
+    if matches!((target,source),(Ty::Variant,Some(Ty::Record(_)))|(Ty::Record(_),Some(Ty::Variant))){
+        return Err(crate::debug::diagnostic("Type assignment requires matching declared types: direct conversion between Type and Variant is unsupported"));
+    }
     if (matches!(target,Ty::Record(_))||matches!(source,Some(Ty::Record(_))))&&source!=Some(target){
         return Err(crate::debug::diagnostic("Type assignment requires matching declared types"));
     }
