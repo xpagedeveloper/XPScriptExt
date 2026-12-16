@@ -18,9 +18,11 @@ The four files in tests/fixtures/reference-state copied from the reference sampl
 | const-statements.xps | Typed and inferred scalar constants, conversions and concatenation. |
 | module-globals.xps | Shared Public and Private scalar state across calls. |
 | variant-global-static-empty.xps | Initialize entry, Empty module and static Variant defaults, retained static value. |
-| null-module-global-assignment-error.xps | Reject Null assignment to a typed module scalar with error 13. |
+| null-module-global-assignment-error.xps | Reject a literal Null assignment to a typed module scalar during source validation, before native compilation. |
 
 visibility-arrays.xps is an original XPScriptExt fixture for Public fixed arrays and Private dynamic arrays using Initialize.
+
+The reference [Null/Empty implementation record](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/todo/done/null-empty-nothing-semantics.md) explicitly requires rejection before generated C# compilation. Initial Linux CI run 49808398821 passed the three positive reference fixtures and visibility array test but failed the negative fixture because it incorrectly expected a runtime error. The corrected test asserts compile-time rejection through the compiler API and CLI in normal and debug modes. Existing type validation remains unchanged.
 
 ## Remaining differences and verification
 

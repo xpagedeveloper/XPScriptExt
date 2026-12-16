@@ -23,14 +23,18 @@ fn pinned_state_reference_fixtures(){
 #[test]
 fn pinned_null_assignment_error(){
     let path=Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/reference-state/null-module-global-assignment-error.xps");
+    let error=xpscriptext::compile_file(&path).unwrap_err();
+    assert!(error.contains("Null requires a Variant target"),"{error}");
     for debug in [false,true]{
         let mut cmd=Command::new(env!("CARGO_BIN_EXE_xpscriptext"));
-        cmd.arg("run").arg(&path);
+        cmd.arg("validate").arg(&path);
         if debug{cmd.arg("--debug");}
         let output=cmd.output().unwrap();
         assert_eq!(output.status.code(),Some(1));
         assert!(output.stdout.is_empty());
-        assert!(String::from_utf8_lossy(&output.stderr).contains("XPScript error 13 at main:4: Null requires a Variant target"));
+        let diagnostic=String::from_utf8_lossy(&output.stderr);
+        assert!(diagnostic.contains("Null requires a Variant target"),"{diagnostic}");
+        assert!(!diagnostic.contains("XPScript error 13 at"),"{diagnostic}");
     }
 }
 
