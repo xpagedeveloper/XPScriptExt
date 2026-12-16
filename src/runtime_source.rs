@@ -1,9 +1,9 @@
 // Embedded native scalar runtime. Not a bytecode interpreter.
 use std::{cell::RefCell, rc::Rc};
 #[derive(Clone, Debug)]
-enum V { Byte(u8), Integer(i32), Long(i64), Single(f32), Double(f64), Bool(bool), Str(String), Null, Empty }
+enum V { Byte(u8), Integer(i32), Long(i64), Single(f32), Double(f64), Bool(bool), Str(String), Currency(Decimal), Null, Empty }
 #[derive(Clone, Copy)]
-enum T { Byte, Integer, Long, Single, Double, Boolean, String, Variant }
+enum T { Byte, Integer, Long, Single, Double, Boolean, String, Variant, Currency }
 type Slot = Rc<RefCell<V>>;
 fn slot(v: V) -> Slot { Rc::new(RefCell::new(v)) }
 fn get(s: &Slot) -> V { s.borrow().clone() }
@@ -21,14 +21,14 @@ fn default_value(t: T) -> V {
     match t {
         T::Byte => V::Byte(0), T::Integer => V::Integer(0), T::Long => V::Long(0),
         T::Single => V::Single(0.0), T::Double => V::Double(0.0),
-        T::Boolean => V::Bool(false), T::String => V::Str(String::new()), T::Variant => V::Empty,
+        T::Boolean => V::Bool(false), T::String => V::Str(String::new()), T::Variant => V::Empty, T::Currency => V::Currency(Decimal::ZERO),
     }
 }
 fn text(v: &V) -> String {
     match v {
         V::Byte(n) => n.to_string(), V::Integer(n) => n.to_string(), V::Long(n) => n.to_string(),
         V::Single(n) => n.to_string(), V::Double(n) => n.to_string(),
-        V::Bool(b) => if *b {"True"} else {"False"}.into(), V::Str(s) => s.clone(), V::Null | V::Empty => String::new(),
+        V::Bool(b) => if *b {"True"} else {"False"}.into(), V::Str(s) => s.clone(), V::Null | V::Empty => String::new(), V::Currency(d) => d.render(),
     }
 }
 fn number(v: &V) -> f64 {
@@ -38,9 +38,11 @@ fn number(v: &V) -> f64 {
         V::Bool(b) => if *b {-1.0} else {0.0},
         V::Str(s) => s.trim().parse().expect("invalid numeric conversion"),
         V::Empty => 0.0, V::Null => panic!("cannot convert Null to a number"),
+        V::Currency(d) => d.render().parse().expect("invalid Currency"),
     }
 }
 fn integer(v: &V) -> i64 {
+    if let V::Currency(d)=v {return i64::try_from(Decimal::rounded(d.coefficient,Decimal::power(d.scale))).expect("integer overflow");}
     if let Some(n) = integral(v) { return n; }
     if let V::Str(s) = v { if let Ok(n) = s.trim().parse::<i64>() { return n; } }
     let n = number(v).round_ties_even();
@@ -58,7 +60,7 @@ fn coerce(t: T, v: V) -> V {
             V::Bool(b) => *b, V::Str(s) if s.eq_ignore_ascii_case("true") => true,
             V::Str(s) if s.eq_ignore_ascii_case("false") => false, _ => number(&v) != 0.0,
         }),
-        T::String => V::Str(text(&v)), T::Variant => v,
+        T::String => V::Str(text(&v)), T::Variant => v, T::Currency => V::Currency(decimal(&v)),
     }
 }
 fn assign_value(t: T, v: V) -> V {
@@ -71,7 +73,7 @@ fn type_info(v: &V) -> (&'static str, i32) {
         V::Byte(_) => ("BYTE",17), V::Integer(_) => ("INTEGER",2), V::Long(_) => ("LONG",3),
         V::Single(_) => ("SINGLE",4), V::Double(_) => ("DOUBLE",5),
         V::Bool(_) => ("BOOLEAN",11), V::Str(_) => ("STRING",8),
-        V::Empty => ("EMPTY",0), V::Null => ("NULL",1),
+        V::Empty => ("EMPTY",0), V::Null => ("NULL",1), V::Currency(_) => ("CURRENCY",6),
     }
 }
 fn is_numeric(v: &V) -> bool {
@@ -85,6 +87,7 @@ fn is_numeric(v: &V) -> bool {
 fn unary(op: &str, v: V) -> V {
     if matches!(&v,V::Null) { return V::Null; }
     if matches!(&v,V::Empty) { return V::Double(0.0); }
+    if matches!(&v,V::Currency(_)) {return currency_unary(op,v);}
     if op == "+" { return v; }
     if let Some(n) = integral(&v) {
         return integral_result(n.checked_neg().expect("integer overflow"), matches!(v,V::Long(_)));
@@ -97,6 +100,7 @@ fn binary(op: &str, a: V, b: V) -> V {
         return V::Str(text(&a) + &text(&b));
     }
     if matches!(&a,V::Null) || matches!(&b,V::Null) { return V::Null; }
+    if matches!(op,"+"|"-"|"*"|"/") && (matches!(&a,V::Currency(_)) || matches!(&b,V::Currency(_))) {return currency_binary(op,a,b);}
     if op == "+" && (matches!(&a,V::Empty) || matches!(&b,V::Empty)) { return V::Empty; }
     if op == "+" && (matches!(&a, V::Str(_)) || matches!(&b, V::Str(_))) {
         let x = text(&a); let y = text(&b);

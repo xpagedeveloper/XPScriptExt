@@ -1,5 +1,5 @@
 #[derive(Clone, Debug, PartialEq)]
-pub enum Kind { Word(String), Int(i64), Float(f64), Text(String), Sym(char), Newline, Eof }
+pub enum Kind { Word(String), Int(i64), Float(f64, String), Text(String), Sym(char), Newline, Eof }
 #[derive(Clone, Debug)]
 pub struct Token { pub kind: Kind, pub line: usize }
 
@@ -41,7 +41,7 @@ pub fn lex(source: &str) -> Result<Vec<Token>, String> {
                     while chars.peek().is_some_and(|c| c.is_ascii_digit()) { s.push(chars.next().unwrap()); }
                     let n: f64 = s.parse().map_err(|_| format!("line {line}: invalid number"))?;
                     if !n.is_finite() { return Err(format!("line {line}: non-finite number")); }
-                    Kind::Float(n)
+                    Kind::Float(n, s)
                 } else {
                     Kind::Int(s.parse().map_err(|_| format!("line {line}: integer out of range"))?)
                 }

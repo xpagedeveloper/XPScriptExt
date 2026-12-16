@@ -71,3 +71,5 @@ All file handling must work on Linux, Windows and macOS. See [filesystem portabi
 UTF-8 without BOM is the project-wide default for text. Option Charset overrides the program default. Byte-string offsets count bytes in the selected charset. Future file APIs must honor the program charset and explicit overrides; binary I/O is unchanged. See README and the filesystem portability contract. This is an intentional compatibility deviation from XPscript.
 
 Task 7a implements Variant locals/parameters/results, distinct Null and Empty, initial dynamic arithmetic and inspection helpers. Currency and Date remain separate tasks; Nothing is reserved for object references. See BUILTINS-TODO.md for limitations.
+
+Task 7b adds decimal Currency, CCur and typed decimal arithmetic. Full CLR decimal intermediate range and culture parity remain open; see BUILTINS-TODO.md. Date follows.

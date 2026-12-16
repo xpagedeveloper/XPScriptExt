@@ -14,6 +14,7 @@ pub fn generate(program: &Program) -> Result<String, String> {
     if main.returns.is_some() || !main.params.is_empty() { return Err("entry point must be Sub Main()".into()); }
     let mut out = String::from("#![allow(dead_code, unused_variables, unreachable_code)]\n");
     out.push_str(include_str!("runtime_source.rs"));
+    out.push_str(include_str!("currency_runtime.rs"));
     out.push_str(include_str!("random_runtime.rs"));
     out.push_str(include_str!("charset.rs"));
     writeln!(out, "const PROGRAM_CHARSET: Charset = Charset::{:?};", program.charset).unwrap();
@@ -52,7 +53,7 @@ fn statement(stmt: &Stmt, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>) -
         Stmt::Assign(n, e) => {
             let ty = scope.get(n).ok_or_else(|| format!("undeclared variable {n}"))?;
             if *ty != Ty::Variant && matches!(e,Expr::Null) { return Err("Null requires a Variant target".into()); }
-            format!("put(&v_{n}, T::{ty:?}, {});", expr_mode(e, scope, procs, *ty==Ty::Variant)?)
+            format!("put(&v_{n}, T::{ty:?}, {});", if *ty==Ty::Currency { currency_expr(e,scope,procs)? } else {expr_mode(e, scope, procs, *ty==Ty::Variant)?})
         }
         Stmt::Print(e) => format!("println!(\"{{}}\", text(&{}));", expr(e, scope, procs)?),
         Stmt::Call(n, args) => format!("let _ = {};", call(n, args, scope, procs, false)?),
@@ -76,7 +77,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
     let variant=variant||dynamic(e,scope,procs);
     Ok(match e {
         Expr::Int(n) => format!("int_literal({n}i64)"),
-        Expr::Float(n) => format!("V::Double({n:?}f64)"),
+        Expr::Float(n, _) => format!("V::Double({n:?}f64)"),
         Expr::Text(s) => format!("V::Str({s:?}.to_owned())"),
         Expr::Bool(b) => format!("V::Bool({b})"),
         Expr::Null => "V::Null".into(), Expr::Empty => "V::Empty".into(),
@@ -90,6 +91,17 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
         Expr::Call(n, args) => call(n, args, scope, procs, true)?,
         Expr::Unary(op, e) => format!("{}({op:?}, {})", if variant {"variant_unary"} else {"unary"}, expr_mode(e, scope, procs,variant)?),
         Expr::Binary(op, a, b) => format!("{}({op:?}, {}, {})", if variant {"variant_binary"} else {"binary"}, expr_mode(a, scope, procs,variant)?, expr_mode(b, scope, procs,variant)?),
+    })
+}
+// Currency targets preserve decimal literal spelling and evaluate arithmetic
+// in the decimal domain instead of converting a binary result afterwards.
+fn currency_expr(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> Result<String,String> {
+    Ok(match e {
+        Expr::Float(_,raw)=>format!("V::Currency(Decimal::parse({raw:?}))"),
+        Expr::Unary(op,a)=>format!("currency_unary({op:?}, {})",currency_expr(a,scope,procs)?),
+        Expr::Binary(op,a,b) if matches!(op.as_str(),"+"|"-"|"*"|"/") =>
+            format!("currency_binary({op:?}, {}, {})",currency_expr(a,scope,procs)?,currency_expr(b,scope,procs)?),
+        _=>expr(e,scope,procs)?,
     })
 }
 fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -> Result<String, String> {
@@ -107,7 +119,7 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
                 }
             }
             if param.ty!=Ty::Variant && matches!(arg,Expr::Null) { return Err("Null requires a Variant parameter".into()); }
-            result.push(format!("slot(assign_value(T::{:?}, {}))", param.ty, expr(arg, scope, procs)?));
+            result.push(format!("slot(assign_value(T::{:?}, {}))", param.ty, if param.ty==Ty::Currency {currency_expr(arg,scope,procs)?}else{expr(arg, scope, procs)?}));
         }
         return Ok(format!("p_{n}({})", result.join(", ")));
     }
@@ -121,7 +133,7 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
             return Ok(format!("randomize(vec![{}])", values.join(", ")));
         }
         if let Some(ty) = b.conversion {
-            return Ok(format!("coerce(T::{ty:?}, {})", expr(&args[0], scope, procs)?));
+            return Ok(format!("coerce(T::{ty:?}, {})", if ty==Ty::Currency {currency_expr(&args[0],scope,procs)?}else{expr(&args[0], scope, procs)?}));
         }
         let values = args.iter().map(|a| expr(a, scope, procs)).collect::<Result<Vec<_>, _>>()?;
         return Ok(format!("builtin({n:?}, vec![{}])", values.join(", ")));
