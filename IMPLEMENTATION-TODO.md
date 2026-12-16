@@ -55,3 +55,9 @@ Native backend design: Rust source generation via AST, no interpreter requiremen
 - [ ] Verify numeric widths, boolean conversion, formatting, mixed string arithmetic and ByRef temporary semantics against XPscript. Bootstrap uses Byte=u8, Integer=i32, Long=i64, Single=f32, Double=f64; these are provisional until parity tests pass.
 - [ ] Complete source-span diagnostics and reject unsupported language features with dedicated errors.
 - [ ] Add runtime Application members, then --info, platform/RID and remaining options individually.
+
+## Built-in library and editor metadata
+
+- [BUILTINS-TODO.md](BUILTINS-TODO.md): individual LotusScript functions, XPscript extensions and editor inventory candidates.
+- [Machine-readable API inventory](docs/api-inventory.md): reference editor generation and compiler-owned inventory architecture.
+- [ ] Initial built-in string/math functions and symbol JSON export: verify Linux CI and complete reference parity.

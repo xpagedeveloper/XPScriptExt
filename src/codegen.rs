@@ -14,6 +14,7 @@ pub fn generate(program: &Program) -> Result<String, String> {
     if main.returns.is_some() || !main.params.is_empty() { return Err("entry point must be Sub Main()".into()); }
     let mut out = String::from("#![allow(dead_code, unused_variables, unreachable_code)]\n");
     out.push_str(include_str!("runtime_source.rs"));
+    out.push_str(include_str!("builtin_runtime.rs"));
     for p in &program.procedures {
         let mut scope = Scope::new();
         let mut params = Vec::new();
@@ -86,14 +87,15 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
         }
         return Ok(format!("p_{n}({})", result.join(", ")));
     }
-    let ty = match n {
-        "cbyte" => Some(Ty::Byte), "cint" => Some(Ty::Integer), "clng" => Some(Ty::Long),
-        "csng" => Some(Ty::Single), "cdbl" => Some(Ty::Double), "cbool" => Some(Ty::Boolean),
-        "cstr" => Some(Ty::String), _ => None,
-    };
-    if let Some(ty) = ty {
-        if args.len() != 1 { return Err(format!("{n} requires one argument")); }
-        return Ok(format!("coerce(T::{ty:?}, {})", expr(&args[0], scope, procs)?));
+    if let Some(b) = crate::builtins::find(n) {
+        if args.len() < b.min || args.len() > b.max {
+            return Err(format!("{} expects {}..={} arguments, got {}", b.name, b.min, b.max, args.len()));
+        }
+        if let Some(ty) = b.conversion {
+            return Ok(format!("coerce(T::{ty:?}, {})", expr(&args[0], scope, procs)?));
+        }
+        let values = args.iter().map(|a| expr(a, scope, procs)).collect::<Result<Vec<_>, _>>()?;
+        return Ok(format!("builtin({n:?}, vec![{}])", values.join(", ")));
     }
     Err(format!("unknown procedure or builtin {n}"))
 }

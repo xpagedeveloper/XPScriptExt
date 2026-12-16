@@ -27,8 +27,28 @@ fn split_args(s: &str) -> Result<Vec<String>, String> {
 }
 fn execute() -> Result<i32, String> {
     let mut args = env::args().skip(1).peekable();
+    if args.peek().map(String::as_str) == Some("symbols") {
+        args.next();
+        let mut search = String::new();
+        let mut format = "text".to_string();
+        while let Some(a) = args.next() {
+            match a.as_str() {
+                "--search" => search = args.next().ok_or("missing search term")?,
+                "--result-format" => format = args.next().ok_or("missing result format")?,
+                _ => return Err(format!("unexpected symbols option: {a}")),
+            }
+        }
+        if format == "json" { println!("{}", xpscriptext::builtins::json(&search)); }
+        else if format == "text" {
+            for b in xpscriptext::builtins::BUILTINS.iter().filter(|b| b.name.to_ascii_lowercase().contains(&search.to_ascii_lowercase())) {
+                println!("{}({}) As {}: {}", b.name, b.parameters, b.returns, b.description);
+            }
+        } else { return Err("symbols --result-format must be text or json".into()); }
+        return Ok(0);
+    }
+
     if args.peek().is_none() || matches!(args.peek().map(String::as_str), Some("--help" | "-h")) {
-        println!("xpscriptext compile SOURCE [-o OUTPUT]\nxpscriptext run SOURCE [--Args \"arg1 arg2\"]\nxpscriptext validate SOURCE");
+        println!("xpscriptext compile SOURCE [-o OUTPUT]\nxpscriptext run SOURCE [--Args \"arg1 arg2\"]\nxpscriptext validate SOURCE\nxpscriptext symbols [--search TEXT] [--result-format text|json]");
         return Ok(0);
     }
     let cmd = if matches!(args.peek().map(String::as_str), Some("compile" | "run" | "validate")) { args.next().unwrap() } else { "compile".into() };
