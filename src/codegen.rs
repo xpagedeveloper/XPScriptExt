@@ -84,7 +84,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
         Expr::Null => "V::Null".into(), Expr::Empty => "V::Empty".into(),
         Expr::Var(n) => {
             if !scope.contains_key(n) {
-                if matches!(n.as_str(),"rnd"|"now"|"today"|"date"|"time") { return call(n, &[], scope, procs, true); }
+                if matches!(n.as_str(),"rnd"|"now"|"today"|"date"|"time"|"timer") { return call(n, &[], scope, procs, true); }
                 return Err(format!("undeclared variable {n}"));
             }
             format!("get(&v_{n})")

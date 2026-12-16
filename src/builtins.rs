@@ -107,6 +107,15 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "Hour", min: 1, max: 1, parameters: "value", returns: "Integer", description: "Return the hour component of a Date.", section: "date", conversion: None },
     Builtin { name: "Minute", min: 1, max: 1, parameters: "value", returns: "Integer", description: "Return the minute component of a Date.", section: "date", conversion: None },
     Builtin { name: "Second", min: 1, max: 1, parameters: "value", returns: "Integer", description: "Return the second component of a Date.", section: "date", conversion: None },
+    Builtin { name: "Week", min: 1, max: 1, parameters: "date", returns: "Integer", description: "Return the ISO 8601 week number (1 through 53).", section: "date", conversion: None },
+    Builtin { name: "WeekOfYear", min: 1, max: 1, parameters: "date", returns: "Integer", description: "Alias for Week; return the ISO 8601 week number.", section: "date", conversion: None },
+    Builtin { name: "Weekday", min: 1, max: 2, parameters: "date [, firstDayOfWeek]", returns: "Integer", description: "Return the weekday number; first day defaults to Sunday (1).", section: "date", conversion: None },
+    Builtin { name: "WeekdayName", min: 1, max: 3, parameters: "weekday [, abbreviate [, firstDayOfWeek]]", returns: "String", description: "Return the English weekday name.", section: "date", conversion: None },
+    Builtin { name: "MonthName", min: 1, max: 2, parameters: "month [, abbreviate]", returns: "String", description: "Return the English month name.", section: "date", conversion: None },
+    Builtin { name: "DateAdd", min: 3, max: 3, parameters: "interval, number, date", returns: "Date", description: "Add calendar or elapsed time units to a date.", section: "date", conversion: None },
+    Builtin { name: "DateDiff", min: 3, max: 3, parameters: "interval, first, second", returns: "Long", description: "Return the signed difference in the specified date interval.", section: "date", conversion: None },
+    Builtin { name: "DatePart", min: 2, max: 2, parameters: "interval, date", returns: "Integer", description: "Return a calendar component; ww uses Sunday/FirstDay.", section: "date", conversion: None },
+    Builtin { name: "Timer", min: 0, max: 0, parameters: "", returns: "Double", description: "Return local seconds since midnight.", section: "date", conversion: None },
 ];
 pub fn find(name: &str) -> Option<&'static Builtin> {
     BUILTINS.iter().find(|b| b.name.eq_ignore_ascii_case(name))

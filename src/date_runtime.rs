@@ -162,3 +162,106 @@ fn local_now()->BasicDate {
 }
 #[cfg(not(any(windows,all(target_pointer_width="64",any(target_os="linux",target_os="macos")))))]
 fn local_now()->BasicDate {panic!("local time unsupported on this target")}
+
+
+fn first_weekday(v: Option<&V>) -> i64 {
+    let n=v.map(date_integer).unwrap_or(1);
+    assert!((1..=7).contains(&n),"first weekday must be 1 through 7");
+    n
+}
+fn weekday(d: BasicDate, first: i64) -> i64 {
+    (d.0/DAY_MS+2-first).rem_euclid(7)+1
+}
+fn iso_week(d: BasicDate) -> i64 {
+    let day=d.0/DAY_MS;
+    // The Thursday determines the ISO week-year. Jan 4 always lies in week 1.
+    let thursday=day+3-day.rem_euclid(7);
+    let (year,_,_,_,_,_,_)=d.parts();
+    let week_year=if thursday<BasicDate::days_before_year(year) {year-1}
+        else if thursday>=BasicDate::days_before_year(year+1) {year+1}
+        else {year};
+    let jan4=BasicDate::days_before_year(week_year)+3;
+    (day-(jan4-jan4.rem_euclid(7))).div_euclid(7)+1
+}
+fn add_calendar_months(d: BasicDate, months: i64) -> BasicDate {
+    let (y,m,day,h,min,s,ms)=d.parts();
+    let index=(y-1)*12+m-1+months;
+    let year=index.div_euclid(12)+1;
+    let month=index.rem_euclid(12)+1;
+    BasicDate::from_parts(year,month,day.min(BasicDate::month_days(year,month)),h,min,s,ms)
+        .expect("DateAdd out of range")
+}
+fn add_date(interval: &str, amount: &V, d: BasicDate) -> BasicDate {
+    let n=number(amount);
+    let rounded=date_integer(amount);
+    let offset=match interval {
+        "yyyy"=>return add_calendar_months(d,rounded*12),
+        "q"=>return add_calendar_months(d,rounded*3),
+        "m"=>return add_calendar_months(d,rounded),
+        "y"|"d"|"w"=>rounded.checked_mul(DAY_MS),
+        "ww"=>rounded.checked_mul(7*DAY_MS),
+        "h"|"n"|"s"=>{
+            let unit=match interval {"h"=>3_600_000.0,"n"=>60_000.0,_=>1000.0};
+            let ms=(n*unit).round();
+            assert!(ms.is_finite() && ms.abs()<=BasicDate::MAX_MS as f64,"DateAdd out of range");
+            Some(ms as i64)
+        },
+        _=>panic!("unsupported date interval"),
+    }.expect("DateAdd overflow");
+    checked_date(d.0.checked_add(offset).expect("DateAdd overflow"))
+}
+fn diff_date(interval: &str, a: BasicDate, b: BasicDate) -> i64 {
+    let (ay,am,_,_,_,_,_)=a.parts();
+    let (by,bm,_,_,_,_,_)=b.parts();
+    let span=b.0-a.0;
+    match interval {
+        "yyyy"=>by-ay,
+        "q"=>(by-ay)*4+(bm-1)/3-(am-1)/3,
+        "m"=>(by-ay)*12+bm-am,
+        "y"|"d"=>span/DAY_MS,
+        "w"|"ww"=>span/(7*DAY_MS),
+        "h"=>span/3_600_000,
+        "n"=>span/60_000,
+        "s"=>span/1000,
+        _=>panic!("unsupported date interval"),
+    }
+}
+fn date_part(interval: &str,d: BasicDate) -> i64 {
+    let (y,m,day,h,min,s,_)=d.parts();
+    let jan1=BasicDate::days_before_year(y);
+    let ordinal=d.0/DAY_MS-jan1;
+    match interval {
+        "yyyy"=>y,"q"=>(m-1)/3+1,"m"=>m,"y"=>ordinal+1,"d"=>day,
+        "w"=>weekday(d,1),
+        // XPscript DatePart uses Sunday/FirstDay, not ISO week numbering.
+        "ww"=>(ordinal+(jan1+1).rem_euclid(7))/7+1,
+        "h"=>h,"n"=>min,"s"=>s,
+        _=>panic!("unsupported date interval"),
+    }
+}
+fn calendar_builtin(name:&str,args:&[V])->V {
+    const DAYS:[&str;7]=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    const MONTHS:[&str;12]=["January","February","March","April","May","June","July","August","September","October","November","December"];
+    match name {
+        "timer"=>V::Double((local_now().0%DAY_MS) as f64/1000.0),
+        "week"|"weekofyear"=>V::Integer(iso_week(date_value(&args[0])) as i32),
+        "weekday"=>V::Integer(weekday(date_value(&args[0]),first_weekday(args.get(1))) as i32),
+        "weekdayname"|"monthname"=>{
+            let n=date_integer(&args[0]);
+            let abbreviate=args.get(1).map(|v|matches!(coerce(T::Boolean,v.clone()),V::Bool(true))).unwrap_or(false);
+            // shortcut: invariant English names until locale support is implemented.
+            let value=if name=="weekdayname" {
+                assert!((1..=7).contains(&n),"weekday must be 1 through 7");
+                DAYS[((n+first_weekday(args.get(2))-2)%7) as usize]
+            } else {
+                assert!((1..=12).contains(&n),"month must be 1 through 12");
+                MONTHS[(n-1) as usize]
+            };
+            V::Str(if abbreviate {value[..3].to_owned()}else{value.to_owned()})
+        }
+        "dateadd"=>V::Date(add_date(&text(&args[0]).to_ascii_lowercase(),&args[1],date_value(&args[2]))),
+        "datediff"=>V::Long(diff_date(&text(&args[0]).to_ascii_lowercase(),date_value(&args[1]),date_value(&args[2]))),
+        "datepart"=>V::Integer(date_part(&text(&args[0]).to_ascii_lowercase(),date_value(&args[1])) as i32),
+        _=>unreachable!(),
+    }
+}

@@ -125,10 +125,10 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `Second` — initial implementation; parity verification pending
 - [ ] `Time` — initial implementation; parity verification pending
 - [ ] `TimeNumber` — initial implementation; parity verification pending
-- [ ] `Timer` — pending
+- [ ] `Timer` — initial implementation; parity verification pending
 - [ ] `TimeValue` — initial implementation; parity verification pending
 - [ ] `Today` — initial implementation; parity verification pending
-- [ ] `Weekday` — pending
+- [ ] `Weekday` — initial implementation; parity verification pending
 - [ ] `Year` — initial implementation; parity verification pending
 
 ## File and environment
@@ -208,11 +208,11 @@ Each entry requires a verified signature, implementation, positive and negative 
 
 ## XPscript extensions: Date extensions
 
-- [ ] `WeekdayName` — pending
-- [ ] `MonthName` — pending
-- [ ] `DateAdd` — pending
-- [ ] `DateDiff` — pending
-- [ ] `DatePart` — pending
+- [ ] `WeekdayName` — initial implementation; parity verification pending
+- [ ] `MonthName` — initial implementation; parity verification pending
+- [ ] `DateAdd` — initial implementation; parity verification pending
+- [ ] `DateDiff` — initial implementation; parity verification pending
+- [ ] `DatePart` — initial implementation; parity verification pending
 
 ## XPscript extensions: Filesystem
 
@@ -415,3 +415,7 @@ BOM-aware text input decoding is shared with the existing charset codecs. Base64
 ## Task 8a: Date and time functions
 
 Now, Today, Date and Time use host-local time, with native 64-bit Linux/macOS localtime_r and Windows GetLocalTime adapters. DateNumber and TimeNumber normalize month/day and hour/minute/second offsets within the Date range. DateValue, TimeValue and the six component getters reuse BasicDate. TimeValue also accepts invariant time-only text. Linux tests verify an explicit TZ change, calendar boundaries, rollover, zero-argument syntax and invalid ranges. Native Windows/macOS adapter verification remains pending; locale-dependent text parsing and the remaining calendar functions are not complete. No new dependencies.
+
+## Task 8b: Calendar functions
+
+Implemented Week (canonical) and WeekOfYear (alias) as ISO 8601 week numbering, 1..53, Monday first, week 1 contains January 4. Gregorian leap years and ISO week-year transitions are handled across the Date range. Weekday, WeekdayName, MonthName, DateAdd, DateDiff, DatePart and Timer follow the pinned XPscript runtime's interval semantics; DatePart("ww") retains Sunday/FirstDay rather than ISO weeks. English names are invariant until locale support is implemented. DateAdd clamps month/year changes to the last valid day, uses ties-to-even integer rounding for calendar offsets and millisecond resolution for fractional time offsets. DateDiff counts calendar year/quarter/month boundaries and truncates other elapsed intervals toward zero. Invalid ranges and intervals fail. Timer uses the existing local clock. Full culture parity and native Windows/macOS verification remain pending.

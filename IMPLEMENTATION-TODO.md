@@ -79,3 +79,5 @@ Task 7c adds the Date type, CDate/CDat/CVDate, IsDate, OLE Automation conversion
 Shared BOM-aware text input decoding is implemented and used by compiler source loading. UTF-8/UTF-16 BOMs override fallback decoding; malformed Unicode and unsupported UTF-32 BOMs fail. Future text file readers must reuse the decoder; stream/preamble writing tests remain pending. Binary and Base64 payloads are not stripped.
 
 Task 8a implements initial date/time library, normalized constructors, component getters and host-local clock adapters. Task 8b covers Weekday, WeekdayName, MonthName, DateAdd, DateDiff, DatePart and Timer. See BUILTINS-TODO.md.
+
+Task 8b adds calendar functions and ISO Week/WeekOfYear. See BUILTINS-TODO.md and docs/calendar-functions.md. Comparison/logical operators follow.
