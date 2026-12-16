@@ -213,7 +213,7 @@ fn array_get_index(args:&[V])->V{
     let source=source.borrow();
     source.allocated();
     if source.bounds.len()!=1{script_error(13,"ArrayGetIndex requires a one-dimensional array");}
-    let ignore_case=args.get(2).map(integer).unwrap_or(0)&1!=0;
+    let ignore_case=args.get(2).map(integer).unwrap_or(i64::from(PROGRAM_COMPARE_NO_CASE))&1!=0;
     let target=text(&args[1]);
     let target=if ignore_case{target.to_lowercase()}else{target};
     for (offset,item) in source.data.iter().enumerate(){
@@ -242,7 +242,7 @@ fn array_unique(args:&[V])->V{
     let source=source.borrow();
     source.allocated();
     if source.bounds.len()!=1{script_error(13,"ArrayUnique requires a one-dimensional array");}
-    let ignore_case=args.get(1).map(integer).unwrap_or(0)&1!=0;
+    let ignore_case=args.get(1).map(integer).unwrap_or(i64::from(PROGRAM_COMPARE_NO_CASE))&1!=0;
     let mut data=Vec::new();
     for value in &source.data{
         if !data.iter().any(|old|array_equal(old,value,ignore_case)){data.push(value.clone());}
@@ -296,7 +296,11 @@ fn array_sort(args:&[V])->V{
     if source.bounds.len()!=1{script_error(13,"ArraySort requires a one-dimensional array");}
     let mut data=source.data.clone();
     match source.element{
-        T::String|T::Date=>data.sort_by(|a,b|text(a).encode_utf16().cmp(text(b).encode_utf16())),
+        T::String|T::Date=>data.sort_by_cached_key(|v|{
+            let s=text(v);
+            let s=if PROGRAM_COMPARE_NO_CASE{s.to_lowercase()}else{s};
+            s.encode_utf16().collect::<Vec<_>>()
+        }),
         T::Integer|T::Long|T::Double=>data.sort_by(numeric_order),
         _=>script_error(13,"ArraySort does not support this element type"),
     }
