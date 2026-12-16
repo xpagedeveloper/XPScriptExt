@@ -103,3 +103,35 @@ End Sub
     assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"13\n13\n13\n9\n1\n13\n");
 }
+
+#[test]
+fn array_compare_options(){
+    let dir=std::env::temp_dir().join(format!("xps-array-compare-{}-{}",std::process::id(),SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+    fs::create_dir(&dir).unwrap();
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {fn drop(&mut self){let _=fs::remove_dir_all(&self.0);}}
+    let _cleanup=Cleanup(dir.clone());
+    let source=dir.join("compare.xps");
+    let body=r#"Sub Main()
+Dim a(1 To 4) As String
+a(1) = "Zulu"
+a(2) = "alpha"
+a(3) = "Bravo"
+a(4) = "ALPHA"
+Print IsNull(ArrayGetIndex(a, "Alpha"))
+Print IsNull(ArrayGetIndex(a, "Alpha", 0))
+Print ArrayGetIndex(a, "Alpha", 1)
+Print Join(ArrayUnique(a), "|")
+Print Join(ArraySort(a), "|")
+End Sub
+"#;
+    for (option,want) in [("NoCase","False\nTrue\n2\nZulu|alpha|Bravo\nalpha|ALPHA|Bravo|Zulu\n"),("Case","True\nTrue\n2\nZulu|alpha|Bravo|ALPHA\nALPHA|Bravo|Zulu|alpha\n")]{
+        fs::write(&source,format!("Option Compare {option}\n{body}")).unwrap();
+        let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&source).output().unwrap();
+        assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),want);
+    }
+    for option in ["Option Compare Invalid","Option Compare Case\nOption Compare NoCase"]{
+        assert!(xpscriptext::compile(&format!("{option}\n{body}")).is_err());
+    }
+}
