@@ -2,9 +2,9 @@
 
 Module and procedure-local scalar constants use `Const name [As type] = expression`. Initializers accept scalar literals, earlier constants and unary and binary operators. Evaluation takes place during compilation; overflow and division by zero are compile errors. Explicit scalar conversions reuse native runtime semantics, including Currency and Date.
 
-Module constants are visible in every procedure. Duplicate declarations, including conflicts with parameters and local variables, are rejected in the initial implementation. Constants have no mutable storage; ByRef calls receive a temporary copy.
+Module constants are visible unless shadowed by a local declaration. Duplicate local declarations, including conflicts with parameters, are rejected. See [Name resolution](name-resolution.md). Constants have no mutable storage; ByRef calls receive a temporary copy.
 
-See the [XPscript reference fixture](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/samples/const-statements.xps). Calls, Null, Empty, Variant constants, name shadowing and full reference parity remain pending. The local-clock implementation is unchanged and excluded from the compiler evaluator.
+See the [XPscript reference fixture](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/samples/const-statements.xps). Calls, Null, Empty, Variant constants and full reference parity remain pending. The local-clock implementation is unchanged and excluded from the compiler evaluator.
 
 ```xps
 Const baseValue As Integer = 42

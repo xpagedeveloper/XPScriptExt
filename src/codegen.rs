@@ -9,15 +9,33 @@ struct Scope {
     types:HashMap<String,Ty>,
     constants:HashMap<String,constant::Value>,
     arrays:std::collections::HashSet<String>,
+    module_names:std::collections::HashSet<String>,
 }
 impl Scope {
     fn new()->Self{Self::default()}
     fn get(&self,n:&str)->Option<&Ty>{self.types.get(n)}
     fn contains_key(&self,n:&str)->bool{self.types.contains_key(n)||self.constants.contains_key(n)}
-    fn insert(&mut self,n:String,ty:Ty)->Option<Ty>{if self.constants.contains_key(&n){Some(ty)}else{self.types.insert(n,ty)}}
+    fn procedure_scope(&self)->Self{
+        let mut scope=self.clone();
+        scope.module_names=self.types.keys().chain(self.constants.keys()).cloned().collect();
+        scope
+    }
+    fn has_local(&self,n:&str)->bool{self.contains_key(n)&&!self.module_names.contains(n)}
+    fn hide_module(&mut self,n:&str){
+        if self.module_names.remove(n){
+            self.types.remove(n);
+            self.constants.remove(n);
+            self.arrays.remove(n);
+        }
+    }
+    fn insert(&mut self,n:String,ty:Ty)->Option<Ty>{
+        if self.has_local(&n){return Some(ty);}
+        self.hide_module(&n);
+        self.types.insert(n,ty)
+    }
     fn insert_array(&mut self,n:&str,ty:Ty)->Result<(),String>{
-        if self.contains_key(n){return Err(crate::debug::diagnostic(format!("duplicate variable {n}")));}
-        self.types.insert(n.to_owned(),ty);self.arrays.insert(n.to_owned());Ok(())
+        if self.insert(n.to_owned(),ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate variable {n}")));}
+        self.arrays.insert(n.to_owned());Ok(())
     }
     fn array_type(&self,n:&str)->Option<Ty>{
         if self.arrays.contains(n){self.get(n).copied()}else{None}
@@ -82,7 +100,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         writeln!(out,"fn initialize_modules() {{ {initialize_modules} }}").unwrap();
     }
     for p in &program.procedures {
-        let mut scope = module_scope.clone();
+        let mut scope = module_scope.procedure_scope();
         let mut params = Vec::new();
         for arg in &p.params {
             if arg.array {scope.insert_array(&arg.name,arg.ty)?;}
@@ -93,14 +111,19 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         writeln!(out, "\nfn p_{}({}) -> {ret} {{", p.name, params.join(", ")).unwrap();
         writeln!(out,"let __source_frame=SourceFrame::enter({:?});",p.spelling).unwrap();
         for (_,name,_,_) in &program.module_variables {
-            writeln!(out,"let v_{name}=m_{name}.with(Clone::clone);").unwrap();
+            if scope.module_names.contains(name){
+                writeln!(out,"let v_{name}=m_{name}.with(Clone::clone);").unwrap();
+            }
         }
         if let Some(ty) = p.returns {
             if scope.insert(p.name.clone(), ty).is_some() { return Err(crate::debug::diagnostic("parameter conflicts with function result")); }
             writeln!(out, "let v_{} = slot(default_value(T::{ty:?}));", p.name).unwrap();
         }
-        let mut bound_scope=scope.clone();
-        if p.static_locals||has_static(&p.body){
+        let mut static_names=std::collections::HashSet::new();
+        discover_static_names(&p.body,p.static_locals,&mut static_names);
+        if !static_names.is_empty(){
+            let mut bound_scope=scope.clone();
+            for name in &static_names{bound_scope.hide_module(name);}
             collect_static_slots(&p.body,p.static_locals,&mut scope,&mut bound_scope,&mut out)?;
         }
         let uses_cfg=flow::required(&p.body);
@@ -123,14 +146,23 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     Ok(out)
 }
 
-fn has_static(body:&Block)->bool{
-    body.iter().any(|(_,stmt)|match stmt {
-        Stmt::Static(..)=>true,
-        Stmt::If{branches,otherwise}=>branches.iter().any(|(_,_,b)|has_static(b))||has_static(otherwise),
-        Stmt::Select{cases,otherwise,..}=>cases.iter().any(|arm|has_static(&arm.body))||has_static(otherwise),
-        Stmt::ForAll{body,..}|Stmt::For{body,..}|Stmt::While{body,..}|Stmt::Do{body,..}=>has_static(body),
-        _=>false,
-    })
+fn discover_static_names(body:&Block,static_locals:bool,names:&mut std::collections::HashSet<String>){
+    for (_,stmt) in body{
+        match stmt{
+            Stmt::Static(name,..)=>{names.insert(name.clone());}
+            Stmt::Dim(name,_)|Stmt::DimArray{name,..} if static_locals=>{names.insert(name.clone());}
+            Stmt::If{branches,otherwise}=>{
+                for (_,_,block) in branches{discover_static_names(block,static_locals,names);}
+                discover_static_names(otherwise,static_locals,names);
+            }
+            Stmt::Select{cases,otherwise,..}=>{
+                for arm in cases{discover_static_names(&arm.body,static_locals,names);}
+                discover_static_names(otherwise,static_locals,names);
+            }
+            Stmt::ForAll{body,..}|Stmt::For{body,..}|Stmt::While{body,..}|Stmt::Do{body,..}=>discover_static_names(body,static_locals,names),
+            _=>{}
+        }
+    }
 }
 
 // Persistent declarations have procedure scope even inside structured blocks.
@@ -144,7 +176,7 @@ fn collect_static_slots(body:&Block,static_locals:bool,scope:&mut Scope,bound_sc
             _=>None,
         };
         if let Some((name,ty,bounds))=declaration{
-            if scope.contains_key(name)||bound_scope.contains_key(name){
+            if scope.has_local(name)||bound_scope.has_local(name){
                 return Err(crate::debug::diagnostic(format!("line {line}: duplicate static declaration {name}")));
             }
             let initial=if let Some(bounds)=bounds {
@@ -163,6 +195,11 @@ fn collect_static_slots(body:&Block,static_locals:bool,scope:&mut Scope,bound_sc
             Stmt::Const(name,ty,value)=>{
                 declare_constant(bound_scope,name,*ty,value).map_err(|e|format!("line {line}: {e}"))?;
             }
+            Stmt::Dim(name,ty)|Stmt::DimArray{name,ty,..}=>{
+                if bound_scope.insert(name.clone(),*ty).is_some(){
+                    return Err(crate::debug::diagnostic(format!("line {line}: duplicate variable {name}")));
+                }
+            }
             Stmt::If{branches,otherwise}=>{
                 for (_,_,block) in branches{collect_static_slots(block,static_locals,scope,&mut bound_scope.clone(),out)?;}
                 collect_static_slots(otherwise,static_locals,scope,&mut bound_scope.clone(),out)?;
@@ -171,7 +208,14 @@ fn collect_static_slots(body:&Block,static_locals:bool,scope:&mut Scope,bound_sc
                 for arm in cases{collect_static_slots(&arm.body,static_locals,scope,&mut bound_scope.clone(),out)?;}
                 collect_static_slots(otherwise,static_locals,scope,&mut bound_scope.clone(),out)?;
             }
-            Stmt::ForAll{body,..}|Stmt::For{body,..}|Stmt::While{body,..}|Stmt::Do{body,..}=>{
+            Stmt::ForAll{variable,body,..}=>{
+                let mut inner=bound_scope.clone();
+                if inner.insert(variable.clone(),Ty::Variant).is_some(){
+                    return Err(crate::debug::diagnostic(format!("line {line}: duplicate ForAll alias {variable}")));
+                }
+                collect_static_slots(body,static_locals,scope,&mut inner,out)?;
+            }
+            Stmt::For{body,..}|Stmt::While{body,..}|Stmt::Do{body,..}=>{
                 collect_static_slots(body,static_locals,scope,&mut bound_scope.clone(),out)?;
             }
             _=>{}
@@ -232,7 +276,8 @@ fn indices_code(indices:&[Expr],scope:&Scope,procs:&Procs<'_>)->Result<String,St
     Ok(format!("vec![{}]",values.join(",")))
 }
 fn declare_constant(scope:&mut Scope,name:&str,ty:Option<Ty>,value:&Expr)->Result<(),String>{
-    if scope.contains_key(name){return Err(crate::debug::diagnostic(format!("duplicate declaration {name}")));}
+    if scope.has_local(name){return Err(crate::debug::diagnostic(format!("duplicate declaration {name}")));}
+    scope.hide_module(name);
     let value=constant::evaluate(value,ty,&scope.constants)?;
     scope.constants.insert(name.to_owned(),value);
     Ok(())

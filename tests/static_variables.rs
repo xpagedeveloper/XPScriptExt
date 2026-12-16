@@ -17,7 +17,7 @@ fn invalid_static_declarations(){
         "Sub Main()\nStatic x As Long\nStatic X As Long\nEnd Sub",
         "Sub Main()\nStatic x As Long\nDim x As Long\nEnd Sub",
         "Sub Main()\nDim x As Long\nStatic x As Long\nEnd Sub",
-        "Dim x As Long\nSub Main()\nStatic x As Long\nEnd Sub",
+        "Dim x As Long\nSub Main()\nStatic x As Long\nConst X=1\nEnd Sub",
         "Sub Main()\nEnd Sub\nSub Worker(x As Long)\nStatic x As Long\nEnd Sub",
         "Sub Main()\nIf True Then\nStatic x As Long\nEnd If\nStatic X As Long\nEnd Sub",
         "Sub Main()\nOn Error Resume Next\nIf True Then\nStatic x As Long\nEnd If\nDim X As Long\nEnd Sub",

@@ -2,7 +2,7 @@
 
 A `Dim name As type` declaration outside a procedure creates one persistent slot per native program execution. Procedures share the slot, including recursive calls, direct lowering and control-flow graph lowering. ByRef scalar parameters and element aliases use existing slot semantics.
 
-Module arrays support fixed and dynamic declarations, indexed access, ReDim, ReDim Preserve and Erase. Fixed bounds must be constant expressions and are checked at compile time. Module slots are initialized in declaration order before Main, with allocation failures reported as typed script errors. New executions start with fresh state. Name shadowing and full reference parity remain pending.
+Module arrays support fixed and dynamic declarations, indexed access, ReDim, ReDim Preserve and Erase. Fixed bounds must be constant expressions and are checked at compile time. Module slots are initialized in declaration order before Main, with allocation failures reported as typed script errors. New executions start with fresh state. Local declarations may shadow module variables and constants. See [Name resolution](name-resolution.md). Full reference parity remains pending.
 
 ```xps
 Option Declare
