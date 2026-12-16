@@ -84,19 +84,19 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `CLng` — initial implementation; parity verification pending
 - [ ] `CSng` — initial implementation; parity verification pending
 - [ ] `CStr` — initial implementation; parity verification pending
-- [ ] `CVar` — pending
+- [ ] `CVar` — initial implementation; parity verification pending
 - [ ] `DataType` — initial implementation; parity verification pending
 - [ ] `IsArray` — pending
 - [ ] `IsDate` — pending
 - [ ] `IsDefined` — pending
 - [ ] `IsElement` — pending
-- [ ] `IsEmpty` — pending
+- [ ] `IsEmpty` — initial implementation; parity verification pending
 - [ ] `IsList` — pending
-- [ ] `IsNull` — pending
+- [ ] `IsNull` — initial implementation; parity verification pending
 - [ ] `IsNumeric` — initial implementation; parity verification pending
 - [ ] `IsObject` — pending
 - [ ] `IsScalar` — initial implementation; parity verification pending
-- [ ] `IsUnknown` — pending
+- [ ] `IsUnknown` — initial implementation; parity verification pending
 - [ ] `TypeName` — initial implementation; parity verification pending
 
 ## Arrays and lists
@@ -397,3 +397,7 @@ Implement file and environment functions against [the filesystem portability con
 ## Option Charset
 
 Implemented program-level charset selection with compile-time validation and shared portable charset resolution, including Windows-1252 and ISO-8859-15. Explicit Base64 charsets override the program default. See docs/text-encoding.md. File I/O integration and native Windows/macOS tests remain pending.
+
+## Task 7a: Variant, Null and Empty
+
+Distinct V::Null and V::Empty, Variant declarations/parameters/results, CVar, IsNull, IsEmpty and IsUnknown. Default Variant is Empty; both values print as empty text, Null numeric conversions fail, direct typed Null targets are rejected by codegen, dynamic typed assignments fail at runtime. Variant arithmetic uses XPscript dynamic result rules for the supported operators. Explicit Empty is supported; Nothing remains reserved for future object references. Comparison/logical operators, exponentiation, Currency, Date, Array/List/Object, globals, Static and structured error diagnostics are pending. Reference: TypeCoercionRuntimeSource.cs and todo/done/null-empty-nothing-semantics.md at the pinned XPscript revision. Native regression tests cover scalar identity and propagation; full reference parity pending.

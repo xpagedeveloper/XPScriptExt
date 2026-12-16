@@ -186,6 +186,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         }
         "val" => V::Double(decimal_prefix(&text(a))),
         "str" => {
+            if matches!(a,V::Empty) {return V::Str("0".into());}
             let s=text(a);
             let numeric=if is_numeric(a) {Some(number(a))}else{None};
             V::Str(if numeric.is_some_and(|n|n>=0.0) {format!(" {s}")}else{s})
@@ -240,6 +241,8 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         "datatype" => V::Integer(type_info(a).1),
         "isnumeric" => V::Bool(is_numeric(a)),
         "isscalar" => V::Bool(true),
+        "isnull" => V::Bool(matches!(a,V::Null)),
+        "isempty" | "isunknown" => V::Bool(matches!(a,V::Empty)),
         "base64encode" | "base64decode" | "tobase64" | "frombase64" | "urlencode" | "urldecode" => encoding_builtin(name,&args),
         "sgn" => {
             let n = number(a);

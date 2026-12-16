@@ -1,13 +1,13 @@
 // Embedded native scalar runtime. Not a bytecode interpreter.
 use std::{cell::RefCell, rc::Rc};
 #[derive(Clone, Debug)]
-enum V { Byte(u8), Integer(i32), Long(i64), Single(f32), Double(f64), Bool(bool), Str(String) }
+enum V { Byte(u8), Integer(i32), Long(i64), Single(f32), Double(f64), Bool(bool), Str(String), Null, Empty }
 #[derive(Clone, Copy)]
-enum T { Byte, Integer, Long, Single, Double, Boolean, String }
+enum T { Byte, Integer, Long, Single, Double, Boolean, String, Variant }
 type Slot = Rc<RefCell<V>>;
 fn slot(v: V) -> Slot { Rc::new(RefCell::new(v)) }
 fn get(s: &Slot) -> V { s.borrow().clone() }
-fn put(s: &Slot, t: T, v: V) { *s.borrow_mut() = coerce(t, v); }
+fn put(s: &Slot, t: T, v: V) { *s.borrow_mut() = assign_value(t, v); }
 fn int_literal(n: i64) -> V {
     match i32::try_from(n) { Ok(n) => V::Integer(n), Err(_) => V::Long(n) }
 }
@@ -21,14 +21,14 @@ fn default_value(t: T) -> V {
     match t {
         T::Byte => V::Byte(0), T::Integer => V::Integer(0), T::Long => V::Long(0),
         T::Single => V::Single(0.0), T::Double => V::Double(0.0),
-        T::Boolean => V::Bool(false), T::String => V::Str(String::new()),
+        T::Boolean => V::Bool(false), T::String => V::Str(String::new()), T::Variant => V::Empty,
     }
 }
 fn text(v: &V) -> String {
     match v {
         V::Byte(n) => n.to_string(), V::Integer(n) => n.to_string(), V::Long(n) => n.to_string(),
         V::Single(n) => n.to_string(), V::Double(n) => n.to_string(),
-        V::Bool(b) => if *b {"True"} else {"False"}.into(), V::Str(s) => s.clone(),
+        V::Bool(b) => if *b {"True"} else {"False"}.into(), V::Str(s) => s.clone(), V::Null | V::Empty => String::new(),
     }
 }
 fn number(v: &V) -> f64 {
@@ -37,6 +37,7 @@ fn number(v: &V) -> f64 {
         V::Single(n) => f64::from(*n), V::Double(n) => *n,
         V::Bool(b) => if *b {-1.0} else {0.0},
         V::Str(s) => s.trim().parse().expect("invalid numeric conversion"),
+        V::Empty => 0.0, V::Null => panic!("cannot convert Null to a number"),
     }
 }
 fn integer(v: &V) -> i64 {
@@ -57,8 +58,12 @@ fn coerce(t: T, v: V) -> V {
             V::Bool(b) => *b, V::Str(s) if s.eq_ignore_ascii_case("true") => true,
             V::Str(s) if s.eq_ignore_ascii_case("false") => false, _ => number(&v) != 0.0,
         }),
-        T::String => V::Str(text(&v)),
+        T::String => V::Str(text(&v)), T::Variant => v,
     }
+}
+fn assign_value(t: T, v: V) -> V {
+    assert!(!matches!(&v,V::Null) || matches!(t,T::Variant), "Null requires a Variant target");
+    coerce(t,v)
 }
 // XPscript's scalar type codes, not legacy LotusScript storage widths.
 fn type_info(v: &V) -> (&'static str, i32) {
@@ -66,17 +71,20 @@ fn type_info(v: &V) -> (&'static str, i32) {
         V::Byte(_) => ("BYTE",17), V::Integer(_) => ("INTEGER",2), V::Long(_) => ("LONG",3),
         V::Single(_) => ("SINGLE",4), V::Double(_) => ("DOUBLE",5),
         V::Bool(_) => ("BOOLEAN",11), V::Str(_) => ("STRING",8),
+        V::Empty => ("EMPTY",0), V::Null => ("NULL",1),
     }
 }
 fn is_numeric(v: &V) -> bool {
     match v {
-        V::Bool(_) => false,
+        V::Bool(_) | V::Empty | V::Null => false,
         // Invariant decimal syntax; culture-specific NumberStyles.Any forms are pending.
         V::Str(s) => s.trim().parse::<f64>().is_ok(),
         _ => true,
     }
 }
 fn unary(op: &str, v: V) -> V {
+    if matches!(&v,V::Null) { return V::Null; }
+    if matches!(&v,V::Empty) { return V::Double(0.0); }
     if op == "+" { return v; }
     if let Some(n) = integral(&v) {
         return integral_result(n.checked_neg().expect("integer overflow"), matches!(v,V::Long(_)));
@@ -84,7 +92,12 @@ fn unary(op: &str, v: V) -> V {
     match v { V::Single(n) => V::Single(-n), _ => V::Double(-number(&v)) }
 }
 fn binary(op: &str, a: V, b: V) -> V {
-    if op == "&" { return V::Str(text(&a) + &text(&b)); }
+    if op == "&" {
+        if matches!(&a,V::Null) && matches!(&b,V::Null) { return V::Null; }
+        return V::Str(text(&a) + &text(&b));
+    }
+    if matches!(&a,V::Null) || matches!(&b,V::Null) { return V::Null; }
+    if op == "+" && (matches!(&a,V::Empty) || matches!(&b,V::Empty)) { return V::Empty; }
     if op == "+" && (matches!(&a, V::Str(_)) || matches!(&b, V::Str(_))) {
         let x = text(&a); let y = text(&b);
         if x.trim().parse::<f64>().is_err() || y.trim().parse::<f64>().is_err() { return V::Str(x + &y); }
@@ -101,5 +114,30 @@ fn binary(op: &str, a: V, b: V) -> V {
     let (x, y) = (number(&a), number(&b));
     let n = match op { "+" => x+y, "-" => x-y, "*" => x*y, "/" => x/y, _ => unreachable!() };
     assert!(n.is_finite(), "invalid floating point result");
+    V::Double(n)
+}
+
+// Dynamic arithmetic follows the Variant result rules, rather than a typed target.
+fn variant_unary(op: &str, v: V) -> V {
+    if matches!(&v,V::Null) { return V::Null; }
+    V::Double(if op=="+" { number(&v) } else { -number(&v) })
+}
+fn variant_binary(op: &str, a: V, b: V) -> V {
+    if op=="&" || matches!(&a,V::Null) || matches!(&b,V::Null) {
+        return binary(op,a,b);
+    }
+    if op=="+" {
+        if matches!(&a,V::Empty) || matches!(&b,V::Empty) { return V::Empty; }
+        if matches!(&a,V::Str(_)) || (matches!(&b,V::Str(_)) && !is_numeric(&b)) {
+            return V::Str(text(&a)+&text(&b));
+        }
+    }
+    if op=="\\" || op=="mod" {
+        let (x,y)=(integer(&a),integer(&b));
+        return V::Long(if op=="\\" {x.checked_div(y)} else {x.checked_rem(y)}.expect("invalid integer division"));
+    }
+    let (x,y)=(number(&a),number(&b));
+    let n=match op {"+"=>x+y,"-"=>x-y,"*"=>x*y,"/"=>x/y,_=>unreachable!()};
+    assert!(n.is_finite(),"invalid floating point result");
     V::Double(n)
 }
