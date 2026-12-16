@@ -109,6 +109,14 @@ impl Graph {
                     .ok_or_else(||crate::debug::diagnostic(format!("Exit {kind:?} requires an enclosing matching loop")))?;
                 self.connect(id,line,scope,target.exit);
             }
+            Stmt::DimList(name,ty)=>{
+                if p.static_locals{return Err(crate::debug::diagnostic("static lists are not supported yet"));}
+                scope.types.insert_list(name,*ty)?;
+                let index=self.locals.len();self.locals.push(Ty::Variant);
+                scope.locals.insert(name.clone(),index);
+                if !top{scope.nested.push(index);}
+                self.set(id,line,scope,format!("put(&__locals[{index}],T::Variant,list_new(T::{ty:?}));"),Edge::Next(next));
+            }
             Stmt::DimArray{name,ty,bounds}=>{
                 if p.static_locals{self.connect(id,line,scope,next);return Ok(());}
                 let code=bounds_code(bounds,&scope.types,procs)?;

@@ -1,0 +1,27 @@
+#[test]
+fn local_lists_native(){
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/lists.xps");
+    for debug in [false,true]{
+        let mut cmd=std::process::Command::new(env!("CARGO_BIN_EXE_xpscriptext"));
+        cmd.arg("run").arg(&source);
+        if debug{cmd.arg("--debug");}
+        let out=cmd.output().unwrap();
+        assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"Changed\nGuest\n42\nTrue\nTrue\n9\n3\n9\n3\n");
+    }
+}
+#[test]
+fn unsupported_list_forms_and_invalid_declarations(){
+    for source in [
+        "Sub Main()\nDim x List As Long\nDim X As Long\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nx(1,2)=3\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nPrint x(1,2)\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nx(1)=Null\nEnd Sub",
+        "Sub Main()\nDim x List As Variant\nx=1\nEnd Sub",
+        "Sub Main()\nDim x List As Variant\nReDim x(2)\nEnd Sub",
+        "Static Sub Main()\nDim x List As Long\nEnd Sub",
+        "Dim x List As Long\nSub Main()\nEnd Sub",
+    ]{
+        assert!(xpscriptext::compile(source).is_err(),"{source}");
+    }
+}

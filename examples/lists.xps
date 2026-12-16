@@ -1,0 +1,30 @@
+Option Declare
+Sub Main()
+    Dim users List As String
+    Dim numbers List As Long
+    Dim items List As Variant
+    Dim key As String
+    key = "admin"
+    users(key) = "Fredrik"
+    users("guest") = "Guest"
+    users(key) = "Changed"
+    Print users("admin")
+    Print users("guest")
+    numbers(7) = 40
+    numbers("7") = numbers(7) + 2
+    Print numbers("7")
+    items("empty") = Empty
+    items("null") = Null
+    Print IsEmpty(items("empty"))
+    Print IsNull(items("null"))
+    Call Managed()
+    Call Managed()
+End Sub
+Sub Managed()
+    On Error Resume Next
+    Dim values List As Long
+    Print values("missing")
+    Print Err()
+    values("missing") = 3
+    Print values("missing")
+End Sub

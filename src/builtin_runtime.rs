@@ -258,7 +258,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         "datatype" => V::Integer(type_info(a).1),
         "isnumeric" => V::Bool(is_numeric(a)),
         "isdate" => V::Bool(is_date(a)),
-        "isscalar" => V::Bool(!matches!(a,V::Array(_))),
+        "isscalar" => V::Bool(!matches!(a,V::Array(_)|V::List(_))),
         "isarray" => V::Bool(matches!(a,V::Array(_))),
         "lbound"|"ubound"=>V::Integer(array_bound(a,args.get(1),name=="ubound")),
         "isnull" => V::Bool(matches!(a,V::Null)),

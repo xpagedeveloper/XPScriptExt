@@ -17,6 +17,7 @@ pub enum Expr {
 }
 #[derive(Clone, Debug)]
 pub enum Stmt {
+    DimList(String, Ty),
     DimArray { name:String, ty:Ty, bounds:Vec<(Expr,Expr)> },
     ReDim { name:String, ty:Option<Ty>, bounds:Vec<(Expr,Expr)>, preserve:bool },
     ArrayAssign { name:String, indices:Vec<Expr>, value:Expr },
