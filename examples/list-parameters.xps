@@ -1,0 +1,90 @@
+Option Declare
+Sub Main()
+    Dim items List As Long
+    Dim aliasItems List As Long
+    Dim calls As Long
+    Dim value As String
+    Dim numbers(0) As Long
+    Dim v As Variant
+    items("key") = 1
+    Call Change(items)
+    Print items("key")
+    Call Change(ByVal(items))
+    Print items("key")
+    Call CopyList(items)
+    Print items("key")
+    Call CopyList(ByVal(items))
+    Print ListCount(items)
+    Call Increment(items(Tag(calls)))
+    Print calls
+    Print items("key")
+    Call Increment(ByVal(items("key")))
+    Print items("key")
+    aliasItems = items
+    aliasItems("key") = 9
+    Print items("key")
+    value = "original"
+    Call ChangeText(ByVal(value))
+    Print value
+    Call CopyText(ByVal(value))
+    Print value
+    Call ChangeText(value)
+    Print value
+    numbers(0) = 5
+    Call ChangeArray(ByVal(numbers))
+    Print numbers(0)
+    Call CopyArray(ByVal(numbers))
+    Print numbers(0)
+    Call CopyArray(numbers)
+    Print numbers(0)
+    Call ChangeArray(numbers)
+    Print numbers(0)
+    v = numbers
+    Call ChangeVariant(ByVal(v))
+    Print numbers(0)
+    Call ChangeVariant(v)
+    Print numbers(0)
+    Call Managed()
+End Sub
+Sub Change(items List As Long)
+    items("key") = items("key") + 1
+End Sub
+Sub CopyList(ByVal items List As Long)
+    items("extra") = 3
+    items("key") = 99
+End Sub
+Sub Increment(ByRef value As Long)
+    value = value + 1
+End Sub
+Function Tag(ByRef calls As Long) As String
+    calls = calls + 1
+    Tag = "key"
+End Function
+Sub ChangeText(value As String)
+    value = "changed"
+End Sub
+Sub CopyText(ByVal value As String)
+    value = "copy"
+End Sub
+Sub ChangeArray(values() As Long)
+    values(0) = 6
+End Sub
+Sub CopyArray(ByVal values() As Long)
+    values(0) = 7
+End Sub
+Sub ChangeVariant(value As Variant)
+    value(0) = 8
+End Sub
+Sub Managed()
+    On Error Resume Next
+    Dim items List As Long
+    Call Increment(items("missing"))
+    Print Err()
+    Print ListCount(items)
+    items("key") = 10
+    ForAll item In items
+        Call Increment(item)
+        Print ListTag(item)
+    End ForAll
+    Print items("key")
+End Sub

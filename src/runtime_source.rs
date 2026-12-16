@@ -14,6 +14,15 @@ fn put(s: &Slot, t: T, v: V) {
     let v=assign_value(t,v);
     match s {Slot::Local(cell)=>*cell.borrow_mut()=v,Slot::Element(array,indices)=>array_set(array.clone(),indices.clone(),v),Slot::ListElement(list,tag)=>list_set(list.clone(),V::Str(tag.clone()),v)}
 }
+// Collection elements are scalar or Variant scalars at this milestone.
+// Copy descriptors once; scalar values already own their data.
+fn copy_value(value:V)->V{
+    match value{
+        V::Array(array)=>V::Array(Rc::new(RefCell::new(array.borrow().clone()))),
+        V::List(list)=>V::List(Rc::new(RefCell::new(list.borrow().clone()))),
+        scalar=>scalar,
+    }
+}
 fn int_literal(n: i64) -> V {
     match i32::try_from(n) { Ok(n) => V::Integer(n), Err(_) => V::Long(n) }
 }

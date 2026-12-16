@@ -1,5 +1,5 @@
 // Native bounded arrays. A shared descriptor preserves mutations across Variant aliases.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 struct BasicArray {
     element:T,
     dynamic:bool,
