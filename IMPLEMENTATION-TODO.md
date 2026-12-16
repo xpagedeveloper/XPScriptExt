@@ -180,6 +180,15 @@ All ten scoped functions (Array, Split, Join, ArrayAppend, ArrayGetIndex, ArrayR
 - [x] 15e: Procedure-local constant bounds for static arrays, preserving textual Include order. Linux CI run 49799907668 passed; merged in PR #38.
 - [x] 15f: Nested static declarations with procedure scope, following XPscript CoreCompatibilityTranspiler.DiscoverStaticLocals at the pinned reference revision. Existing checked fixed-array allocation is retained. Linux CI run 49803339495 passed; merged in PR #39.
 - [x] 15g: Module symbol shadowing by local Dim, Const, Static and parameter declarations. Linux CI run 49805917630 passed; merged in PR #40.
-- [ ] 15h: Reference state compatibility. Add Public/Private module declarations, Initialize entry fallback and pinned reference fixtures. Linux CI run 49808398821 failed only at the reference Null fixture's incorrect runtime-error expectation. Corrected the test to require source validation, consistent with the pinned XPscript implementation record. Fresh CI pending. Reference execution comparison and remaining deviations are tracked in docs/reference-state-parity.md.
+- [x] 15h: Reference state compatibility. Add Public/Private module declarations, Initialize entry fallback and pinned reference fixtures. Linux CI run 49808398821 failed only at the reference Null fixture's incorrect runtime-error expectation. Corrected the test to require source validation, consistent with the pinned XPscript implementation record. Linux CI run 49810534612 passed; merged in PR #41. Reference execution comparison and remaining deviations are tracked in docs/reference-state-parity.md.
 
 See docs/constants.md. Calls, Variant constants, Null/Empty and full reference parity remain open. Native Windows and macOS verification remains pending. The existing local-clock adapter is isolated as an emitted-only fragment without changing its code.
+
+## Task 16: Native Lists
+
+- [ ] 16a/16b: Procedure-local typed List declarations and indexed read/write, using HashMap with separate insertion order. Direct and CFG lowering, scalar coercion, Variant Null/Empty, missing-key error and duplicate validation. Linux CI pending.
+- [ ] 16c: IsElement and Erase (whole list and element).
+- [ ] 16d: ForAll aliases, ListTag and mutation semantics.
+- [ ] 16e: List parameters, element ByRef and whole-list values where supported by reference.
+- [ ] 16f: Module and persistent static lists.
+- [ ] 16g: Reference fixtures and differential verification.

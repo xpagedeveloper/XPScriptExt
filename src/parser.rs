@@ -28,7 +28,7 @@ impl Parser {
     fn name(&mut self) -> Res<String> {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
-                "const"|"static"|"public"|"private"|"dim"|"redim"|"preserve"|"erase"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
+                "const"|"static"|"list"|"public"|"private"|"dim"|"redim"|"preserve"|"erase"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
                 "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"select"|"case"|"is"|"forall"|"in"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"error$"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
@@ -211,7 +211,9 @@ impl Parser {
             Stmt::Static(name,self.ty()?,bounds)
         } else if self.word("dim") {
             let name=self.name()?;
-            if self.peek()==&Kind::Sym('('){
+            if self.word("list"){
+                Stmt::DimList(name,self.ty()?)
+            }else if self.peek()==&Kind::Sym('('){
                 let bounds=self.array_bounds()?;
                 Stmt::DimArray{name,ty:self.ty()?,bounds}
             }else{Stmt::Dim(name,self.ty()?)}

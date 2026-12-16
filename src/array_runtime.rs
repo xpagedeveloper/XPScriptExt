@@ -59,7 +59,7 @@ fn array_set(value:V,indices:Vec<V>,new_value:V){
     let mut array=array.borrow_mut();
     let offset=array.offset(&indices);
     // Nested arrays are deferred; avoiding reference cycles keeps ownership predictable.
-    if matches!(&new_value,V::Array(_)){script_error(13,"nested array values are not supported");}
+    if matches!(&new_value,V::Array(_)|V::List(_)){script_error(13,"nested array values are not supported");}
     let new_value=assign_value(array.element,new_value);
     array.data[offset]=new_value;
 }
@@ -152,7 +152,7 @@ fn array_result(element:T,low:i32,data:Vec<V>)->V{
     if !(-32768..=32767).contains(&low)||high>32767||data.len()>MAX_ARRAY_ELEMENTS{
         script_error(6,"array allocation limit exceeded");
     }
-    if data.iter().any(|v|matches!(v,V::Array(_))){
+    if data.iter().any(|v|matches!(v,V::Array(_)|V::List(_))){
         script_error(13,"nested array values are not supported");
     }
     V::Array(Rc::new(RefCell::new(BasicArray{element,dynamic:true,bounds:vec![(low,high as i32)],data})))
@@ -281,7 +281,7 @@ fn array_splice(args:&[V])->V{
     data.try_reserve_exact(size).unwrap_or_else(|_|script_error(6,"array allocation failed"));
     data.extend_from_slice(&source.data[..from]);
     for value in inserted{
-        if matches!(value,V::Array(_)){script_error(13,"nested array values are not supported");}
+        if matches!(value,V::Array(_)|V::List(_)){script_error(13,"nested array values are not supported");}
         data.push(assign_value(source.element,value.clone()));
     }
     data.extend_from_slice(&source.data[from+count..]);

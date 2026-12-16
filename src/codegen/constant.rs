@@ -4,6 +4,7 @@ use crate::ast::{Expr,Ty};
 use std::collections::HashMap;
 include!("../runtime_source.rs");
 include!("../array_runtime.rs");
+include!("../list_runtime.rs");
 include!("../error_runtime.rs");
 include!("../currency_runtime.rs");
 include!("../date_runtime.rs");

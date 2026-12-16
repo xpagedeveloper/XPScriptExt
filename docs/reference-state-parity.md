@@ -30,4 +30,4 @@ The reference [Null/Empty implementation record](https://github.com/xpagedevelop
 - Module fixed bounds support checked constant expressions; the reference module preprocessor accepts integer literal bounds. Static fixed arrays retain checked fixed allocation rather than the reference's dynamic descriptor.
 - Ordinary locals retain declaration-order and lexical-block visibility. Module-array shadowing is resolved by the native symbol table instead of the reference's textual rewrite.
 - Constant calls, Variant constants and Null/Empty constant initializers remain unsupported.
-- Reference executable comparison and native Windows/macOS tests remain pending. Linux feature-branch CI must pass before merge.
+- Reference executable comparison and native Windows/macOS tests remain pending. Linux feature-branch CI run 49810534612 passed; merged in PR #41.
