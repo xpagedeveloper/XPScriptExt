@@ -93,6 +93,20 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "CDat", min: 1, max: 1, parameters: "value", returns: "Date", description: "Alias for CDate.", section: "conversion", conversion: Some(Ty::Date) },
     Builtin { name: "CVDate", min: 1, max: 1, parameters: "value", returns: "Date", description: "XPscript alias for CDate.", section: "conversion", conversion: Some(Ty::Date) },
     Builtin { name: "IsDate", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test for a Date or valid supported ISO date/time text.", section: "conversion", conversion: None },
+    Builtin { name: "Now", min: 0, max: 0, parameters: "", returns: "Date", description: "Return current host-local date and time.", section: "date", conversion: None },
+    Builtin { name: "Today", min: 0, max: 0, parameters: "", returns: "Date", description: "Return current host-local date at midnight.", section: "date", conversion: None },
+    Builtin { name: "Date", min: 0, max: 0, parameters: "", returns: "Date", description: "Alias for Today.", section: "date", conversion: None },
+    Builtin { name: "Time", min: 0, max: 0, parameters: "", returns: "Date", description: "Return host-local time on the OLE Automation epoch.", section: "date", conversion: None },
+    Builtin { name: "DateNumber", min: 3, max: 3, parameters: "year, month, day", returns: "Date", description: "Construct a date with normalized month and day offsets.", section: "date", conversion: None },
+    Builtin { name: "TimeNumber", min: 3, max: 3, parameters: "hour, minute, second", returns: "Date", description: "Construct a time with normalized offsets from the OLE epoch.", section: "date", conversion: None },
+    Builtin { name: "DateValue", min: 1, max: 1, parameters: "value", returns: "Date", description: "Return the date component at midnight.", section: "date", conversion: None },
+    Builtin { name: "TimeValue", min: 1, max: 1, parameters: "value", returns: "Date", description: "Return the time component on the OLE epoch.", section: "date", conversion: None },
+    Builtin { name: "Year", min: 1, max: 1, parameters: "value", returns: "Integer", description: "Return the year component of a Date.", section: "date", conversion: None },
+    Builtin { name: "Month", min: 1, max: 1, parameters: "value", returns: "Integer", description: "Return the month component of a Date.", section: "date", conversion: None },
+    Builtin { name: "Day", min: 1, max: 1, parameters: "value", returns: "Integer", description: "Return the day component of a Date.", section: "date", conversion: None },
+    Builtin { name: "Hour", min: 1, max: 1, parameters: "value", returns: "Integer", description: "Return the hour component of a Date.", section: "date", conversion: None },
+    Builtin { name: "Minute", min: 1, max: 1, parameters: "value", returns: "Integer", description: "Return the minute component of a Date.", section: "date", conversion: None },
+    Builtin { name: "Second", min: 1, max: 1, parameters: "value", returns: "Integer", description: "Return the second component of a Date.", section: "date", conversion: None },
 ];
 pub fn find(name: &str) -> Option<&'static Builtin> {
     BUILTINS.iter().find(|b| b.name.eq_ignore_ascii_case(name))
