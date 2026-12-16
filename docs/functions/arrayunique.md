@@ -13,7 +13,7 @@ ArrayUnique(array [, compare])
 
 ## Behavior
 
-Preserves element type and lower bound. An odd compare value enables case-insensitive string matching. Values of distinct types are not merged.
+Preserves element type and lower bound. An odd compare value enables case-insensitive string matching. Values of distinct types are not merged. The default follows Option Compare; an explicit compare argument overrides it. Host locale parity remains pending.
 
 ## Example
 
