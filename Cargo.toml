@@ -3,4 +3,21 @@ name = "xpscriptext"
 version = "0.1.0"
 edition = "2021"
 publish = false
+
+[workspace]
+members = ["."]
+resolver = "2"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[lints]
+workspace = true
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+overflow-checks = true
+
 [dependencies]

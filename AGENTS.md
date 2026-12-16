@@ -10,6 +10,8 @@
 - All file handling must follow docs/filesystem-portability.md. Do not claim Windows or macOS compatibility without native test evidence. Maintain Windows PowerShell scripts.
 - Maintain individual English Markdown pages under docs/functions/ for every registered built-in, with runnable code and expected output. Update the index and regenerate docs/api.json from the compiler symbol export. Keep documentation drift and execution tests green.
 - Keep --debug diagnostic-only: preserve all ordinary XPScript error handling and source-origin values. Use stderr for opt-in low-level compiler diagnostics; never catch arbitrary native panics as script errors. See docs/debug.md.
+- Enforce the workspace Rust lint `unsafe_code = "forbid"` in every project crate through `[lints] workspace = true`. Do not introduce unsafe Rust or weaken this policy. The existing generated local-clock FFI is tracked as a blocker to applying the same forbid lint to emitted Rust; replace it with a reviewed safe API without breaking local-time behavior or adding shell invocations.
+- Preserve the release profile: opt-level 3, fat LTO, one codegen unit, and overflow checks enabled. Apply the same flags to direct rustc compilation of generated programs, including debug mode. Script arithmetic failures must remain typed XPScript errors.
 - Prefer Rust standard library and existing helpers when correct. New dependencies need a justified purpose, license and security review. Do not substitute shortcuts for required compatibility, validation, error handling or security.
 - Report actual CI results, remaining limitations and unverified platforms. Never represent pending work as complete.
 

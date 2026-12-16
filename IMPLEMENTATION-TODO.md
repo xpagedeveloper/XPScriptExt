@@ -151,3 +151,12 @@ Implemented one-to-eight-dimensional fixed/dynamic arrays, explicit and Option B
 ## Task 14b: Array values and iteration
 
 Implemented shared whole-array assignment, typed array parameters, array results through Variant, live scalar ByRef element slots, and one-dimensional ForAll/Exit ForAll in direct and CFG lowering. Array parameter rebinding is local; element mutations are shared. ForAll takes a stable entry snapshot and preserves continuation state. Regression fixtures cover error propagation and source origins, repeated aliases, nested loops, ByVal copies and invalid type/rank. Three ForAll keywords added to API inventory. Exact mutation-during-enumeration parity and the remaining array library follow separately.
+
+## Rust safety and release build policy
+
+The compiler workspace forbids unsafe Rust; every project crate must inherit the workspace lint. Cargo release builds and direct rustc builds use optimization level 3, fat LTO, one codegen unit and enabled overflow checks. Debug mode adds diagnostic information without weakening these settings. No new dependencies.
+
+- [ ] Replace the existing emitted local-clock FFI in src/date_runtime.rs with a reviewed safe cross-platform Rust API, preserve host-local time and TZ behavior, and retain native standalone executable deployment. Do not introduce runtime shell commands as a substitute.
+- [ ] Once the local-clock migration is complete, enforce forbid(unsafe_code) in all generated Rust source, including normal and debug executables. Verify all native targets and add a negative lint regression.
+
+The Cargo workspace lint does not cover runtime fragments embedded as text and passed directly to rustc. The two existing local-clock unsafe blocks are not yet eliminated; the compiler's own crate policy is enforced immediately. See docs/rust-build-policy.md.
