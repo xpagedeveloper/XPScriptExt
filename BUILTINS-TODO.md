@@ -101,15 +101,15 @@ Each entry requires a verified signature, implementation, positive and negative 
 
 ## Arrays and lists
 
-- [ ] `ArrayAppend` — pending
-- [ ] `ArrayGetIndex` — pending
-- [ ] `ArrayReplace` — pending
-- [ ] `ArrayUnique` — pending
+- [x] `ArrayAppend` — initial implementation; Linux verified; full reference parity pending
+- [x] `ArrayGetIndex` — initial implementation; Linux verified; full reference parity pending
+- [x] `ArrayReplace` — initial implementation; Linux verified; full reference parity pending
+- [x] `ArrayUnique` — initial implementation; Linux verified; full reference parity pending
 - [ ] `Implode` — pending
-- [ ] `Join` — pending
+- [x] `Join` — initial implementation; Linux verified; full reference parity pending
 - [ ] `LBound` — pending
 - [ ] `ListTag` — pending
-- [ ] `Split` — pending
+- [x] `Split` — initial implementation; Linux verified; full reference parity pending
 - [ ] `UBound` — pending
 
 ## Date and time
@@ -201,10 +201,10 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `CDate` — initial implementation; parity verification pending
 - [ ] `CVDate` — initial implementation; parity verification pending
 - [ ] `CType` — pending
-- [ ] `Array` — pending
+- [x] `Array` — initial implementation; Linux verified; full reference parity pending
 - [ ] `Explode` — pending
-- [ ] `ArraySlice` — pending
-- [ ] `ArraySplice` — pending
+- [x] `ArraySlice` — initial implementation; Linux verified; full reference parity pending
+- [x] `ArraySplice` — initial implementation; Linux verified; full reference parity pending
 
 ## XPscript extensions: Date extensions
 
@@ -266,7 +266,7 @@ These unqualified function entries are not in the lists above. Verify each again
 - [ ] `And` — docs/language-reference.md
 - [ ] `Anonymous` — docs/api-reference.md
 - [ ] `arithmetic` — docs/language-reference.md
-- [ ] `ArraySort` — docs/array-sort.md
+- [x] `ArraySort` — initial implementation; Linux verified; full reference parity pending
 - [ ] `Authenticated` — docs/api-reference.md
 - [ ] `ByRef` — docs/commands.md
 - [ ] `ByVal` — docs/commands.md
@@ -382,15 +382,15 @@ Each entry requires a verified signature, implementation, positive and negative 
 
 ## Arrays and lists
 
-- [ ] `ArrayAppend` — pending
-- [ ] `ArrayGetIndex` — pending
-- [ ] `ArrayReplace` — pending
-- [ ] `ArrayUnique` — pending
+- [x] `ArrayAppend` — initial implementation; Linux verified; full reference parity pending
+- [x] `ArrayGetIndex` — initial implementation; Linux verified; full reference parity pending
+- [x] `ArrayReplace` — initial implementation; Linux verified; full reference parity pending
+- [x] `ArrayUnique` — initial implementation; Linux verified; full reference parity pending
 - [ ] `Implode` — pending
-- [ ] `Join` — pending
+- [x] `Join` — initial implementation; Linux verified; full reference parity pending
 - [ ] `LBound` — pending
 - [ ] `ListTag` — pending
-- [ ] `Split` — pending
+- [x] `Split` — initial implementation; Linux verified; full reference parity pending
 - [ ] `UBound` — pending
 
 ## Date and time
@@ -482,10 +482,10 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `CDate` — initial implementation; parity verification pending
 - [ ] `CVDate` — initial implementation; parity verification pending
 - [ ] `CType` — pending
-- [ ] `Array` — pending
+- [x] `Array` — initial implementation; Linux verified; full reference parity pending
 - [ ] `Explode` — pending
-- [ ] `ArraySlice` — pending
-- [ ] `ArraySplice` — pending
+- [x] `ArraySlice` — initial implementation; Linux verified; full reference parity pending
+- [x] `ArraySplice` — initial implementation; Linux verified; full reference parity pending
 
 ## XPscript extensions: Date extensions
 
@@ -547,7 +547,7 @@ These unqualified function entries are not in the lists above. Verify each again
 - [ ] `And` — docs/language-reference.md
 - [ ] `Anonymous` — docs/api-reference.md
 - [ ] `arithmetic` — docs/language-reference.md
-- [ ] `ArraySort` — docs/array-sort.md
+- [x] `ArraySort` — initial implementation; Linux verified; full reference parity pending
 - [ ] `Authenticated` — docs/api-reference.md
 - [ ] `ByRef` — docs/commands.md
 - [ ] `ByVal` — docs/commands.md
