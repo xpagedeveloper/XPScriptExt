@@ -170,3 +170,7 @@ The Cargo workspace lint does not cover runtime fragments embedded as text and p
 ## Task 14c: Native array library
 
 All ten scoped functions (Array, Split, Join, ArrayAppend, ArrayGetIndex, ArrayReplace, ArrayUnique, ArraySlice, ArraySplice and ArraySort) are implemented, documented and covered by native regression tests. Linux branch CI 201 and pull request CI 202 passed. See docs/arrays.md and docs/functions/README.md. Full reference parity remains open: locale collation, general Option Compare semantics, allocated empty results, fixed-array splice resizing and reference-corpus verification. This milestone closes initial implementation, not those parity tasks. Native Windows and macOS verification remains pending.
+
+## Task 15a: Native constants (in progress)
+
+Initial procedure-local literal constants, inferred and selected explicit scalar types, immutable reads, earlier constant aliases and ByRef temporary copies. Compile-time constant expressions, module scope, additional explicit conversions and reference parity remain pending. See docs/constants.md. CI verification pending.

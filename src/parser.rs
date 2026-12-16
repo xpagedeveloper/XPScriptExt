@@ -28,7 +28,7 @@ impl Parser {
     fn name(&mut self) -> Res<String> {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
-                "dim"|"redim"|"preserve"|"erase"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
+                "const"|"dim"|"redim"|"preserve"|"erase"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
                 "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"select"|"case"|"is"|"forall"|"in"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"error$"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
@@ -178,6 +178,11 @@ impl Parser {
             let after=self.loop_condition()?;
             if before.is_some() && after.is_some(){return self.err("Do cannot have both pre-test and post-test conditions");}
             Stmt::Do{before,after,after_line,body}
+        } else if self.word("const") {
+            let name=self.name()?;
+            let ty=if matches!(self.peek(),Kind::Word(s) if s=="as"){Some(self.ty()?)}else{None};
+            self.need_sym('=')?;
+            Stmt::Const(name,ty,self.expr(0)?)
         } else if self.word("dim") {
             let name=self.name()?;
             if self.peek()==&Kind::Sym('('){

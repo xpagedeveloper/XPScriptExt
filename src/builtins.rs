@@ -193,6 +193,9 @@ pub fn json(search: &str) -> String {
             rows.push(format!(r#"{{"name":{},"qualifiedName":{},"kind":{},"syntax":{},"parameters":{},"description":{},"returnType":"Void","writable":false,"source":"src/parser.rs","section":"array","minArgs":{},"maxArgs":{},"status":"initial","documentation":"docs/arrays.md"}}"#,quote(name),quote(name),quote(kind),quote(syntax),quote(parameters),quote(description),arity,arity));
         }
     }
+    if "const".contains(&search.to_ascii_lowercase()) {
+        rows.push(r#"{"name":"Const","qualifiedName":"Const","kind":"keyword","syntax":"Const name [As type] = literal","parameters":"declaration","description":"Declare an immutable procedure-local scalar constant.","returnType":"Void","writable":false,"source":"src/parser.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/constants.md"}"#.into());
+    }
     format!("[{}]", rows.join(","))
 }
 #[cfg(test)]

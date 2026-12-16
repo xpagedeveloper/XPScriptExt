@@ -1,0 +1,17 @@
+Sub Main()
+    Const answer As Integer = 42
+    Const greeting = "hello"
+    Const flag = True
+    Const wide = 2147483648
+    Call Change(answer)
+    Print answer
+    On Error Resume Next
+    Const aliasValue = answer
+    Print aliasValue
+    Print greeting
+    Print flag
+    Print wide
+End Sub
+Sub Change(value As Integer)
+    value = 0
+End Sub
