@@ -23,7 +23,7 @@ fn list_set(value:V,tag:V,new_value:V){
     let key=text(&tag);
     let list=list_ref(&value);
     let mut list=list.borrow_mut();
-    if matches!(&new_value,V::Array(_)|V::List(_)){script_error(13,"nested collection values are not supported");}
+    if matches!(&new_value,V::Array(_)|V::List(_)|V::Record(..)){script_error(13,"nested collection values are not supported");}
     let new_value=assign_value(list.element,new_value);
     if !list.values.contains_key(&key){
         list.values.try_reserve(1).unwrap_or_else(|_|script_error(6,"list allocation failed"));

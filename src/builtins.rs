@@ -220,6 +220,9 @@ pub fn json(search: &str) -> String {
     if "byval".contains(&search.to_ascii_lowercase()) {
         rows.push(r#"{"name":"ByVal","qualifiedName":"ByVal","kind":"keyword","syntax":"ByVal(expression)","parameters":"expression","description":"Copy a procedure argument once, overriding default ByRef; explicit ByVal parameters use the same copy semantics.","returnType":"Void","writable":false,"source":"src/codegen.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/parameter-copy.md"}"#.into());
     }
+    if "type".contains(&search.to_ascii_lowercase()) {
+        rows.push(r#"{"name":"Type","qualifiedName":"Type","kind":"keyword","syntax":"[Public|Private] Type name ... End Type","parameters":"declaration","description":"Declare a named value type with scalar fields, default initialization and independent assignment copies.","returnType":"Void","writable":false,"source":"src/parser.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/types.md"}"#.into());
+    }
     format!("[{}]", rows.join(","))
 }
 #[cfg(test)]

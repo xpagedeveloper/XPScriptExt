@@ -56,4 +56,4 @@ Commit `b917ba2c2ddc3fb6ecd5b17109ce05568c0cc231` passed [Linux compiler tests (
 
 The reference build emitted NU1902 and NU1903 for System.Security.Cryptography.Pkcs 10.0.0 ([GHSA-2fmv-rv2c-59x7](https://github.com/advisories/GHSA-2fmv-rv2c-59x7), [GHSA-846f-f764-76mx](https://github.com/advisories/GHSA-846f-f764-76mx)). No reference dependency was modified or warning suppressed. The comparison uses only trusted repository fixtures in an isolated hosted runner, with read-only repository permissions and no persisted checkout credentials. These NuGet dependencies are not XPScriptExt Cargo or runtime dependencies. Remediation belongs to the reference repository owner.
 
-The recorded runs apply to the stated commit; this documentation-only follow-up still requires fresh CI before merge.
+The final documentation follow-up a8878f3 passed native CI run 49846618610 and differential run 49846618609; merged in PR #47. The remaining limitations above still apply.

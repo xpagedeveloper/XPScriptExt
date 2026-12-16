@@ -192,4 +192,12 @@ See docs/constants.md. Calls, Variant constants, Null/Empty and full reference p
 - [x] 16d.1: ListCount(list) extension, O(1) checked Long count via HashMap::len. Linux CI run 49821836171 passed; merged in PR #44.
 - [x] 16e: Typed list parameters, indexed ByRef elements, same-type list assignment and explicit ByVal(expression) argument copying for existing scalar, Variant, array and list types. Deduplicate declaration and call-site copies. Linux CI run 49834859795 passed; merged in PR #45. Future object copying and whole-list Variant returns remain open.
 - [x] 16f: Module and persistent static lists. Linux CI run 49838645663 passed; merged in PR #46. Pinned reference preprocessors do not explicitly lower these storage forms.
-- [ ] 16g: Reference fixtures and differential verification. Native CI run 49843445952 and actual pinned reference comparison run 49843446156 passed on b917ba2 (six fixtures, 12 stdout/exit-code comparisons). Results, security warnings and remaining differences documented in docs/reference-list-parity.md. Documentation follow-up CI pending before merge.
+- [x] 16g: Reference fixtures and differential verification. Latest native CI run 49846618610 and pinned reference comparison run 49846618609 passed (six fixtures, 12 stdout/exit-code comparisons); merged in PR #47. Remaining differences documented in docs/reference-list-parity.md.
+
+## Task 17: User-defined Types
+
+- [ ] 17a: Named Type declarations with scalar fields, typed member access, value assignment, local/module/static storage, typed parameters and returns. Initial implementation and regression tests added; Linux CI pending.
+- [ ] 17b: Nested Type fields, cycle detection and recursive value copies.
+- [ ] 17c: Fixed and dynamic array fields, bounds, ReDim/Erase and deep value copies.
+- [ ] 17d: Collection elements and Variant/object integration where reference semantics permit.
+- [ ] 17e: Pinned reference fixtures and executable differential verification.
