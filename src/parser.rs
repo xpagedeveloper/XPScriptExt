@@ -80,6 +80,11 @@ impl Parser {
                 Stmt::Dim(self.name()?, self.ty()?)
             } else if self.word("print") {
                 Stmt::Print(self.expr(0)?)
+            } else if self.word("randomize") {
+                let args = if self.peek() == &Kind::Sym('(') { self.args()? }
+                    else if matches!(self.peek(), Kind::Newline | Kind::Eof) { Vec::new() }
+                    else { vec![self.expr(0)?] };
+                Stmt::Call("randomize".into(), args)
             } else if self.word("call") {
                 let n = self.name()?; Stmt::Call(n, self.args()?)
             } else if self.word("exit") {

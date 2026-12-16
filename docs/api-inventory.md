@@ -14,3 +14,5 @@ Next: define a versioned schema for overloads, typed parameters, defaults, sourc
 Extended string functions use the same registry and JSON export. Byte-based functions document UTF-8 offsets and decoding; scalar alignment documents UTF-16 width. Full locale and statement syntax parity remain tracked in BUILTINS-TODO.md.
 
 Type inspection functions are exported with XPscript return types. Len/LenB metadata now reflects Integer return types. Scalar identity is represented by distinct runtime variants, not inferred from textual values.
+
+Randomize is exported as kind `keyword` with returnType `Void` and statement syntax; Rnd is a function. The registry rejects using a void builtin as an expression.

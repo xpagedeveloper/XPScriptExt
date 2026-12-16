@@ -66,7 +66,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `Int` — initial implementation; parity verification pending
 - [ ] `Log` — initial implementation; parity verification pending
 - [ ] `Oct` — initial implementation; parity verification pending
-- [ ] `Rnd` — pending
+- [ ] `Rnd` — initial implementation; parity verification pending
 - [ ] `Round` — initial implementation; parity verification pending
 - [ ] `Sgn` — initial implementation; parity verification pending
 - [ ] `Sin` — initial implementation; parity verification pending
@@ -318,7 +318,7 @@ These unqualified function entries are not in the lists above. Verify each again
 - [ ] `Print` — docs/commands.md
 - [ ] `Private` — docs/language-reference.md
 - [ ] `Public` — docs/language-reference.md
-- [ ] `Randomize` — docs/commands.md
+- [ ] `Randomize` — initial implementation; parity verification pending (docs/commands.md)
 - [ ] `Range` — docs/api-reference.md
 - [ ] `RateLimit` — docs/api-reference.md
 - [ ] `Reference` — docs/native-interop-reference.md
@@ -377,3 +377,8 @@ These unqualified function entries are not in the lists above. Verify each again
 - IsScalar is true for every currently supported value. Array, Object, Variant, Null and Empty semantics remain pending. IsNumeric accepts invariant floating-point text; full culture-sensitive .NET NumberStyles.Any behavior is pending.
 - Unsuffixed integer literals use Integer when in range, otherwise Long. Integer arithmetic preserves explicit Long operands and widens overflow beyond Integer; mixed floating-point arithmetic still yields Double. Full reference expression promotion and literal suffix parity, Boolean numeric conversions, and structured runtime errors remain pending.
 - Type inspection regression covers declarations, conversions, arithmetic, function results and ByRef/ByVal parameters.
+
+## Batch 5: random numbers
+
+- Rnd returns Double in [0,1). Rnd, Rnd() and Rnd(number) advance the same generator, matching XPscript's optional-argument behavior. Randomize, Randomize(seed), Randomize seed and Call Randomize(seed) reseed it; a seed is converted to signed 32-bit Integer. Randomize is a non-value statement in the catalog.
+- Seeded subtractive algorithm targets the XPscript/.NET seeded model; tests check fixed vectors and repeated seeds. Full .NET seed-domain parity and LotusScript's alternative negative/zero argument rules remain pending. Automatic seeds do not promise .NET sequence compatibility. Not suitable for secrets, tokens or cryptographic purposes.

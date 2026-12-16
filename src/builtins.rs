@@ -76,6 +76,8 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "DataType", min: 1, max: 1, parameters: "value", returns: "Integer", description: "Return the XPscript runtime type code.", section: "conversion", conversion: None },
     Builtin { name: "IsNumeric", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test whether a scalar is numeric or contains numeric text.", section: "conversion", conversion: None },
     Builtin { name: "IsScalar", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test whether a value is a scalar.", section: "conversion", conversion: None },
+    Builtin { name: "Rnd", min: 0, max: 1, parameters: "[number]", returns: "Double", description: "Return a non-cryptographic pseudorandom number from zero inclusive to one exclusive.", section: "numeric", conversion: None },
+    Builtin { name: "Randomize", min: 0, max: 1, parameters: "[seed]", returns: "Void", description: "Reseed the non-cryptographic pseudorandom number generator.", section: "numeric", conversion: None },
 ];
 pub fn find(name: &str) -> Option<&'static Builtin> {
     BUILTINS.iter().find(|b| b.name.eq_ignore_ascii_case(name))
@@ -86,9 +88,10 @@ fn quote(s: &str) -> String {
 }
 pub fn json(search: &str) -> String {
     let rows = BUILTINS.iter().filter(|b| b.name.to_ascii_lowercase().contains(&search.to_ascii_lowercase())).map(|b| {
-        let syntax = format!("{}({})", b.name, b.parameters);
-        format!(r#"{{"name":{},"qualifiedName":{},"kind":"function","syntax":{},"parameters":{},"description":{},"returnType":{},"writable":false,"source":"src/builtins.rs","section":{},"minArgs":{},"maxArgs":{},"status":"initial"}}"#,
-            quote(b.name), quote(b.name), quote(&syntax), quote(b.parameters), quote(b.description), quote(b.returns), quote(b.section), b.min, b.max)
+        let syntax = if b.returns == "Void" { format!("{} {}", b.name, b.parameters) } else { format!("{}({})", b.name, b.parameters) };
+        let kind = if b.returns == "Void" { "keyword" } else { "function" };
+        format!(r#"{{"name":{},"qualifiedName":{},"kind":{},"syntax":{},"parameters":{},"description":{},"returnType":{},"writable":false,"source":"src/builtins.rs","section":{},"minArgs":{},"maxArgs":{},"status":"initial"}}"#,
+            quote(b.name), quote(b.name), quote(kind), quote(&syntax), quote(b.parameters), quote(b.description), quote(b.returns), quote(b.section), b.min, b.max)
     }).collect::<Vec<_>>();
     format!("[{}]", rows.join(","))
 }
