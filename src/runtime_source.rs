@@ -151,7 +151,7 @@ fn variant_binary(op: &str, a: V, b: V) -> V {
     let (x,y)=(number(&a),number(&b));
     if op=="/" && y==0.0 {script_error(11,"Division by zero");}
     let n=match op {"+"=>x+y,"-"=>x-y,"*"=>x*y,"/"=>x/y,_=>unreachable!()};
-    assert!(n.is_finite(),"invalid floating point result");
+    if !n.is_finite(){script_error(6,"invalid floating point result");}
     V::Double(n)
 }
 

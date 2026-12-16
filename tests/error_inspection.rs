@@ -33,7 +33,8 @@ fn migrated_validation_errors_are_recoverable() {
         program.push_str(statement);program.push_str("\nPrint Err\n");
         expected.push_str(&format!("{number}\n"));
     }
-    program.push_str("End Sub\n");
+    program.push_str("Dim dynamicValue As Variant\ndynamicValue = CDbl(\"1e308\") * CDbl(\"1e308\")\nPrint Err\nEnd Sub\n");
+    expected.push_str("6\n");
     fs::write(&source,program).unwrap();
     let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&source).output().unwrap();
     assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));

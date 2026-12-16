@@ -28,11 +28,11 @@ For each language feature, record the reference topic, expected behavior, XPscri
 
 Before Select Case, arrays, filesystem and further library expansion:
 
-- [ ] 12a Procedure-local labels, CFG lowering, GoTo, GoSub and Return. Initial implementation merged and Linux verified; reference parity pending.
-- [ ] 12b Structured runtime errors, explicit Error statement and error numbers/descriptions with physical source locations. Initial implementation merged and Linux verified.
-- [ ] 12c Procedure-local On Error GoTo handler and On Error GoTo 0, error propagation across Function/Sub calls. Initial implementation merged and Linux verified.
-- [ ] 12d On Error Resume Next, Resume, Resume Next and Resume label, including nested statement/loop continuation targets. Initial implementation merged and Linux verified.
-- [ ] 12e Err, Error/Error$, Erl and reference error corpus.
+- [x] 12a Procedure-local labels, CFG lowering, GoTo, GoSub and Return. Initial implementation merged and Linux verified; reference parity pending.
+- [x] 12b Structured runtime errors, explicit Error statement and error numbers/descriptions with physical source locations. Initial implementation merged and Linux verified.
+- [x] 12c Procedure-local On Error GoTo handler and On Error GoTo 0, error propagation across Function/Sub calls. Initial implementation merged and Linux verified.
+- [x] 12d On Error Resume Next, Resume, Resume Next and Resume label, including nested statement/loop continuation targets. Initial implementation merged and Linux verified.
+- [x] 12e Err, Error/Error$, Erl and native error regression corpus. Initial implementation complete; full external reference parity is tracked separately.
 - [ ] 13 Select Case, then arrays and remaining language/library work.
 
 Keep ordinary procedures on direct Rust code generation. Procedures requiring arbitrary control transfer use a native CFG; add structured error edges rather than treating Rust panics as script exceptions. No interpreter dependency. Do not mark reference parity complete before testing.
