@@ -36,27 +36,27 @@ fn number(v: &V) -> f64 {
         V::Byte(n) => f64::from(*n), V::Integer(n) => f64::from(*n), V::Long(n) => *n as f64,
         V::Single(n) => f64::from(*n), V::Double(n) => *n,
         V::Bool(b) => if *b {-1.0} else {0.0},
-        V::Str(s) => s.trim().parse().expect("invalid numeric conversion"),
-        V::Empty => 0.0, V::Null => panic!("cannot convert Null to a number"),
+        V::Str(s) => s.trim().parse().unwrap_or_else(|_|script_error(13,"invalid numeric conversion")),
+        V::Empty => 0.0, V::Null => script_error(13,"cannot convert Null to a number"),
         V::Currency(d) => d.render().parse().expect("invalid Currency"),
-        V::Date(_) => panic!("Date requires explicit CDbl conversion"),
+        V::Date(_) => script_error(13,"Date requires explicit CDbl conversion"),
     }
 }
 fn integer(v: &V) -> i64 {
-    if let V::Currency(d)=v {return i64::try_from(Decimal::rounded(d.coefficient,Decimal::power(d.scale))).expect("integer overflow");}
+    if let V::Currency(d)=v {return i64::try_from(Decimal::rounded(d.coefficient,Decimal::power(d.scale))).unwrap_or_else(|_|script_error(6,"integer overflow"));}
     if let Some(n) = integral(v) { return n; }
     if let V::Str(s) = v { if let Ok(n) = s.trim().parse::<i64>() { return n; } }
     let n = number(v).round_ties_even();
-    assert!(n.is_finite() && n >= i64::MIN as f64 && n < 9223372036854775808.0, "integer overflow");
+    if !n.is_finite() || n<i64::MIN as f64 || n>=9223372036854775808.0 {script_error(6,"integer overflow");}
     n as i64
 }
 fn coerce(t: T, v: V) -> V {
     match t {
-        T::Byte => V::Byte(u8::try_from(integer(&v)).expect("Byte overflow")),
-        T::Integer => V::Integer(i32::try_from(integer(&v)).expect("Integer overflow")),
+        T::Byte => V::Byte(u8::try_from(integer(&v)).unwrap_or_else(|_|script_error(6,"Byte overflow"))),
+        T::Integer => V::Integer(i32::try_from(integer(&v)).unwrap_or_else(|_|script_error(6,"Integer overflow"))),
         T::Long => V::Long(integer(&v)),
-        T::Single => { let n = number(&v) as f32; assert!(n.is_finite(), "Single overflow"); V::Single(n) }
-        T::Double => { let n = if let V::Date(d)=&v {d.to_oa()}else{number(&v)}; assert!(n.is_finite(), "Double overflow"); V::Double(n) }
+        T::Single => { let n = number(&v) as f32; if !n.is_finite(){script_error(6,"Single overflow");} V::Single(n) }
+        T::Double => { let n = if let V::Date(d)=&v {d.to_oa()}else{number(&v)}; if !n.is_finite(){script_error(6,"Double overflow");} V::Double(n) }
         T::Boolean => V::Bool(match &v {
             V::Bool(b) => *b, V::Str(s) if s.eq_ignore_ascii_case("true") => true,
             V::Str(s) if s.eq_ignore_ascii_case("false") => false, _ => number(&v) != 0.0,
@@ -65,7 +65,7 @@ fn coerce(t: T, v: V) -> V {
     }
 }
 fn assign_value(t: T, v: V) -> V {
-    assert!(!matches!(&v,V::Null) || matches!(t,T::Variant), "Null requires a Variant target");
+    if matches!(&v,V::Null) && !matches!(t,T::Variant){script_error(13,"Null requires a Variant target");}
     coerce(t,v)
 }
 // XPscript's scalar type codes, not legacy LotusScript storage widths.
@@ -92,7 +92,7 @@ fn unary(op: &str, v: V) -> V {
     if matches!(&v,V::Currency(_)) {return currency_unary(op,v);}
     if op == "+" { return v; }
     if let Some(n) = integral(&v) {
-        return integral_result(n.checked_neg().expect("integer overflow"), matches!(v,V::Long(_)));
+        return integral_result(n.checked_neg().unwrap_or_else(||script_error(6,"integer overflow")), matches!(v,V::Long(_)));
     }
     match v { V::Single(n) => V::Single(-n), _ => V::Double(-number(&v)) }
 }
@@ -113,15 +113,16 @@ fn binary(op: &str, a: V, b: V) -> V {
     let long = matches!(&a,V::Long(_)) || matches!(&b,V::Long(_));
     if op == "\\" || op == "mod" {
         let (x, y) = (integer(&a), integer(&b));
-        return integral_result(if op == "\\" {x.checked_div(y)} else {x.checked_rem(y)}.expect("invalid integer division"),long);
+        return integral_result(checked_integer_division(op,x,y),long);
     }
     if let (Some(x), Some(y)) = (integral(&a), integral(&b)) {
         let result = match op { "+" => x.checked_add(y), "-" => x.checked_sub(y), "*" => x.checked_mul(y), _ => None };
-        if op != "/" { return integral_result(result.expect("integer overflow"),long); }
+        if op != "/" { return integral_result(result.unwrap_or_else(||script_error(6,"integer overflow")),long); }
     }
     let (x, y) = (number(&a), number(&b));
+    if op=="/" && y==0.0 {script_error(11,"Division by zero");}
     let n = match op { "+" => x+y, "-" => x-y, "*" => x*y, "/" => x/y, _ => unreachable!() };
-    assert!(n.is_finite(), "invalid floating point result");
+    if !n.is_finite(){script_error(6,"invalid floating point result");}
     V::Double(n)
 }
 
@@ -145,9 +146,10 @@ fn variant_binary(op: &str, a: V, b: V) -> V {
     }
     if op=="\\" || op=="mod" {
         let (x,y)=(integer(&a),integer(&b));
-        return V::Long(if op=="\\" {x.checked_div(y)} else {x.checked_rem(y)}.expect("invalid integer division"));
+        return V::Long(checked_integer_division(op,x,y));
     }
     let (x,y)=(number(&a),number(&b));
+    if op=="/" && y==0.0 {script_error(11,"Division by zero");}
     let n=match op {"+"=>x+y,"-"=>x-y,"*"=>x*y,"/"=>x/y,_=>unreachable!()};
     assert!(n.is_finite(),"invalid floating point result");
     V::Double(n)
@@ -171,6 +173,12 @@ impl Iterator for ForRange {
 }
 fn for_range(start:V,end:V,step:V)->ForRange {
     let (start,end,step)=(integer(&start),integer(&end),integer(&step));
-    assert_ne!(step,0,"For Step cannot be zero");
+    if step==0{script_error(5,"For Step cannot be zero");}
     ForRange{next:Some(start),end,step}
+}
+
+fn checked_integer_division(op:&str,x:i64,y:i64)->i64 {
+    if y==0 {script_error(11,"Division by zero");}
+    (if op=="\\" {x.checked_div(y)}else{x.checked_rem(y)})
+        .unwrap_or_else(||script_error(6,"integer overflow"))
 }

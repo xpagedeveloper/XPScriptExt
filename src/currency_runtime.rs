@@ -7,7 +7,7 @@ struct Decimal { coefficient: i128, scale: u32 }
 impl Decimal {
     const MAX: i128 = (1i128 << 96) - 1;
     const ZERO: Self = Self { coefficient: 0, scale: 0 };
-    fn power(n: u32) -> i128 { 10i128.checked_pow(n).expect("Currency intermediate overflow") }
+    fn power(n: u32) -> i128 { 10i128.checked_pow(n).unwrap_or_else(||script_error(6,"Currency intermediate overflow")) }
     fn rounded(n: i128, d: i128) -> i128 {
         let q=n/d;
         let r=(n%d).abs();
@@ -22,14 +22,14 @@ impl Decimal {
                 while result.scale>0 && result.coefficient%10==0 {result.coefficient/=10;result.scale-=1;}
                 return result;
             }
-            assert!(cut<scale,"Currency overflow");
+            if cut>=scale{script_error(6,"Currency overflow");}
             cut+=1;
         }
     }
     fn parse(s: &str) -> Self {
         let s=s.trim();
         let (mantissa,exponent)=match s.find(['e','E']) {
-            Some(i)=>(&s[..i],s[i+1..].parse::<i32>().expect("invalid Currency exponent")),
+            Some(i)=>(&s[..i],s[i+1..].parse::<i32>().unwrap_or_else(|_|script_error(13,"invalid Currency exponent"))),
             None=>(s,0),
         };
         let (negative,mantissa)=if let Some(v)=mantissa.strip_prefix('-'){(true,v)}
@@ -37,15 +37,15 @@ impl Decimal {
         let mut n=0i128;let mut scale=0i32;let mut point=false;let mut digits=0;
         for c in mantissa.bytes() {
             if c==b'.'&&!point {point=true;continue;}
-            assert!(c.is_ascii_digit(),"invalid Currency");
-            n=n.checked_mul(10).and_then(|v|v.checked_add(i128::from(c-b'0'))).expect("Currency intermediate overflow");
+            if !c.is_ascii_digit(){script_error(13,"invalid Currency");}
+            n=n.checked_mul(10).and_then(|v|v.checked_add(i128::from(c-b'0'))).unwrap_or_else(||script_error(6,"Currency intermediate overflow"));
             digits+=1;
             if point {scale+=1;}
         }
-        assert!(digits>0,"invalid Currency");
-        scale=scale.checked_sub(exponent).expect("Currency exponent overflow");
+        if digits==0{script_error(13,"invalid Currency");}
+        scale=scale.checked_sub(exponent).unwrap_or_else(||script_error(6,"Currency exponent overflow"));
         if n==0 {return Self::ZERO;}
-        if scale<0 {n=n.checked_mul(Self::power(scale.unsigned_abs())).expect("Currency overflow");scale=0;}
+        if scale<0 {n=n.checked_mul(Self::power(scale.unsigned_abs())).unwrap_or_else(||script_error(6,"Currency overflow"));scale=0;}
         Self::fit(if negative{-n}else{n},scale as u32)
     }
     fn render(self) -> String {
@@ -57,25 +57,25 @@ impl Decimal {
         else {let i=digits.len()-scale;format!("{sign}{}.{}",&digits[..i],&digits[i..])}
     }
     fn aligned(self, scale: u32) -> i128 {
-        self.coefficient.checked_mul(Self::power(scale-self.scale)).expect("Currency intermediate overflow")
+        self.coefficient.checked_mul(Self::power(scale-self.scale)).unwrap_or_else(||script_error(6,"Currency intermediate overflow"))
     }
     fn calculate(self, op: &str, rhs: Self) -> Self {
         match op {
             "+"|"-" => {
                 let scale=self.scale.max(rhs.scale);
                 let a=self.aligned(scale);let b=rhs.aligned(scale);
-                Self::fit(if op=="+" {a.checked_add(b)} else {a.checked_sub(b)}.expect("Currency intermediate overflow"),scale)
+                Self::fit(if op=="+" {a.checked_add(b)} else {a.checked_sub(b)}.unwrap_or_else(||script_error(6,"Currency intermediate overflow")),scale)
             }
-            "*" => Self::fit(self.coefficient.checked_mul(rhs.coefficient).expect("Currency intermediate overflow"),self.scale+rhs.scale),
+            "*" => Self::fit(self.coefficient.checked_mul(rhs.coefficient).unwrap_or_else(||script_error(6,"Currency intermediate overflow")),self.scale+rhs.scale),
             "/" => {
-                assert!(rhs.coefficient!=0,"Currency division by zero");
+                if rhs.coefficient==0{script_error(11,"Currency division by zero");}
                 let negative=(self.coefficient<0)!=(rhs.coefficient<0);
                 let scale=self.scale.max(rhs.scale);
                 let a=self.aligned(scale).abs();let b=rhs.aligned(scale).abs();
                 let mut q=a/b;let mut r=a%b;let mut places=0;
-                assert!(q<=Self::MAX,"Currency overflow");
+                if q>Self::MAX{script_error(6,"Currency overflow");}
                 while r!=0 && places<28 {
-                    let next=r.checked_mul(10).expect("Currency intermediate overflow");
+                    let next=r.checked_mul(10).unwrap_or_else(||script_error(6,"Currency intermediate overflow"));
                     let Some(candidate)=q.checked_mul(10).and_then(|v|v.checked_add(next/b)) else {break;};
                     if candidate>Self::MAX {break;}
                     q=candidate;r=next%b;places+=1;
@@ -90,8 +90,8 @@ impl Decimal {
 fn decimal(v: &V) -> Decimal {
     match v {
         V::Currency(d)=>*d,
-        V::Null=>panic!("cannot convert Null to Currency"),
-        V::Date(_)=>panic!("cannot convert Date to Currency"),
+        V::Null=>script_error(13,"cannot convert Null to Currency"),
+        V::Date(_)=>script_error(13,"cannot convert Date to Currency"),
         V::Empty=>Decimal::ZERO,
         V::Bool(b)=>Decimal::fit(if *b {1} else {0},0),
         _=>Decimal::parse(&text(v)),

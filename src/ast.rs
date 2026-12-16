@@ -21,9 +21,10 @@ pub enum Stmt {
     If { branches: Vec<(usize, Expr, Block)>, otherwise: Block },
     For { variable: String, start: Expr, end: Expr, step: Expr, body: Block },
     While { condition: Expr, body: Block },
-    Do { before: Option<(bool, Expr)>, after: Option<(bool, Expr)>, body: Block },
+    Do { before: Option<(bool, Expr)>, after: Option<(bool, Expr)>, after_line: usize, body: Block },
     ExitLoop(LoopKind),
     Label(String), GoTo(String), GoSub(String), Return,
+    Raise { number: Expr, description: Option<Expr> },
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LoopKind { For, While, Do }
