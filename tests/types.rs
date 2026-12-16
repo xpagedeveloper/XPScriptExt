@@ -13,6 +13,7 @@ fn scalar_type_values_native(){
         ("tests/fixtures/reference-types/module-nested-type-value-copy.xps","Original\nStockholm\n11122\n10\n20\nStockholm\n"),
         ("examples/type-array-fields.xps","1\n2\n0\n6\n5\n8\n7\nTrue\n3\nTrue\n2\n0\n2\n9\n2\n5\n5\nTrue\nFalse\n"),
         ("examples/indexed-type-list-members.xps","1\n2\nchanged\n4\n11\noriginal\n3\n10\n12\n99\n2\n9\nFalse\n9\n11\n100\n"),
+        ("tests/fixtures/type-array-cfg-frames.xps","sub\n10\n11\n71\n10\n11\nsub\n20\n21\n71\n20\n21\n10\n20\n"),
         ("examples/type-array-values.xps","0\n1\noriginal\n10\n4\n12\n12\n0\n104\n103\n100\n4\n14\n13\n10\n9\n5\n1\n2\n0\n0\n9\n"),
         ("examples/indexed-type-field-resize.xps","9\n3\n0\n"),
         ("tests/fixtures/type-array-allocation-limit.xps","6\nTrue\n9\n"),

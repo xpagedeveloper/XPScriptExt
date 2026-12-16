@@ -37,6 +37,11 @@ fn get(s: &Slot) -> V {
             _=>script_error(13,"invalid Type storage"),
         }}
 }
+// CFG frame values originate from the same internal local slot, not a script assignment.
+// A record (or an as-yet uninitialized alias) must retain its exact saved value.
+fn restore_local(s:&Slot,v:V){
+    match s{Slot::Local(cell)=>*cell.borrow_mut()=v,_=>unreachable!("CFG frame requires a local slot")}
+}
 fn put(s: &Slot, t: T, v: V) {
     let v=assign_value(t,v);
     match s {Slot::Local(cell)=>*cell.borrow_mut()=v,Slot::Element(array,indices)=>array_set(array.clone(),indices.clone(),v),Slot::ListElement(list,tag)=>list_set(list.clone(),V::Str(tag.clone()),v),
@@ -86,7 +91,6 @@ fn record_field(root:&Slot,path:&[usize])->Slot{
             indices.extend_from_slice(path);
             Slot::RecordField(owner.clone(),indices)
         }
-        _=>script_error(13,"invalid Type storage"),
     }
 }
 // Copy collection descriptors once. Whole Type reads already own their data.
