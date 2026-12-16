@@ -34,8 +34,11 @@ fn script_error(number:i32,description:impl Into<String>)->! {
     let (procedure,line)=SOURCE_SITE.with(|s|s.get());
     std::panic::resume_unwind(Box::new(ScriptError{number,description:description.into(),procedure,line}))
 }
+fn error_number(number:&V)->i32 {
+    i32::try_from(integer(number)).unwrap_or_else(|_|script_error(6,"Error number overflow"))
+}
 fn raise_error(number:V,description:Option<V>)->! {
-    let number=i32::try_from(integer(&number)).unwrap_or_else(|_|script_error(6,"Error number overflow"));
+    let number=error_number(&number);
     let description=match description {
         None|Some(V::Empty)=>error_description(number),
         Some(v)=>text(&v),
@@ -55,5 +58,28 @@ fn run_program(main:impl FnOnce()) {
     if let Err(error)=catch_script(main) {
         eprintln!("XPScript error {} at {}:{}: {}",error.number,error.procedure,error.line,error.description);
         std::process::exit(1);
+    }
+}
+
+
+// Each procedure invocation owns its handler state. An active handler cannot catch itself.
+#[derive(Default)]
+struct ErrorContext {
+    handlers:std::collections::HashMap<i32,usize>,
+    active:bool,
+}
+impl ErrorContext {
+    fn set(&mut self,number:i32,target:Option<usize>) {
+        match target {
+            Some(target)=>{self.handlers.insert(number,target);}
+            None if number==0=>self.handlers.clear(),
+            None=>{self.handlers.remove(&number);}
+        }
+    }
+    fn capture(&mut self,error:&ScriptError)->Option<usize> {
+        if self.active{return None;}
+        let target=self.handlers.get(&error.number).or_else(||self.handlers.get(&0)).copied()?;
+        self.active=true;
+        Some(target)
     }
 }

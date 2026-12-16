@@ -16,6 +16,21 @@ The process exits with status 1. No Rust panic hook output is produced for typed
 
 The runtime uses Rust's native unwinding to transport explicitly created ScriptError values across Function/Sub calls. The catch_script boundary exposes them as Result. It does not interpret panic messages or convert arbitrary Rust failures to catchable script errors. This keeps the current direct native code generator and allows future per-statement CFG handler boundaries without changing all procedure signatures. Native unwind support is required.
 
-Initial migrated errors cover scalar numeric conversion, typed assignment, integer and floating arithmetic, Currency arithmetic/conversion, Date conversion, invalid Boolean conditions, zero For step and Return without GoSub (code 5). Other existing validators still panic and are not yet script-recoverable. On Error, Resume, Err, Error() / Error$ and Erl are not implemented in this task. Source file paths and complete runtime error normalization remain pending.
+Initial migrated errors cover scalar numeric conversion, typed assignment, integer and floating arithmetic, Currency arithmetic/conversion, Date conversion, invalid Boolean conditions, zero For step and Return without GoSub (code 5). Other existing validators still panic and are not yet script-recoverable. On Error GoTo and numbered handler selection are implemented. Resume, Err, Error() / Error$ and Erl remain pending. Source file paths and complete runtime error normalization remain pending.
 
 Reference: XPscript CoreCompatibilityRuntimeSource.cs and ExtendedCompatibilityRuntimeSource.cs (error normalization) at the pinned reference revision. Error code mappings follow the reference where available.
+
+## Procedure-local handlers
+
+```vb
+Sub Main()
+    On Error GoTo Handler
+    Error 123, "expected"
+    On Error GoTo 0
+    Exit Sub
+Handler:
+    Print "caught"
+End Sub
+```
+
+On Error GoTo label installs a general handler. On Error number GoTo label installs a handler for a specific error number and takes precedence over the general handler. On Error number GoTo 0 removes that specific handler; On Error GoTo 0 disables all handlers. Handler state belongs to each procedure invocation, including recursive calls. A handler does not catch errors raised while it is active; such errors propagate to the caller. Only typed script errors are dispatched. Resume support will allow a handler to clear its active state and resume execution. Until then, a handler should exit its procedure. Unknown labels are rejected at compile time. See XPscript CoreControlRuntimeSource.cs and CoreCompatibilityTranspiler.cs.

@@ -29,7 +29,7 @@ For each language feature, record the reference topic, expected behavior, XPscri
 Before Select Case, arrays, filesystem and further library expansion:
 
 - [ ] 12a Procedure-local labels, CFG lowering, GoTo, GoSub and Return. Initial implementation merged and Linux verified; reference parity pending.
-- [ ] 12b Structured runtime errors, explicit Error statement and error numbers/descriptions with physical source locations.
+- [ ] 12b Structured runtime errors, explicit Error statement and error numbers/descriptions with physical source locations. Initial implementation merged and Linux verified.
 - [ ] 12c Procedure-local On Error GoTo handler and On Error GoTo 0, error propagation across Function/Sub calls.
 - [ ] 12d On Error Resume Next, Resume, Resume Next and Resume label, including nested statement/loop continuation targets.
 - [ ] 12e Err, Error/Error$, Erl and reference error corpus.
@@ -114,3 +114,7 @@ Initial procedure-local named labels, GoTo, GoSub, Return, compile-time label re
 ## Task 12b: Structured runtime errors
 
 Implemented a typed ScriptError carrying number, description, procedure and physical line. Native unwinding transports only explicitly raised script errors; catch_script returns Result and rethrows unrelated Rust panics. Error number [, description] uses the reference default messages. Core numeric conversions, arithmetic overflow/division, Currency errors, selected Date/condition conversions, zero For step and unmatched Return now raise typed errors. Source frames restore caller locations, direct branches and loops set physical condition lines, and CFG nodes set their source line. Unhandled typed errors print a stable diagnostic and exit with status 1. Remaining built-in validation sites still use native panics and require explicit migration before claiming complete recoverable error parity. Next: procedure-local handlers and resume edges.
+
+## Task 12c: Procedure-local handlers
+
+Implemented On Error GoTo label, On Error GoTo 0, and the XPscript numbered-handler forms On Error number GoTo label/0. Specific handlers take precedence over general handlers. Handler state is invocation-local; errors cross native call boundaries with their original typed payload. A handler cannot catch its own errors while active. Compile-time label checks apply even to unreachable handlers. Resume and error inspection follow in tasks 12d/12e. Existing unmigrated runtime panics are not recoverable.
