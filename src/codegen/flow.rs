@@ -177,7 +177,7 @@ impl Graph {
         for (id,node) in self.nodes.iter().enumerate(){
             writeln!(out,"{id} => {{ // source line {}",node.line).unwrap();
             let guarded=self.handlers&&!matches!(&node.edge,Edge::Stop);
-            if guarded {out.push_str("let __result=catch_script(|| {\n");}
+            if guarded {out.push_str("let __result:Result<(),ScriptError>=catch_script(|| {\n");}
             writeln!(out,"set_source_line({});\n{}{}",node.line,node.aliases,node.code).unwrap();
             let target=|label:&str|self.labels.get(label).copied()
                 .ok_or_else(||crate::debug::diagnostic(format!("line {}: unknown label {label}",node.line)));

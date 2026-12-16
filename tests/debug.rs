@@ -26,6 +26,8 @@ fn debug_preserves_script_error_semantics(){
     assert_eq!(plain.status.code(),traced.status.code());
     assert_eq!(text(&plain),"11\n5\n71|included failure|Worker|worker.xps|4\n");
     assert_eq!(plain.stdout,traced.stdout);
+    assert!(!stderr(&plain).contains("irrefutable"),"{}",stderr(&plain));
+    assert!(!stderr(&traced).contains("irrefutable"),"{}",stderr(&traced));
     assert_eq!(normal_diagnostics(&plain),normal_diagnostics(&traced));
     assert!(!stderr(&plain).contains("[xps debug]"));
     assert!(stderr(&traced).contains("procedure Main: CFG lowering"));
