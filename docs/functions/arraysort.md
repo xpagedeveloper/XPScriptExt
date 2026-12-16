@@ -13,7 +13,7 @@ ArraySort(array)
 
 ## Behavior
 
-Preserves element type and lower bound. Supports one-dimensional String, Date, Integer, Long and Double arrays. String and Date comparisons are ordinal UTF-16 in this initial implementation; locale and Option Compare parity are pending.
+Preserves element type and lower bound. Supports one-dimensional String, Date, Integer, Long and Double arrays. String and Date comparisons use ordinal UTF-16 keys. Option Compare NoCase lowercases the keys before sorting. Equal keys retain input order. Host locale parity remains pending.
 
 ## Example
 
