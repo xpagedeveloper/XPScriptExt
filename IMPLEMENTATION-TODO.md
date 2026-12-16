@@ -61,3 +61,7 @@ Native backend design: Rust source generation via AST, no interpreter requiremen
 - [BUILTINS-TODO.md](BUILTINS-TODO.md): individual LotusScript functions, XPscript extensions and editor inventory candidates.
 - [Machine-readable API inventory](docs/api-inventory.md): reference editor generation and compiler-owned inventory architecture.
 - [ ] Initial built-in string/math functions and symbol JSON export: verify Linux CI and complete reference parity.
+
+## Mandatory cross-platform filesystem contract
+
+All file handling must work on Linux, Windows and macOS. See [filesystem portability contract](docs/filesystem-portability.md) for implementation rules, platform differences, test matrix and completion gates. Linux remains the regular CI platform. Native Windows and macOS evidence is required before claiming three-platform filesystem compatibility.

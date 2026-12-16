@@ -52,3 +52,7 @@ xpscriptext validate SOURCE
 Runtime argument forwarding is implemented; the Application object is pending. Other reference CLI flags are rejected until implemented, including --runtime, --single-file, --security and --platform. This backend emits native binaries; a separate .NET runtime is not required. Cross-target packaging and runtime behavior are not yet implemented.
 
 This is an initial implementation, not verified compatibility with XPscript. Numeric conversions and type widths are provisional. Unsupported constructs fail explicitly where recognized. Source diagnostics currently use line numbers. No changes are made to the original XPscript repository.
+
+## Filesystem portability
+
+All compiler and runtime filesystem functionality targets Linux, Windows and macOS. See [the filesystem portability contract](docs/filesystem-portability.md) for required behavior and platform tests. Linux remains the standard automated compiler test platform; native Windows/macOS verification is required for a full portability claim.

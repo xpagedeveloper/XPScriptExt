@@ -382,3 +382,7 @@ These unqualified function entries are not in the lists above. Verify each again
 
 - Rnd returns Double in [0,1). Rnd, Rnd() and Rnd(number) advance the same generator, matching XPscript's optional-argument behavior. Randomize, Randomize(seed), Randomize seed and Call Randomize(seed) reseed it; a seed is converted to signed 32-bit Integer. Randomize is a non-value statement in the catalog.
 - Seeded subtractive algorithm targets the XPscript/.NET seeded model; tests check fixed vectors and repeated seeds. Full .NET seed-domain parity and LotusScript's alternative negative/zero argument rules remain pending. Automatic seeds do not promise .NET sequence compatibility. Not suitable for secrets, tokens or cryptographic purposes.
+
+## Filesystem portability requirement
+
+Implement file and environment functions against [the filesystem portability contract](docs/filesystem-portability.md). Do not mark filesystem parity complete until the native platform tests are verified on Linux, Windows and macOS.
