@@ -52,8 +52,9 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     for p in &program.procedures {
         if procs.insert(&p.name, p).is_some() { return Err(crate::debug::diagnostic(format!("duplicate procedure {}", p.name))); }
     }
-    let main = procs.get("main").ok_or_else(||crate::debug::diagnostic("missing Sub Main()"))?;
-    if main.returns.is_some() || !main.params.is_empty() { return Err(crate::debug::diagnostic("entry point must be Sub Main()")); }
+    let main = procs.get("main").or_else(||procs.get("initialize"))
+        .ok_or_else(||crate::debug::diagnostic("missing Sub Main() or Sub Initialize()"))?;
+    if main.returns.is_some() || !main.params.is_empty() { return Err(crate::debug::diagnostic(format!("entry point must be Sub {}()",main.spelling))); }
     let mut out = String::from("#![allow(dead_code, unused_variables, unreachable_code)]\n");
     out.push_str(include_str!("runtime_source.rs"));
     out.push_str(include_str!("array_runtime.rs"));
@@ -136,7 +137,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         if p.returns.is_some() { writeln!(out, "get(&v_{})", p.name).unwrap(); }
         out.push_str("}\n");
     }
-    let entry=if program.module_variables.is_empty(){"p_main"}else{"|| { initialize_modules(); p_main(); }"};
+    let entry=if program.module_variables.is_empty(){format!("p_{}",main.name)}else{format!("|| {{ initialize_modules(); p_{}(); }}",main.name)};
     if crate::debug::enabled(){
         out.push_str(include_str!("native_debug_runtime.rs"));
         writeln!(out,"fn main() {{ install_native_debug_hook(); run_program({entry}); }}").unwrap();

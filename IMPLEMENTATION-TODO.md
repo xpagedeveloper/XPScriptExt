@@ -179,6 +179,7 @@ All ten scoped functions (Array, Split, Join, ArrayAppend, ArrayGetIndex, ArrayR
 - [x] 15d: Static Sub/Function modifiers. Procedure-level Dim variables use persistent slots; parameters and function results retain per-call semantics. Linux CI run 49792889718 passed; merged in PR #37.
 - [x] 15e: Procedure-local constant bounds for static arrays, preserving textual Include order. Linux CI run 49799907668 passed; merged in PR #38.
 - [x] 15f: Nested static declarations with procedure scope, following XPscript CoreCompatibilityTranspiler.DiscoverStaticLocals at the pinned reference revision. Existing checked fixed-array allocation is retained. Linux CI run 49803339495 passed; merged in PR #39.
-- [ ] 15g: Module symbol shadowing by local Dim, Const, Static and parameter declarations. Direct and CFG lowering, type metadata and static constant bounds updated. Linux CI pending. Full reference parity remains open.
+- [x] 15g: Module symbol shadowing by local Dim, Const, Static and parameter declarations. Linux CI run 49805917630 passed; merged in PR #40.
+- [ ] 15h: Reference state compatibility. Add Public/Private module declarations, Initialize entry fallback and pinned reference fixtures. Linux CI pending. Reference execution comparison and remaining deviations are tracked in docs/reference-state-parity.md.
 
 See docs/constants.md. Calls, Variant constants, Null/Empty and full reference parity remain open. Native Windows and macOS verification remains pending. The existing local-clock adapter is isolated as an emitted-only fragment without changing its code.
