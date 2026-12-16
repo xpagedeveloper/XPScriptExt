@@ -43,7 +43,7 @@ fn invalid_builtin_arguments_fail_at_runtime() {
     impl Drop for Cleanup {fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}}
     let _cleanup=Cleanup(dir.clone());
     let path=dir.join("negative.xps");
-    for expression in ["UChr(55296)","Chr(65536)","Round(1,16)","InStr(1,\"abc\",\"a\",4)","String(999999999,\"x\")","StrConv(\"abc\",4)","StrConv(\"abc\",\"bad\")","LSet(\"a\",999999999)","LeftB(\"abc\",2147483648)","Base64Decode(\"A===\")","Base64Decode(\"abc\")","Base64Decode(\"Zg==AAAA\")","Base64Decode(\"/w==\")","Base64Decode(\"QQ==\",\"utf-16le\")","Base64Encode(\"abc\",\"unknown\")","CInt(Null)","CBool(Null)","CCur(Null)","CCur(\"abc\")","CCur(\"79228162514264337593543950336\")","CCur(1)/CCur(0)","CCur(\"79228162514264337593543950335\")+CCur(1)","CDate(Null)","CDate(2958466)","CDate(-657435)","CDate(\"1900-02-29\")","CDate(\"2024-01-01T24:00:00\")","CInt(CDate(0))","CCur(CDate(0))"] {
+    for expression in ["UChr(55296)","Chr(65536)","Round(1,16)","InStr(1,\"abc\",\"a\",4)","String(999999999,\"x\")","StrConv(\"abc\",4)","StrConv(\"abc\",\"bad\")","LSet(\"a\",999999999)","LeftB(\"abc\",2147483648)","Base64Decode(\"A===\")","Base64Decode(\"abc\")","Base64Decode(\"Zg==AAAA\")","Base64Decode(\"/w==\")","Base64Decode(\"QQ==\",\"utf-16le\")","Base64Encode(\"abc\",\"unknown\")","CInt(Null)","CBool(Null)","CCur(Null)","CCur(\"abc\")","CCur(\"79228162514264337593543950336\")","CCur(1)/CCur(0)","CCur(\"79228162514264337593543950335\")+CCur(1)","CDate(Null)","CDate(2958466)","CDate(-657435)","CDate(\"1900-02-29\")","CDate(\"2024-01-01T24:00:00\")","CInt(CDate(0))","CCur(CDate(0))","Week(Null)","Week(\"2023-02-29\")","Weekday(\"2024-01-01\",0)","WeekdayName(8)","MonthName(13)","DateAdd(\"bad\",1,0)","DateAdd(\"d\",-1,\"0001-01-01\")","DateAdd(\"m\",1,\"9999-12-31\")","DateDiff(\"bad\",0,1)","DatePart(\"bad\",0)"] {
         std::fs::write(&path,format!("Sub Main()\nPrint {expression}\nEnd Sub")).unwrap();
         let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
         assert!(!out.status.success(),"{expression}");
@@ -155,4 +155,29 @@ fn date_time_invalid_inputs_and_local_clock() {
         let west=clock("EST5");
         assert!(((utc-west)*24.0-5.0).abs()<0.02,"local timezone difference: {}",(utc-west)*24.0);
     }
+}
+
+#[test]
+fn calendar_native_regression() {
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/calendar.xps");
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(source).output().unwrap();
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),include_str!("calendar.expected").replace("\r\n","\n"));
+}
+#[test]
+fn timer_native_regression() {
+    let dir=std::env::temp_dir().join(format!("xps-timer-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+    std::fs::create_dir(&dir).unwrap();
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}}
+    let _cleanup=Cleanup(dir.clone());
+    let source=dir.join("timer.xps");
+    std::fs::write(&source,"Sub Main()\nPrint Timer()\nPrint Timer\nPrint TypeName(Timer())\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&source).output().unwrap();
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    let raw=String::from_utf8(out.stdout).unwrap();
+    let lines=raw.lines().collect::<Vec<_>>();
+    assert_eq!(lines.len(),3);
+    for line in &lines[..2] {assert!((0.0..86400.0).contains(&line.parse::<f64>().unwrap()));}
+    assert_eq!(lines[2],"DOUBLE");
 }
