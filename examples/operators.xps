@@ -1,0 +1,71 @@
+Option Declare
+Sub Main()
+    Dim flag As Boolean
+    Dim v As Variant
+    Print 2 = 2
+    Print 2 <> 3
+    Print 2 < 3
+    Print 3 <= 3
+    Print 4 > 3
+    Print 3 >= 4
+    Print 2 >< 3
+    Print 2 =< 3
+    Print 3 => 2
+    Print 1+2*3=7
+    Print "a" & "b" = "ab"
+    Print Not 1 = 2
+    Print True Or False And False
+    Print False Or True Xor True
+    Print True Eqv False Imp False
+    Print Not True
+    Print Not False
+    Print True And False
+    Print True Or False
+    Print True Xor True
+    Print True Eqv True
+    Print True Imp False
+    Print False Imp False
+    Print 10 And 5
+    Print 10 Or 5
+    Print 15 Xor 240
+    Print Not 3
+    Print 10 Eqv 5
+    Print 10 Imp 5
+    Print True And 3
+    Print TypeName(10 Or 5)
+    Print "10" < "2"
+    Print "A" = "a"
+    Print 2 = "2"
+    Print CVar("10") > CVar("2")
+    Print IsNull(Null = Null)
+    Print IsNull(Null < 1)
+    Print Empty = 0
+    Print IsEmpty(Not Empty)
+    Print IsEmpty(Empty And True)
+    Print CLng(9007199254740993) > CLng(9007199254740992)
+    Print CLng(9007199254740993) > CDbl(9007199254740992)
+    Print CLng(-9007199254740993) < CDbl(-9007199254740992)
+    Print 2 < 2.5
+    Print -2 > -2.5
+    Print CCur("79228162514264337593543950335") > CCur("79228162514264337593543950334")
+    Print CCur("0.0000000000000000000000000001") > CCur(0)
+    Print CCur("-1.25") < CCur("-1.2")
+    Print CCur("1.2") = CCur("1.20")
+    Print CDate("2024-02-29") < CDate("2024-03-01")
+    Print CDate("2024-02-29") = "2024-02-29"
+    Print CDate(1) > 0
+    Print CDate(0) = CDbl(CDate(0))
+    Print CVar(CDate(1)) = CDate(1)
+    flag = 1 < 2 And Not False
+    Print flag
+    Print TypeName(flag)
+    v = 2 >= 1
+    Print v
+    Print TypeName(v)
+    v = Null = 0
+    Print TypeName(v)
+    Print IsNull(v)
+    Print 12 Mod 5 * 2
+    Print 24 \ 3 * 2
+    Print Not (True And False)
+End Sub

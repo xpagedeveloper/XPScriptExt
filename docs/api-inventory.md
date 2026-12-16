@@ -28,3 +28,5 @@ CDate, CDat and CVDate return Date (runtime type code 7). IsDate returns Boolean
 The initial date/time entries return Date or Integer and include zero-argument Now/Today/Date/Time. DateNumber and TimeNumber accept normalized offsets; DateValue and TimeValue extract components. Local clock functions use the host time zone.
 
 Week and WeekOfYear are Integer-returning ISO 8601 aliases. DatePart("ww") is intentionally distinct (Sunday/FirstDay). Calendar functions are exposed via the existing registry; names use invariant English until locale support is implemented.
+
+The operator syntax is documented in docs/operators.md. Operators are language syntax, not callable built-ins; the function count is unchanged. Dedicated operator metadata is deferred until the language-symbol schema is expanded.

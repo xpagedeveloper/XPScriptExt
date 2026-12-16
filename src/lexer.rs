@@ -1,5 +1,5 @@
 #[derive(Clone, Debug, PartialEq)]
-pub enum Kind { Word(String), Int(i64), Float(f64, String), Text(String), Sym(char), Newline, Eof }
+pub enum Kind { Word(String), Int(i64), Float(f64, String), Text(String), Sym(char), Rel(String), Newline, Eof }
 #[derive(Clone, Debug)]
 pub struct Token { pub kind: Kind, pub line: usize }
 
@@ -49,6 +49,11 @@ pub(crate) fn lex_text(source: &str) -> Result<Vec<Token>, String> {
                     Kind::Int(s.parse().map_err(|_| format!("line {line}: integer out of range"))?)
                 }
             }
+            '<' | '>' | '=' if chars.peek().is_some_and(|n| matches!((c,*n),('<','=')|('>','=')|('<','>')|('>','<')|('=','<')|('=','>'))) => {
+                let next=chars.next().unwrap();
+                Kind::Rel(match (c,next) {('<','=')|('=','<')=>"<=",('>','=')|('=','>')=>">=",_=>"<>"}.into())
+            }
+            '<' | '>' => Kind::Rel(c.to_string()),
             '(' | ')' | ',' | '=' | '+' | '-' | '*' | '/' | '\\' | '&' => Kind::Sym(c),
             _ => return Err(format!("line {line}: unsupported character {c:?}")),
         };

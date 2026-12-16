@@ -16,6 +16,7 @@ pub fn generate(program: &Program) -> Result<String, String> {
     out.push_str(include_str!("runtime_source.rs"));
     out.push_str(include_str!("currency_runtime.rs"));
     out.push_str(include_str!("date_runtime.rs"));
+    out.push_str(include_str!("operator_runtime.rs"));
     out.push_str(include_str!("random_runtime.rs"));
     out.push_str(include_str!("charset.rs"));
     writeln!(out, "const PROGRAM_CHARSET: Charset = Charset::{:?};", program.charset).unwrap();
@@ -99,7 +100,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
 fn currency_expr(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> Result<String,String> {
     Ok(match e {
         Expr::Float(_,raw)=>format!("V::Currency(Decimal::parse({raw:?}))"),
-        Expr::Unary(op,a)=>format!("currency_unary({op:?}, {})",currency_expr(a,scope,procs)?),
+        Expr::Unary(op,a) if matches!(op.as_str(),"+"|"-")=>format!("currency_unary({op:?}, {})",currency_expr(a,scope,procs)?),
         Expr::Binary(op,a,b) if matches!(op.as_str(),"+"|"-"|"*"|"/") =>
             format!("currency_binary({op:?}, {}, {})",currency_expr(a,scope,procs)?,currency_expr(b,scope,procs)?),
         _=>expr(e,scope,procs)?,

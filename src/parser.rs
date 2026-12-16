@@ -28,7 +28,7 @@ impl Parser {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
                 "dim"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|
-                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"else"|"for"|"next"|"mod"|"application") => Ok(s),
+                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"else"|"for"|"next"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
     }
@@ -132,19 +132,28 @@ impl Parser {
             Kind::Word(s) if s == "null" => Expr::Null,
             Kind::Word(s) if s == "empty" => Expr::Empty,
             Kind::Word(s) if s == "nothing" => return self.err("Nothing requires an object reference"),
+            Kind::Word(s) if s == "not" => Expr::Unary(s,Box::new(self.expr(6)?)),
             Kind::Word(s) => {
                 if self.peek() == &Kind::Sym('(') { Expr::Call(s, self.args()?) } else { Expr::Var(s) }
             }
-            Kind::Sym(c @ ('+' | '-')) => Expr::Unary(c.to_string(), Box::new(self.expr(4)?)),
+            Kind::Sym(c @ ('+' | '-')) => Expr::Unary(c.to_string(), Box::new(self.expr(13)?)),
             Kind::Sym('(') => { let e = self.expr(0)?; self.need_sym(')')?; e }
             _ => return self.err("expected expression"),
         };
         loop {
             let (op, prec) = match self.peek() {
-                Kind::Sym('&') => ("&", 1),
-                Kind::Sym('+') => ("+", 2), Kind::Sym('-') => ("-", 2),
-                Kind::Sym('*') => ("*", 3), Kind::Sym('/') => ("/", 3),
-                Kind::Sym('\\') => ("\\", 3), Kind::Word(s) if s == "mod" => ("mod", 3),
+                Kind::Word(s) if s == "imp" => ("imp",1),
+                Kind::Word(s) if s == "eqv" => ("eqv",2),
+                Kind::Word(s) if s == "xor" => ("xor",3),
+                Kind::Word(s) if s == "or" => ("or",4),
+                Kind::Word(s) if s == "and" => ("and",5),
+                Kind::Sym('=') => ("=",7),
+                Kind::Rel(s) => (match s.as_str() {"<"=>"<",">"=>">","<="=>"<=",">="=>">=","<>"=>"<>",_=>unreachable!()},7),
+                Kind::Sym('&') => ("&", 8),
+                Kind::Sym('+') => ("+", 9), Kind::Sym('-') => ("-", 9),
+                Kind::Word(s) if s == "mod" => ("mod",10),
+                Kind::Sym('\\') => ("\\", 11),
+                Kind::Sym('*') => ("*", 12), Kind::Sym('/') => ("/", 12),
                 _ => break,
             };
             if prec < min { break; }
