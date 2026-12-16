@@ -167,9 +167,9 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `CreateLock` — pending
 - [ ] `CreateObject` — pending
 - [ ] `DestroyLock` — pending
-- [ ] `Erl` — pending
-- [ ] `Err` — pending
-- [ ] `Error` — pending
+- [ ] `Erl` — initial implementation; reference parity pending
+- [ ] `Err` — initial implementation; reference parity pending
+- [ ] `Error` — initial implementation; reference parity pending
 - [ ] `Evaluate` — pending
 - [ ] `Execute` — pending
 - [ ] `GetObject` — pending
@@ -279,7 +279,288 @@ These unqualified function entries are not in the lists above. Verify each again
 - [ ] `Email` — docs/api-reference.md
 - [ ] `Enum` — docs/commands.md
 - [ ] `Eqv` — docs/language-reference.md
-- [ ] `Error$` — docs/language-reference.md
+- [ ] `Error# Built-in functions implementation TODO
+
+Primary reference: [HCL LotusScript 14.0.0](https://help.hcl-software.com/dom_designer/14.0.0/basic/LSAZ_CHAPTER_7_STATEMENTS_BUILTIN_FUNCTIONS_SUBS_DATA_TYPES_AND_DIRECTIVES.html). XPscript reference commit: `394720a6a7fd7ee3c9be1dba78d051682758306f`. See its `COMPATIBILITY.md`, `docs/language-reference.md`, `docs/commands.md`, `docs/file-io-reference.md`, `docs/hash-functions.md` and `src/XPScript.Compiler/XPScriptRuntimeSource.cs`. XPscript and its editor extension are read-only.
+
+Each entry requires a verified signature, implementation, positive and negative regression tests, and documented deviations. Initial scalar support does not imply full LotusScript parity. XPscript uses 32-bit Integer and 64-bit Long (confirmed in CInt/CLng); retain these widths. The core list is taken from the HCL chapter's function headings; statements and directives remain in the main TODO.
+
+## String and encoding
+
+- [ ] `Asc` — initial implementation; parity verification pending
+- [ ] `Chr` — initial implementation; parity verification pending
+- [ ] `FullTrim` — initial implementation; parity verification pending
+- [ ] `InStr` — initial implementation; parity verification pending
+- [ ] `InStrB` — initial implementation; parity verification pending
+- [ ] `InStrBP` — pending
+- [ ] `InStrC` — pending
+- [ ] `LCase` — initial implementation; parity verification pending
+- [ ] `Left` — initial implementation; parity verification pending
+- [ ] `LeftB` — initial implementation; parity verification pending
+- [ ] `LeftBP` — pending
+- [ ] `LeftC` — pending
+- [ ] `Len` — initial implementation; parity verification pending
+- [ ] `LenB` — initial implementation; parity verification pending
+- [ ] `LenBP` — pending
+- [ ] `LenC` — pending
+- [ ] `LTrim` — initial implementation; parity verification pending
+- [ ] `Mid` — initial implementation; parity verification pending
+- [ ] `MidB` — initial implementation; parity verification pending
+- [ ] `MidBP` — pending
+- [ ] `MidC` — pending
+- [ ] `Replace` — initial implementation; parity verification pending
+- [ ] `Right` — initial implementation; parity verification pending
+- [ ] `RightB` — initial implementation; parity verification pending
+- [ ] `RightBP` — pending
+- [ ] `RightC` — pending
+- [ ] `RTrim` — initial implementation; parity verification pending
+- [ ] `Space` — initial implementation; parity verification pending
+- [ ] `Str` — initial implementation; parity verification pending
+- [ ] `StrCompare` — initial implementation; parity verification pending
+- [ ] `StrConv` — initial implementation; parity verification pending
+- [ ] `StrLeft` — initial implementation; parity verification pending
+- [ ] `StrLeftBack` — initial implementation; parity verification pending
+- [ ] `StrRight` — initial implementation; parity verification pending
+- [ ] `StrRightBack` — initial implementation; parity verification pending
+- [ ] `StrToken` — initial implementation; parity verification pending
+- [ ] `String` — initial implementation; parity verification pending
+- [ ] `Trim` — initial implementation; parity verification pending
+- [ ] `UCase` — initial implementation; parity verification pending
+- [ ] `UChr` — initial implementation; parity verification pending
+- [ ] `Uni` — initial implementation; parity verification pending
+- [ ] `UString` — pending
+- [ ] `Val` — initial implementation; parity verification pending
+
+## Numeric
+
+- [ ] `Abs` — initial implementation; parity verification pending
+- [ ] `ACos` — initial implementation; parity verification pending
+- [ ] `ASin` — initial implementation; parity verification pending
+- [ ] `ATn` — initial implementation; parity verification pending
+- [ ] `ATn2` — initial implementation; parity verification pending
+- [ ] `Bin` — initial implementation; parity verification pending
+- [ ] `Cos` — initial implementation; parity verification pending
+- [ ] `Exp` — initial implementation; parity verification pending
+- [ ] `Fix` — initial implementation; parity verification pending
+- [ ] `Fraction` — initial implementation; parity verification pending
+- [ ] `Hex` — initial implementation; parity verification pending
+- [ ] `Int` — initial implementation; parity verification pending
+- [ ] `Log` — initial implementation; parity verification pending
+- [ ] `Oct` — initial implementation; parity verification pending
+- [ ] `Rnd` — initial implementation; parity verification pending
+- [ ] `Round` — initial implementation; parity verification pending
+- [ ] `Sgn` — initial implementation; parity verification pending
+- [ ] `Sin` — initial implementation; parity verification pending
+- [ ] `Sqr` — initial implementation; parity verification pending
+- [ ] `Tan` — initial implementation; parity verification pending
+
+## Conversion and type inspection
+
+- [ ] `CBool` — initial implementation; parity verification pending
+- [ ] `CByte` — initial implementation; parity verification pending
+- [ ] `CCur` — initial implementation; parity verification pending
+- [ ] `CDat` — initial implementation; parity verification pending
+- [ ] `CDbl` — initial implementation; parity verification pending
+- [ ] `CInt` — initial implementation; parity verification pending
+- [ ] `CLng` — initial implementation; parity verification pending
+- [ ] `CSng` — initial implementation; parity verification pending
+- [ ] `CStr` — initial implementation; parity verification pending
+- [ ] `CVar` — initial implementation; parity verification pending
+- [ ] `DataType` — initial implementation; parity verification pending
+- [ ] `IsArray` — pending
+- [ ] `IsDate` — initial implementation; parity verification pending
+- [ ] `IsDefined` — pending
+- [ ] `IsElement` — pending
+- [ ] `IsEmpty` — initial implementation; parity verification pending
+- [ ] `IsList` — pending
+- [ ] `IsNull` — initial implementation; parity verification pending
+- [ ] `IsNumeric` — initial implementation; parity verification pending
+- [ ] `IsObject` — pending
+- [ ] `IsScalar` — initial implementation; parity verification pending
+- [ ] `IsUnknown` — initial implementation; parity verification pending
+- [ ] `TypeName` — initial implementation; parity verification pending
+
+## Arrays and lists
+
+- [ ] `ArrayAppend` — pending
+- [ ] `ArrayGetIndex` — pending
+- [ ] `ArrayReplace` — pending
+- [ ] `ArrayUnique` — pending
+- [ ] `Implode` — pending
+- [ ] `Join` — pending
+- [ ] `LBound` — pending
+- [ ] `ListTag` — pending
+- [ ] `Split` — pending
+- [ ] `UBound` — pending
+
+## Date and time
+
+- [ ] `Date` — initial implementation; parity verification pending
+- [ ] `DateNumber` — initial implementation; parity verification pending
+- [ ] `DateValue` — initial implementation; parity verification pending
+- [ ] `Day` — initial implementation; parity verification pending
+- [ ] `Hour` — initial implementation; parity verification pending
+- [ ] `Minute` — initial implementation; parity verification pending
+- [ ] `Month` — initial implementation; parity verification pending
+- [ ] `Now` — initial implementation; parity verification pending
+- [ ] `Second` — initial implementation; parity verification pending
+- [ ] `Time` — initial implementation; parity verification pending
+- [ ] `TimeNumber` — initial implementation; parity verification pending
+- [ ] `Timer` — initial implementation; parity verification pending
+- [ ] `TimeValue` — initial implementation; parity verification pending
+- [ ] `Today` — initial implementation; parity verification pending
+- [ ] `Weekday` — initial implementation; parity verification pending
+- [ ] `Year` — initial implementation; parity verification pending
+
+## File and environment
+
+- [ ] `Command` — pending
+- [ ] `CurDir` — pending
+- [ ] `CurDrive` — pending
+- [ ] `Dir` — pending
+- [ ] `Environ` — pending
+- [ ] `EOF` — pending
+- [ ] `FileAttr` — pending
+- [ ] `FileDateTime` — pending
+- [ ] `FileLen` — pending
+- [ ] `FreeFile` — pending
+- [ ] `GetFileAttr` — pending
+- [ ] `Input` — pending
+- [ ] `InputB` — pending
+- [ ] `InputBP` — pending
+- [ ] `Loc` — pending
+- [ ] `LOF` — pending
+- [ ] `Seek` — pending
+
+## Formatting and user interface
+
+- [ ] `Format` — pending
+- [ ] `InputBox` — pending
+- [ ] `MessageBox` — pending
+- [ ] `Spc` — pending
+- [ ] `Tab` — pending
+
+## Host/platform-dependent
+
+- [ ] `CodeLock` — pending
+- [ ] `CodeLockCheck` — pending
+- [ ] `CodeUnlock` — pending
+- [ ] `CreateLock` — pending
+- [ ] `CreateObject` — pending
+- [ ] `DestroyLock` — pending
+- [ ] `Erl` — initial implementation; reference parity pending
+- [ ] `Err` — initial implementation; reference parity pending
+- [ ] `Error` — initial implementation; reference parity pending
+- [ ] `Evaluate` — pending
+- [ ] `Execute` — pending
+- [ ] `GetObject` — pending
+- [ ] `GetThreadInfo` — pending
+- [ ] `IMESetMode` — pending
+- [ ] `IMEStatus` — pending
+- [ ] `Shell` — pending
+- [ ] `Shellid` — pending
+- [ ] `Yield` — pending
+
+## XPscript extensions: String, encoding, regex
+
+- [ ] `StrReverse` — initial implementation; parity verification pending
+- [ ] `StrComp` — initial implementation; parity verification pending
+- [ ] `Base64Encode` — initial implementation; parity verification pending
+- [ ] `Base64Decode` — initial implementation; parity verification pending
+- [ ] `Base64DecodeBinary` — pending
+- [ ] `ToBase64` — initial implementation; parity verification pending
+- [ ] `FromBase64` — initial implementation; parity verification pending
+- [ ] `UrlEncode` — initial implementation; parity verification pending
+- [ ] `UrlDecode` — initial implementation; parity verification pending
+- [ ] `RegexValidate` — pending
+- [ ] `RegexMatch` — pending
+- [ ] `LSet` — initial implementation; parity verification pending
+- [ ] `RSet` — initial implementation; parity verification pending
+
+## XPscript extensions: Conversion and arrays
+
+- [ ] `CDate` — initial implementation; parity verification pending
+- [ ] `CVDate` — initial implementation; parity verification pending
+- [ ] `CType` — pending
+- [ ] `Array` — pending
+- [ ] `Explode` — pending
+- [ ] `ArraySlice` — pending
+- [ ] `ArraySplice` — pending
+
+## XPscript extensions: Date extensions
+
+- [ ] `WeekdayName` — initial implementation; parity verification pending
+- [ ] `MonthName` — initial implementation; parity verification pending
+- [ ] `DateAdd` — initial implementation; parity verification pending
+- [ ] `DateDiff` — initial implementation; parity verification pending
+- [ ] `DatePart` — initial implementation; parity verification pending
+
+## XPscript extensions: Filesystem
+
+- [ ] `FileExists` — pending
+- [ ] `DirExists` — pending
+- [ ] `IsFile` — pending
+- [ ] `IsDir` — pending
+- [ ] `FileInfo` — pending
+- [ ] `FileHash` — pending
+- [ ] `FileEquals` — pending
+- [ ] `Files` — pending
+- [ ] `Directories` — pending
+- [ ] `ReadFile` — pending
+- [ ] `ReadLines` — pending
+- [ ] `ReadBytes` — pending
+
+## XPscript extensions: Process and platform
+
+- [ ] `Platform` — pending
+- [ ] `ShellArgs` — pending
+- [ ] `ShellExecute` — pending
+- [ ] `MsgBox` — pending
+
+## XPscript extensions: JSON and CSV
+
+- [ ] `JsonParse` — pending
+- [ ] `JsonStringify` — pending
+- [ ] `CsvParse` — pending
+- [ ] `CsvParseBytes` — pending
+- [ ] `CsvStringify` — pending
+- [ ] `CsvEscape` — pending
+- [ ] `CsvSave` — pending
+- [ ] `CsvWriteFile` — pending
+
+## XPscript extensions: Hashing
+
+- [ ] `MD5` — pending
+- [ ] `SHA1` — pending
+- [ ] `SHA256` — pending
+- [ ] `SHA384` — pending
+- [ ] `SHA512` — pending
+- [ ] `HMACSHA256` — pending
+- [ ] `HMACSHA384` — pending
+- [ ] `HMACSHA512` — pending
+
+## Additional editor catalog candidates
+
+These unqualified function entries are not in the lists above. Verify each against XPscript runtime and docs before implementing; editor metadata may contain aliases or misclassified symbols.
+
+- [ ] `Alias` — docs/native-interop-reference.md
+- [ ] `And` — docs/language-reference.md
+- [ ] `Anonymous` — docs/api-reference.md
+- [ ] `arithmetic` — docs/language-reference.md
+- [ ] `ArraySort` — docs/array-sort.md
+- [ ] `Authenticated` — docs/api-reference.md
+- [ ] `ByRef` — docs/commands.md
+- [ ] `ByVal` — docs/commands.md
+- [ ] `Case` — docs/language-reference.md
+- [ ] `Class` — docs/commands.md
+- [ ] `comparisons` — docs/language-reference.md
+- [ ] `Cors` — docs/api-reference.md
+- [ ] `DefInt` — docs/commands.md
+- [ ] `Delete` — docs/commands.md
+- [ ] `Email` — docs/api-reference.md
+- [ ] `Enum` — docs/commands.md
+- [ ] `Eqv` — docs/language-reference.md
+ — initial implementation; reference parity pending
 - [ ] `FileCopy` — docs/file-io-reference.md
 - [ ] `FromBody` — docs/api-reference.md
 - [ ] `FromHeader` — docs/api-reference.md
@@ -419,3 +700,5 @@ Now, Today, Date and Time use host-local time, with native 64-bit Linux/macOS lo
 ## Task 8b: Calendar functions
 
 Implemented Week (canonical) and WeekOfYear (alias) as ISO 8601 week numbering, 1..53, Monday first, week 1 contains January 4. Gregorian leap years and ISO week-year transitions are handled across the Date range. Weekday, WeekdayName, MonthName, DateAdd, DateDiff, DatePart and Timer follow the pinned XPscript runtime's interval semantics; DatePart("ww") retains Sunday/FirstDay rather than ISO weeks. English names are invariant until locale support is implemented. DateAdd clamps month/year changes to the last valid day, uses ties-to-even integer rounding for calendar offsets and millisecond resolution for fractional time offsets. DateDiff counts calendar year/quarter/month boundaries and truncates other elapsed intervals toward zero. Invalid ranges and intervals fail. Timer uses the existing local clock. Full culture parity and native Windows/macOS verification remain pending.
+
+Error inspection functions Err, Erl, Error and Error$ are registered in the API inventory. See docs/runtime-errors.md. The Error statement and error lookup function share the reference default-message catalog.

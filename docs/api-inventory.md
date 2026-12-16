@@ -37,4 +37,6 @@ Loop keywords are documented in docs/loops.md. They are language syntax, not bui
 
 Named labels, GoTo, GoSub and Return are language statements documented in docs/control-flow.md. They do not change the built-in function count.
 
-Error number [, description] is a statement (docs/runtime-errors.md). Error() lookup, Err, Error$ and Erl expression APIs are deferred to the error-inspection task; no new callable entries are advertised yet.
+Error number [, description] is a statement (docs/runtime-errors.md). Error() lookup, Err, Error$ and Erl are now registered expression APIs. The Error statement remains separate syntax.
+
+Error inspection metadata exposes Err and Erl as zero-argument Integer functions, Error and Error$ as String functions with an optional error-number lookup. All support the documented bare forms. Error$ is the supported dollar-suffixed keyword; general type suffixes are still pending.
