@@ -25,7 +25,7 @@ target/release/xpscriptext run examples/scalars.xps
 target/release/xpscriptext compile examples/scalars.xps -o /tmp/xps-ext-example
 ~~~
 
-GitHub Actions uses only Ubuntu for automated build, unit tests, native compile/run integration tests, and release smoke tests.
+GitHub Actions uses only Ubuntu for automated build, unit tests, native compile/run integration tests, and release smoke tests on branch pushes other than main. Merge only after the latest feature branch commit passes CI. Post-merge CI is not required.
 
 ## Windows PowerShell
 
