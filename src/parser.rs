@@ -45,10 +45,26 @@ impl Parser {
     }
     fn program(&mut self) -> Res<Program> {
         self.blanks();
-        if self.word("option") { self.need_word("declare")?; self.eol()?; }
+        let mut charset = None;
+        let mut declare = false;
+        while self.word("option") {
+            if self.word("declare") {
+                if declare { return self.err("duplicate Option Declare"); }
+                declare = true;
+            } else if self.word("charset") {
+                if charset.is_some() { return self.err("duplicate Option Charset"); }
+                let line = self.line();
+                let Kind::Text(name) = self.take() else { return self.err("Option Charset requires a quoted charset name"); };
+                charset = Some(crate::charset::Charset::parse(&name)
+                    .ok_or_else(|| format!("line {line}: unsupported charset {name:?}"))?);
+            } else {
+                return self.err("expected Option Declare or Option Charset");
+            }
+            self.eol()?;
+        }
         let mut procedures = Vec::new();
         while self.peek() != &Kind::Eof { procedures.push(self.proc()?); }
-        Ok(Program { procedures })
+        Ok(Program { procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8) })
     }
     fn proc(&mut self) -> Res<Procedure> {
         let function = if self.word("function") { true } else { self.need_word("sub")?; false };

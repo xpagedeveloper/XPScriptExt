@@ -80,16 +80,15 @@ fn replace_text(args: &[V]) -> String {
 }
 
 
-// XPScriptExt deliberately defaults byte-string functions to UTF-8.
+// Byte-string operations use the compile-time program charset.
 // Conversion counts in this API are signed 32-bit values.
 fn byte_count(v: &V) -> usize {
     i32::try_from(integer(v)).expect("Integer overflow").max(0) as usize
 }
-fn byte_slice(s: &str, start: usize, n: usize) -> String {
-    let bytes = s.as_bytes();
+fn byte_slice(bytes: &[u8], start: usize, n: usize) -> String {
     let start = start.min(bytes.len());
     let end = start.saturating_add(n).min(bytes.len());
-    String::from_utf8_lossy(&bytes[start..end]).into_owned()
+    decode_slice(&bytes[start..end],PROGRAM_CHARSET)
 }
 fn proper_case(s: &str) -> String {
     // Locale-independent approximation of XPscript's lower-then-title-case.
@@ -122,7 +121,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
     let a = &args[0];
     match name {
         "len" => V::Integer(i32::try_from(text(a).encode_utf16().count()).expect("Integer overflow")),
-        "lenb" => V::Integer(i32::try_from(text(a).len()).expect("Integer overflow")),
+        "lenb" => V::Integer(i32::try_from(encode_text(&text(a),PROGRAM_CHARSET).len()).expect("Integer overflow")),
         "left" => V::Str(slice_text(&text(a), 0, count(&args[1]))),
         "right" => {
             let s = text(a);
@@ -203,24 +202,24 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         }
 
 
-        "leftb" => V::Str(byte_slice(&text(a), 0, byte_count(&args[1]))),
+        "leftb" => V::Str(byte_slice(&encode_text(&text(a),PROGRAM_CHARSET), 0, byte_count(&args[1]))),
         "rightb" => {
-            let s=text(a);
-            let start=s.len().saturating_sub(byte_count(&args[1]));
-            V::Str(byte_slice(&s,start,usize::MAX))
+            let bytes=encode_text(&text(a),PROGRAM_CHARSET);
+            let start=bytes.len().saturating_sub(byte_count(&args[1]));
+            V::Str(byte_slice(&bytes,start,usize::MAX))
         }
         "midb" => {
             let start=byte_count(&args[1]).saturating_sub(1);
             let n=args.get(2).map(byte_count).unwrap_or(usize::MAX);
-            V::Str(byte_slice(&text(a),start,n))
+            V::Str(byte_slice(&encode_text(&text(a),PROGRAM_CHARSET),start,n))
         }
         "instrb" => {
             let (start,s,n)=if args.len()==2 {(0,text(a),text(&args[1]))}
                 else {(byte_count(a).saturating_sub(1),text(&args[1]),text(&args[2]))};
-            let hay=s.as_bytes(); let needle=n.as_bytes();
+            let hay=encode_text(&s,PROGRAM_CHARSET); let needle=encode_text(&n,PROGRAM_CHARSET);
             let found=if needle.is_empty() {Some(start.min(hay.len()))}
                 else if start>hay.len(){None}
-                else {hay[start..].windows(needle.len()).position(|w|w==needle).map(|p|start+p)};
+                else {hay[start..].windows(needle.len()).position(|w|w==needle.as_slice()).map(|p|start+p)};
             V::Integer(found.map(|p|i32::try_from(p+1).expect("Integer overflow")).unwrap_or(0))
         }
         "strconv" => {

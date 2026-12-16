@@ -43,6 +43,9 @@ fn execute() -> Result<i32, String> {
             for b in xpscriptext::builtins::BUILTINS.iter().filter(|b| b.name.to_ascii_lowercase().contains(&search.to_ascii_lowercase())) {
                 println!("{}({}) As {}: {}", b.name, b.parameters, b.returns, b.description);
             }
+            if xpscriptext::builtins::CHARSET_DIRECTIVE.to_ascii_lowercase().contains(&search.to_ascii_lowercase()) {
+                println!("{}: {}",xpscriptext::builtins::CHARSET_SYNTAX,xpscriptext::builtins::CHARSET_DESCRIPTION);
+            }
         } else { return Err("symbols --result-format must be text or json".into()); }
         return Ok(0);
     }

@@ -27,4 +27,4 @@ pub struct Procedure {
     pub body: Vec<(usize, Stmt)>,
 }
 #[derive(Clone, Debug)]
-pub struct Program { pub procedures: Vec<Procedure> }
+pub struct Program { pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset }

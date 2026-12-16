@@ -18,7 +18,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "CSng", min: 1, max: 1, parameters: "value", returns: "Single", description: "Convert a scalar to Single.", section: "conversion", conversion: Some(Ty::Single) },
     Builtin { name: "CStr", min: 1, max: 1, parameters: "value", returns: "String", description: "Convert a scalar to text.", section: "conversion", conversion: Some(Ty::String) },
     Builtin { name: "Len", min: 1, max: 1, parameters: "text", returns: "Integer", description: "Count UTF-16 code units in scalar text.", section: "string", conversion: None },
-    Builtin { name: "LenB", min: 1, max: 1, parameters: "text", returns: "Integer", description: "Count UTF-8 bytes in scalar text.", section: "string", conversion: None },
+    Builtin { name: "LenB", min: 1, max: 1, parameters: "text", returns: "Integer", description: "Count bytes in the program charset in scalar text.", section: "string", conversion: None },
     Builtin { name: "Left", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return leading text.", section: "string", conversion: None },
     Builtin { name: "Right", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return trailing text.", section: "string", conversion: None },
     Builtin { name: "Mid", min: 2, max: 3, parameters: "text, start [, count]", returns: "String", description: "Return text from a one-based position.", section: "string", conversion: None },
@@ -65,10 +65,10 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "Bin", min: 1, max: 1, parameters: "number", returns: "String", description: "Return binary text.", section: "numeric", conversion: None },
     Builtin { name: "Oct", min: 1, max: 1, parameters: "number", returns: "String", description: "Return octal text.", section: "numeric", conversion: None },
     Builtin { name: "Round", min: 1, max: 2, parameters: "number [, digits]", returns: "Double", description: "Round to nearest, ties to even, with 0 to 15 digits.", section: "numeric", conversion: None },
-    Builtin { name: "LeftB", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return leading UTF-8 bytes decoded as text.", section: "string", conversion: None },
-    Builtin { name: "RightB", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return trailing UTF-8 bytes decoded as text.", section: "string", conversion: None },
-    Builtin { name: "MidB", min: 2, max: 3, parameters: "text, start [, count]", returns: "String", description: "Return text from a one-based UTF-8 byte offset.", section: "string", conversion: None },
-    Builtin { name: "InStrB", min: 2, max: 3, parameters: "[start,] text, find", returns: "Integer", description: "Return a one-based UTF-8 byte match position or zero.", section: "string", conversion: None },
+    Builtin { name: "LeftB", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return leading bytes in the program charset decoded as text.", section: "string", conversion: None },
+    Builtin { name: "RightB", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return trailing bytes in the program charset decoded as text.", section: "string", conversion: None },
+    Builtin { name: "MidB", min: 2, max: 3, parameters: "text, start [, count]", returns: "String", description: "Return text from a one-based byte offset in the program charset.", section: "string", conversion: None },
+    Builtin { name: "InStrB", min: 2, max: 3, parameters: "[start,] text, find", returns: "Integer", description: "Return a one-based byte match position in the program charset or zero.", section: "string", conversion: None },
     Builtin { name: "StrConv", min: 2, max: 2, parameters: "text, conversion", returns: "String", description: "Convert text to upper, lower or proper case.", section: "string", conversion: None },
     Builtin { name: "LSet", min: 2, max: 2, parameters: "text, width", returns: "String", description: "Pad or truncate text on the right to a UTF-16 width.", section: "string", conversion: None },
     Builtin { name: "RSet", min: 2, max: 2, parameters: "text, width", returns: "String", description: "Pad or truncate text on the left to a UTF-16 width.", section: "string", conversion: None },
@@ -92,13 +92,20 @@ pub fn find(name: &str) -> Option<&'static Builtin> {
 fn quote(s: &str) -> String {
     format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n").replace('\r', "\\r").replace('\t', "\\t"))
 }
+pub const CHARSET_DIRECTIVE: &str = "Option Charset";
+pub const CHARSET_SYNTAX: &str = "Option Charset \"charset\"";
+pub const CHARSET_DESCRIPTION: &str = "Select the program text charset; default UTF-8.";
 pub fn json(search: &str) -> String {
-    let rows = BUILTINS.iter().filter(|b| b.name.to_ascii_lowercase().contains(&search.to_ascii_lowercase())).map(|b| {
+    let mut rows = BUILTINS.iter().filter(|b| b.name.to_ascii_lowercase().contains(&search.to_ascii_lowercase())).map(|b| {
         let syntax = if b.returns == "Void" { format!("{} {}", b.name, b.parameters) } else { format!("{}({})", b.name, b.parameters) };
         let kind = if b.returns == "Void" { "keyword" } else { "function" };
         format!(r#"{{"name":{},"qualifiedName":{},"kind":{},"syntax":{},"parameters":{},"description":{},"returnType":{},"writable":false,"source":"src/builtins.rs","section":{},"minArgs":{},"maxArgs":{},"status":"initial"}}"#,
             quote(b.name), quote(b.name), quote(kind), quote(&syntax), quote(b.parameters), quote(b.description), quote(b.returns), quote(b.section), b.min, b.max)
     }).collect::<Vec<_>>();
+    if CHARSET_DIRECTIVE.to_ascii_lowercase().contains(&search.to_ascii_lowercase()) {
+        rows.push(format!(r#"{{"name":{},"qualifiedName":{},"kind":"directive","syntax":{},"parameters":"charset","description":{},"returnType":"Void","writable":false,"source":"src/parser.rs","section":"encoding","minArgs":1,"maxArgs":1,"status":"initial"}}"#,
+            quote(CHARSET_DIRECTIVE),quote(CHARSET_DIRECTIVE),quote(CHARSET_SYNTAX),quote(CHARSET_DESCRIPTION)));
+    }
     format!("[{}]", rows.join(","))
 }
 #[cfg(test)]

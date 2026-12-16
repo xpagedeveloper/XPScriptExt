@@ -7,3 +7,5 @@ pub fn compile(source: &str) -> Result<String, String> {
 }
 
 pub mod builtins;
+
+pub mod charset;

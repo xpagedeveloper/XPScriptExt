@@ -348,7 +348,7 @@ These unqualified function entries are not in the lists above. Verify each again
 
 - [ ] Locale-sensitive casing, formatting, encoding and numeric conversions.
 - [ ] UTF-16 slicing and isolated surrogates: initial Rust String implementation substitutes replacement characters for split surrogate pairs; StrReverse reverses Unicode scalars.
-- [ ] Len/LenB follow XPscript scalar-text semantics, not LotusScript numeric storage size. LenB uses UTF-8 on every platform by explicit project policy. Native Windows/macOS verification remains pending.
+- [ ] Len/LenB follow XPscript scalar-text semantics, not LotusScript numeric storage size. LenB uses the program charset (UTF-8 by default) on every platform. Native Windows/macOS verification remains pending.
 - [ ] FullTrim array overload, Variant, Currency, dates and array-dependent functions.
 - [ ] Runtime numeric domain errors currently panic; structured error handling and On Error are pending.
 - [ ] Function suffix syntax, implicit zero-argument calls, alias resolution and full type-sensitive return values.
@@ -391,5 +391,9 @@ Implement file and environment functions against [the filesystem portability con
 
 - Base64Encode/Decode and ToBase64/FromBase64 use standard padded Base64 with UTF-8 by default. Explicit UTF-8, UTF-16LE/BE, Latin-1 and ASCII aliases follow XPscript TextIoCompatibilityRuntimeSource.cs. BOM aliases do not emit a preamble for GetBytes-style conversions; future file streams need separate BOM handling. Unsupported named code pages fail explicitly. Invalid Base64 and invalid strict Unicode decoding fail at runtime.
 - UrlEncode uses UTF-8 percent encoding and RFC 3986 unreserved characters; UrlDecode converts plus to space, decodes once and preserves malformed escapes. Exact .NET URI edge cases remain pending.
-- XPscript's final FileSystemPortabilityPostProcessor rewrites Encoding.Default to Latin-1. XPScriptExt deliberately diverges by user decision: LenB, LeftB, RightB, MidB and InStrB use UTF-8, as do omitted, empty and default charset selections. Explicit Latin-1 and ansi aliases remain available for charset-aware operations. Partial UTF-8 slices use U+FFFD replacement; full Base64 text decoding remains strict.
+- XPscript's final FileSystemPortabilityPostProcessor rewrites Encoding.Default to Latin-1. XPScriptExt deliberately diverges by user decision: LenB, LeftB, RightB, MidB and InStrB use the program charset, as do omitted, empty and default charset selections. UTF-8 is the default when no Option Charset is specified. Explicit Latin-1 and ansi aliases remain available for charset-aware operations. Partial UTF-8 slices use U+FFFD replacement; full Base64 text decoding remains strict.
 - Base64DecodeBinary awaits Byte arrays. Shared portable text codec helpers are reusable for file I/O but file handling and native Windows/macOS tests remain pending.
+
+## Option Charset
+
+Implemented program-level charset selection with compile-time validation and shared portable charset resolution, including Windows-1252 and ISO-8859-15. Explicit Base64 charsets override the program default. See docs/text-encoding.md. File I/O integration and native Windows/macOS tests remain pending.

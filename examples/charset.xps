@@ -1,0 +1,9 @@
+Option Declare
+Option Charset "windows-1252"
+
+Sub Main()
+    Print LenB("ÅÄÖ")
+    Print Base64Encode("€")
+    Print Base64Encode("€", "utf-8")
+    Print Base64Decode("gA==")
+End Sub
