@@ -1,0 +1,67 @@
+Option Declare
+
+Function Fail() As Long
+    Error 123, "callee"
+End Function
+
+Sub Inner()
+    On Error GoTo Handler
+    Error 124
+    Print "wrong"
+Handler:
+    Print "inner handler"
+    Error 125
+End Sub
+
+Sub Specific()
+    On Error GoTo General
+    On Error 7 GoTo Match
+    Error 7
+    Print "wrong"
+General:
+    Print "wrong"
+    Exit Sub
+Match:
+    Print "specific"
+End Sub
+
+Sub DisableSpecific()
+    On Error GoTo General
+    On Error 7 GoTo Match
+    On Error 7 GoTo 0
+    Error 7
+Match:
+    Print "wrong"
+    Exit Sub
+General:
+    Print "general fallback"
+End Sub
+
+Sub LocalHandler()
+    On Error GoTo Handler
+    Error 42
+Handler:
+    Print "local handler"
+End Sub
+
+Sub Recursive(ByVal n As Long)
+    If n = 0 Then Error 70
+    On Error GoTo Handler
+    Call Recursive(n - 1)
+    Exit Sub
+Handler:
+    Print n
+    Error 70
+End Sub
+
+Sub Main()
+    Call Specific()
+    Call DisableSpecific()
+    Call LocalHandler()
+    Call LocalHandler()
+    On Error GoTo Outer
+    Call Inner()
+    Print "wrong"
+Outer:
+    Print "outer handler"
+End Sub

@@ -143,7 +143,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             let depth=loops.iter().rposition(|k|k==kind).ok_or_else(||format!("Exit {kind:?} requires an enclosing matching loop"))?;
             format!("break 'loop_{depth};")
         }
-        Stmt::Label(_)|Stmt::GoTo(_)|Stmt::GoSub(_)|Stmt::Return => return Err("jump requires control-flow lowering".into()),
+        Stmt::Label(_)|Stmt::GoTo(_)|Stmt::GoSub(_)|Stmt::Return|Stmt::OnError{..} => return Err("jump requires control-flow lowering".into()),
         Stmt::Raise{number,description}=>{
             let number=expr(number,scope,procs)?;
             let description=match description {Some(e)=>format!("Some({})",expr(e,scope,procs)?),None=>"None".into()};

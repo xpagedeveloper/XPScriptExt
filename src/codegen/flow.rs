@@ -8,7 +8,7 @@ use std::fmt::Write;
 
 pub(super) fn required(body:&Block)->bool {
     body.iter().any(|(_,s)|match s {
-        Stmt::Label(_)|Stmt::GoTo(_)|Stmt::GoSub(_)|Stmt::Return=>true,
+        Stmt::Label(_)|Stmt::GoTo(_)|Stmt::GoSub(_)|Stmt::Return|Stmt::OnError{..}=>true,
         Stmt::If{branches,otherwise}=>branches.iter().any(|(_,_,b)|required(b))||required(otherwise),
         Stmt::For{body,..}|Stmt::While{body,..}|Stmt::Do{body,..}=>required(body),
         _=>false,
@@ -33,6 +33,7 @@ enum Edge {
     Next(usize),
     Branch {test:String,yes:usize,no:usize},
     Jump(String),
+    Handler {number:String,target:Option<String>,next:usize},
     GoSub {label:String,next:usize,saved:Vec<usize>},
     Return,
     ForNext {range:usize,name:String,ty:Ty,yes:usize,no:usize},
@@ -45,6 +46,7 @@ struct Graph {
     labels:HashMap<String,usize>,
     locals:Vec<Ty>,
     ranges:usize,
+    handlers:bool,
 }
 impl Graph {
     fn alloc(&mut self)->usize {
@@ -82,6 +84,11 @@ impl Graph {
                 if !top{return Err("labels inside structured blocks are not supported".into());}
                 if self.labels.insert(name.clone(),id).is_some(){return Err(format!("duplicate label {name}"));}
                 self.connect(id,line,scope,next);
+            }
+            Stmt::OnError{number,target}=>{
+                self.handlers=true;
+                let number=match number {Some(e)=>format!("error_number(&{})",expr(e,&scope.types,procs)?),None=>"0".into()};
+                self.set(id,line,scope,String::new(),Edge::Handler{number,target:target.clone(),next});
             }
             Stmt::GoTo(label)=>self.set(id,line,scope,String::new(),Edge::Jump(label.clone())),
             Stmt::GoSub(label)=>self.set(id,line,scope,String::new(),Edge::GoSub{label:label.clone(),next,saved:scope.nested.clone()}),
@@ -155,14 +162,22 @@ impl Graph {
         let initial=self.locals.iter().map(|t|format!("slot(default_value(T::{t:?}))")).collect::<Vec<_>>().join(",");
         writeln!(out,"let __locals: Vec<Slot> = vec![{initial}];").unwrap();
         writeln!(out,"let mut __ranges: Vec<Option<ForRange>> = vec![None;{}];",self.ranges).unwrap();
+        if self.handlers {out.push_str("let mut __handler=ErrorContext::default();\n");}
         out.push_str("let mut __gosub: Vec<(usize,Vec<Option<ForRange>>,Vec<(usize,V)>)> = Vec::new();\nlet mut __pc:usize=0;\n'flow: loop {match __pc {\n");
         for (id,node) in self.nodes.iter().enumerate(){
-            writeln!(out,"{id} => {{ // source line {}\nset_source_line({});\n{}{}",node.line,node.line,node.aliases,node.code).unwrap();
+            writeln!(out,"{id} => {{ // source line {}",node.line).unwrap();
+            let guarded=self.handlers&&!matches!(&node.edge,Edge::Stop);
+            if guarded {out.push_str("let __result=catch_script(|| {\n");}
+            writeln!(out,"set_source_line({});\n{}{}",node.line,node.aliases,node.code).unwrap();
             let target=|label:&str|self.labels.get(label).copied()
                 .ok_or_else(||format!("line {}: unknown label {label}",node.line));
             match &node.edge {
                 Edge::Next(n)=>writeln!(out,"__pc={n};").unwrap(),
                 Edge::Branch{test,yes,no}=>writeln!(out,"__pc=if {test} {{{yes}}} else {{{no}}};").unwrap(),
+                Edge::Handler{number,target:label,next}=>{
+                    let handler=match label {Some(label)=>format!("Some({})",target(label)?),None=>"None".into()};
+                    writeln!(out,"__handler.set({number},{handler}); __pc={next};").unwrap();
+                }
                 Edge::Jump(label)=>writeln!(out,"__pc={};",target(label)?).unwrap(),
                 Edge::GoSub{label,next,saved}=>{
                     let saved=saved.iter().map(|i|format!("({i},get(&__locals[{i}]))")).collect::<Vec<_>>().join(",");
@@ -171,6 +186,9 @@ impl Graph {
                 Edge::Return=>out.push_str("let (resume,ranges,locals)=__gosub.pop().unwrap_or_else(||script_error(5,\"Return without GoSub\"));\n__ranges=ranges; for (id,value) in locals {*__locals[id].borrow_mut()=value;} __pc=resume;\n"),
                 Edge::ForNext{range,name,ty,yes,no}=>writeln!(out,"if let Some(value)=__ranges[{range}].as_mut().expect(\"uninitialized For range\").next() {{put(&v_{name},T::{ty:?},V::Long(value)); __pc={yes};}} else {{__pc={no};}}").unwrap(),
                 Edge::Stop=>out.push_str("break 'flow;\n"),
+            }
+            if guarded {
+                out.push_str("});\nif let Err(error)=__result { if let Some(target)=__handler.capture(&error) { __pc=target; } else { std::panic::resume_unwind(Box::new(error)); } }\n");
             }
             out.push_str("}\n");
         }

@@ -28,7 +28,7 @@ impl Parser {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
                 "dim"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|
-                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
+                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
     }
@@ -109,6 +109,12 @@ impl Parser {
             Stmt::GoSub(self.name()?)
         } else if self.word("return") {
             Stmt::Return
+        } else if self.word("on") {
+            self.need_word("error")?;
+            let number=if matches!(self.peek(),Kind::Word(s) if s=="goto"){None}else{Some(self.expr(0)?)};
+            self.need_word("goto")?;
+            let target=if self.peek()==&Kind::Int(0){self.take();None}else{Some(self.name()?)};
+            Stmt::OnError{number,target}
         } else if self.word("error") {
             let number=self.expr(0)?;
             let description=if self.sym(','){Some(self.expr(0)?)}else{None};

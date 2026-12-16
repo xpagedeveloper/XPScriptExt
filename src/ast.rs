@@ -25,6 +25,7 @@ pub enum Stmt {
     ExitLoop(LoopKind),
     Label(String), GoTo(String), GoSub(String), Return,
     Raise { number: Expr, description: Option<Expr> },
+    OnError { number: Option<Expr>, target: Option<String> },
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LoopKind { For, While, Do }
