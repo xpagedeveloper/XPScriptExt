@@ -110,7 +110,7 @@ impl Graph {
                 self.connect(id,line,scope,target.exit);
             }
             Stmt::DimArray{name,ty,bounds}=>{
-                if p.static_locals{return Err(crate::debug::diagnostic("Dim in a Static procedure requires a procedure-level declaration"));}
+                if p.static_locals{self.connect(id,line,scope,next);return Ok(());}
                 let code=bounds_code(bounds,&scope.types,procs)?;
                 scope.types.insert_array(name,*ty)?;
                 let index=self.locals.len();self.locals.push(Ty::Variant);
@@ -119,7 +119,7 @@ impl Graph {
                 self.set(id,line,scope,format!("put(&__locals[{index}],T::Variant,array_new(T::{ty:?},{},{code}));",bounds.is_empty()),Edge::Next(next));
             }
             Stmt::Dim(name,ty)=>{
-                if p.static_locals{return Err(crate::debug::diagnostic("Dim in a Static procedure requires a procedure-level declaration"));}
+                if p.static_locals{self.connect(id,line,scope,next);return Ok(());}
                 if scope.types.insert(name.clone(),*ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate variable {name}")));}
                 let index=self.locals.len();self.locals.push(*ty);
                 scope.locals.insert(name.clone(),index);

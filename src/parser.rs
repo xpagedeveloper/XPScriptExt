@@ -118,20 +118,11 @@ impl Parser {
         }
         let returns = if function { Some(self.ty()?) } else { None };
         self.eol()?;
-        let mut body = Vec::new();
-        let mut static_variables = Vec::new();
-        for (line,stmt) in self.block(function)? {
-            match stmt {
-                Stmt::Static(name,ty,bounds)=>static_variables.push((line,body.len(),name,ty,bounds)),
-                Stmt::Dim(name,ty) if static_locals=>static_variables.push((line,body.len(),name,ty,None)),
-                Stmt::DimArray{name,ty,bounds} if static_locals=>static_variables.push((line,body.len(),name,ty,Some(bounds))),
-                other=>body.push((line,other)),
-            }
-        }
+        let body = self.block(function)?;
         self.need_word("end")?;
         self.need_word(if function {"function"} else {"sub"})?;
         self.eol()?;
-        Ok(Procedure { name, spelling, params, returns, body, static_locals, static_variables })
+        Ok(Procedure { name, spelling, params, returns, body, static_locals })
     }
     fn block(&mut self, function: bool) -> Res<Block> {
         let mut body=Vec::new();

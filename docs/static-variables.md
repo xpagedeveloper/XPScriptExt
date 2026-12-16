@@ -1,10 +1,10 @@
 # Static procedure variables
 
-Use `Static name As type` or `Static name(bounds) As type` at procedure level. Scalars, fixed arrays and dynamic arrays retain their values between calls, including recursive calls. Each procedure owns its own slots, initialized once on first entry. Normal Dim locals retain their existing behavior in non-static procedures. In a Static Sub or Static Function, procedure-level Dim declarations use the same persistent slots as individual Static declarations. Parameters and function results retain their per-call behavior. ByRef uses ordinary scalar or array-element aliases. Fixed bounds are compile-time expressions using module constants and earlier procedure-level constants. Constants in nested blocks and later local constants are not visible to static bounds.
+Use `Static name As type` or `Static name(bounds) As type` in a procedure, including inside structured blocks. Static names have procedure scope, even when the declaring block is not entered. Scalars, fixed arrays and dynamic arrays retain their values between calls, including recursive calls. Each procedure owns its own slots, initialized once on first entry. Normal Dim locals retain their existing behavior in non-static procedures. In a Static Sub or Static Function, local Dim declarations use the same persistent slots as individual Static declarations. Parameters and function results retain their per-call behavior. ByRef uses ordinary scalar or array-element aliases. Fixed bounds are compile-time expressions using module constants and earlier procedure-level constants. Earlier constants in the enclosing lexical scope can be used; later constants and constants in unrelated blocks are not visible to static bounds.
 
 References: [HCL Dim statement](https://help.hcl-software.com/dom_designer/10.0.1/basic/LSAZ_DIM_STATEMENT.html), [XPscript Variant static fixture](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/samples/variant-global-static-empty.xps).
 
-Initial scope excludes static declarations (including Dim in a static procedure) inside structured blocks and shadowing of module symbols. Full reference parity remains pending.
+Shadowing of module symbols and full reference parity remain pending. The pinned XPscript reference discovers static locals across the whole body in [CoreCompatibilityTranspiler.cs](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/src/XPScript.Compiler/CoreCompatibilityTranspiler.cs) (DiscoverStaticLocals, TransformCoreLine, RewriteStaticNames). XPScriptExt follows procedure scope and declaration removal, but retains checked fixed array allocation rather than the reference's dynamic static array descriptor.
 
 ```xps
 Option Declare
@@ -103,7 +103,7 @@ Expected output:
 
 ## Static procedure modifiers
 
-See [HCL Sub](https://help.hcl-software.com/dom_designer/10.0.1/basic/LSAZ_SUB_STATEMENT.html) and [HCL Function](https://help.hcl-software.com/dom_designer/11.0.1/basic/LSAZ_FUNCTION_STATEMENT.html). The initial implementation retains explicit procedure-level locals, not parameter or result slots.
+See [HCL Sub](https://help.hcl-software.com/dom_designer/10.0.1/basic/LSAZ_SUB_STATEMENT.html) and [HCL Function](https://help.hcl-software.com/dom_designer/11.0.1/basic/LSAZ_FUNCTION_STATEMENT.html). The initial implementation retains explicit local declarations, not parameter or result slots.
 
 ```xps
 Option Declare
@@ -188,4 +188,63 @@ Expected output:
 2
 3
 12
+```
+
+## Nested declarations
+
+```xps
+Option Declare
+Sub Main()
+    Call Direct(False)
+    Call Direct(True)
+    Call Direct(True)
+    Call Managed()
+    Call Managed()
+End Sub
+
+Sub Direct(ByVal enterBlock As Boolean)
+    Print counter
+    If enterBlock Then
+        Static counter As Long
+        counter = counter + 1
+        Const upper = 2
+        Static saved(upper) As Long
+        saved(0) = saved(0) + 10
+    End If
+    Print counter
+    Print saved(0)
+End Sub
+
+Static Sub Managed()
+    On Error GoTo Handler
+    If True Then
+        Dim counter As Long
+        counter = counter + 1
+        If counter = 1 Then
+            Error 71
+        End If
+        counter = counter + 10
+    End If
+    Print counter
+    Exit Sub
+Handler:
+    counter = counter + 100
+    Resume Next
+End Sub
+```
+
+Expected output:
+
+```text
+0
+0
+0
+0
+1
+10
+1
+2
+20
+111
+122
 ```

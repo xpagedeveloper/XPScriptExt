@@ -1,0 +1,38 @@
+Option Declare
+Sub Main()
+    Call Direct(False)
+    Call Direct(True)
+    Call Direct(True)
+    Call Managed()
+    Call Managed()
+End Sub
+
+Sub Direct(ByVal enterBlock As Boolean)
+    Print counter
+    If enterBlock Then
+        Static counter As Long
+        counter = counter + 1
+        Const upper = 2
+        Static saved(upper) As Long
+        saved(0) = saved(0) + 10
+    End If
+    Print counter
+    Print saved(0)
+End Sub
+
+Static Sub Managed()
+    On Error GoTo Handler
+    If True Then
+        Dim counter As Long
+        counter = counter + 1
+        If counter = 1 Then
+            Error 71
+        End If
+        counter = counter + 10
+    End If
+    Print counter
+    Exit Sub
+Handler:
+    counter = counter + 100
+    Resume Next
+End Sub

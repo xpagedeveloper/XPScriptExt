@@ -99,30 +99,9 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
             if scope.insert(p.name.clone(), ty).is_some() { return Err(crate::debug::diagnostic("parameter conflicts with function result")); }
             writeln!(out, "let v_{} = slot(default_value(T::{ty:?}));", p.name).unwrap();
         }
-        // Function-local TLS names isolate identically named statics in different procedures.
         let mut bound_scope=scope.clone();
-        let mut preceding=0;
-        for (line,position,name,ty,bounds) in &p.static_variables {
-            // Use textual order rather than source IDs, which are nonmonotonic across Include.
-            for (const_line,stmt) in &p.body[preceding..*position] {
-                if let Stmt::Const(name,ty,value)=stmt {
-                    declare_constant(&mut bound_scope,name,*ty,value).map_err(|e|format!("line {const_line}: {e}"))?;
-                }
-            }
-            preceding=*position;
-            if scope.contains_key(name){
-                return Err(crate::debug::diagnostic(format!("line {line}: duplicate static declaration {name}")));
-            }
-            let initial=if let Some(bounds)=bounds {
-                let code=constant::array_bounds(bounds,&bound_scope.constants).map_err(|e|format!("line {line}: {e}"))?;
-                scope.insert_array(name,*ty)?;
-                format!("array_new(T::{ty:?},{},{code})",bounds.is_empty())
-            }else{
-                scope.insert(name.clone(),*ty);
-                format!("default_value(T::{ty:?})")
-            };
-            writeln!(out,"std::thread_local! {{ static s_{name}: Slot = slot({initial}); }}").unwrap();
-            writeln!(out,"set_source_line({line}); let v_{name}=s_{name}.with(Clone::clone);").unwrap();
+        if p.static_locals||has_static(&p.body){
+            collect_static_slots(&p.body,p.static_locals,&mut scope,&mut bound_scope,&mut out)?;
         }
         let uses_cfg=flow::required(&p.body);
         crate::debug::trace(format_args!("procedure {}: {} lowering",p.spelling,if uses_cfg{"CFG"}else{"direct"}));
@@ -142,6 +121,63 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         writeln!(out,"fn main() {{ run_program({entry}); }}").unwrap();
     }
     Ok(out)
+}
+
+fn has_static(body:&Block)->bool{
+    body.iter().any(|(_,stmt)|match stmt {
+        Stmt::Static(..)=>true,
+        Stmt::If{branches,otherwise}=>branches.iter().any(|(_,_,b)|has_static(b))||has_static(otherwise),
+        Stmt::Select{cases,otherwise,..}=>cases.iter().any(|arm|has_static(&arm.body))||has_static(otherwise),
+        Stmt::ForAll{body,..}|Stmt::For{body,..}|Stmt::While{body,..}|Stmt::Do{body,..}=>has_static(body),
+        _=>false,
+    })
+}
+
+// Persistent declarations have procedure scope even inside structured blocks.
+// The reference transpiler discovers them across the entire procedure body.
+fn collect_static_slots(body:&Block,static_locals:bool,scope:&mut Scope,bound_scope:&mut Scope,out:&mut String)->Result<(),String>{
+    for (line,stmt) in body {
+        let declaration=match stmt {
+            Stmt::Static(name,ty,bounds)=>Some((name,*ty,bounds.as_deref())),
+            Stmt::Dim(name,ty) if static_locals=>Some((name,*ty,None)),
+            Stmt::DimArray{name,ty,bounds} if static_locals=>Some((name,*ty,Some(bounds.as_slice()))),
+            _=>None,
+        };
+        if let Some((name,ty,bounds))=declaration{
+            if scope.contains_key(name)||bound_scope.contains_key(name){
+                return Err(crate::debug::diagnostic(format!("line {line}: duplicate static declaration {name}")));
+            }
+            let initial=if let Some(bounds)=bounds {
+                let code=constant::array_bounds(bounds,&bound_scope.constants).map_err(|e|format!("line {line}: {e}"))?;
+                scope.insert_array(name,ty)?;
+                format!("array_new(T::{ty:?},{},{code})",bounds.is_empty())
+            }else{
+                scope.insert(name.clone(),ty);
+                format!("default_value(T::{ty:?})")
+            };
+            writeln!(out,"std::thread_local! {{ static s_{name}: Slot = slot({initial}); }}").unwrap();
+            writeln!(out,"set_source_line({line}); let v_{name}=s_{name}.with(Clone::clone);").unwrap();
+            continue;
+        }
+        match stmt {
+            Stmt::Const(name,ty,value)=>{
+                declare_constant(bound_scope,name,*ty,value).map_err(|e|format!("line {line}: {e}"))?;
+            }
+            Stmt::If{branches,otherwise}=>{
+                for (_,_,block) in branches{collect_static_slots(block,static_locals,scope,&mut bound_scope.clone(),out)?;}
+                collect_static_slots(otherwise,static_locals,scope,&mut bound_scope.clone(),out)?;
+            }
+            Stmt::Select{cases,otherwise,..}=>{
+                for arm in cases{collect_static_slots(&arm.body,static_locals,scope,&mut bound_scope.clone(),out)?;}
+                collect_static_slots(otherwise,static_locals,scope,&mut bound_scope.clone(),out)?;
+            }
+            Stmt::ForAll{body,..}|Stmt::For{body,..}|Stmt::While{body,..}|Stmt::Do{body,..}=>{
+                collect_static_slots(body,static_locals,scope,&mut bound_scope.clone(),out)?;
+            }
+            _=>{}
+        }
+    }
+    Ok(())
 }
 
 fn emit_block(body:&Block,p:&Procedure,scope:&mut Scope,procs:&Procs<'_>,loops:&[LoopKind])->Result<String,String> {
@@ -203,15 +239,15 @@ fn declare_constant(scope:&mut Scope,name:&str,ty:Option<Ty>,value:&Expr)->Resul
 }
 fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>, loops: &[LoopKind]) -> Result<String, String> {
     Ok(match stmt {
-        Stmt::Static(..)=>return Err(crate::debug::diagnostic("Static requires a procedure-level declaration")),
+        Stmt::Static(..)=>String::new(),
         Stmt::Const(n,ty,value)=>{declare_constant(scope,n,*ty,value)?;String::new()}
         Stmt::Dim(n, ty) => {
-            if p.static_locals{return Err(crate::debug::diagnostic("Dim in a Static procedure requires a procedure-level declaration"));}
+            if p.static_locals{return Ok(String::new());}
             if scope.insert(n.clone(), *ty).is_some() { return Err(crate::debug::diagnostic(format!("duplicate variable {n}"))); }
             format!("let v_{n} = slot(default_value(T::{ty:?}));")
         }
         Stmt::DimArray{name,ty,bounds}=>{
-            if p.static_locals{return Err(crate::debug::diagnostic("Dim in a Static procedure requires a procedure-level declaration"));}
+            if p.static_locals{return Ok(String::new());}
             let code=bounds_code(bounds,scope,procs)?;
             scope.insert_array(name,*ty)?;
             format!("let v_{name}=slot(array_new(T::{ty:?},{},{code}));",bounds.is_empty())
