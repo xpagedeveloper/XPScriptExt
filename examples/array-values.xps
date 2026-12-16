@@ -1,0 +1,106 @@
+Option Declare
+
+Function MakeValues() As Variant
+    Dim values(-1 To 1) As Long
+    values(-1)=10
+    values(0)=20
+    values(1)=30
+    MakeValues=values
+End Function
+
+Sub Increment(ByRef value As Long)
+    value=value+1
+End Sub
+
+Sub CopyIncrement(ByVal value As Long)
+    value=value+100
+End Sub
+
+Sub Twice(ByRef first As Long, ByRef second As Long)
+    first=first+1
+    second=second+1
+End Sub
+
+Sub Touch(values() As Long)
+    Call Increment(values(-1))
+    ReDim Preserve values(-1 To 2)
+    values(2)=40
+End Sub
+
+Sub Rebind(ByVal values() As Long)
+    Dim other(0) As Long
+    other(0)=99
+    values=other
+    Print values(0)
+End Sub
+
+Sub FailAfterWrite(ByRef value As Long)
+    value=77
+    Error 71, "after write"
+End Sub
+
+Sub Iterate()
+    Dim values() As Long
+    Dim total As Long
+    values=MakeValues()
+    ForAll item In values
+        total=total+item
+        Print item
+    End ForAll
+    Print total
+    ForAll item In values
+        Print item
+        Exit ForAll
+    End ForAll
+    ForAll item In values
+        ForAll inner In values
+            Print inner
+            Exit ForAll
+        End ForAll
+        Exit ForAll
+    End ForAll
+End Sub
+
+Sub Main()
+    Dim values() As Long
+    Dim aliasValues() As Long
+    Dim variantValue As Variant
+    Dim strings(0) As String
+    Dim matrix(1,1) As Long
+    values=MakeValues()
+    aliasValues=values
+    Print LBound(values)
+    Print UBound(values)
+    Call Touch(values)
+    Print aliasValues(-1)
+    Print UBound(aliasValues)
+    Print aliasValues(2)
+    Call CopyIncrement(values(0))
+    Print values(0)
+    Call Twice(values(0),values(0))
+    Print values(0)
+    variantValue=values
+    Call Increment(variantValue(1))
+    Print values(1)
+    Call Rebind(values)
+    Print values(0)
+    Call Iterate()
+    On Error Resume Next
+    Call FailAfterWrite(values(0))
+    Print Err()
+    Print values(0)
+    variantValue=strings
+    values=variantValue
+    Print Err()
+    Print values(0)
+    ForAll item In matrix
+        Print "wrong"
+    End ForAll
+    Print Err()
+    ForAll item In values
+        If item=77 Then Error 72
+        Print item
+    End ForAll
+    Print Err()
+    Print "done"
+End Sub

@@ -36,7 +36,7 @@ Before Select Case, arrays, filesystem and further library expansion:
 - [x] 13 Select Case. Initial implementation; locale and full reference parity pending.
 - [ ] 14 Arrays and remaining language/library work.
   - [x] 14a Native declared arrays, Option Base, ReDim/Preserve, Erase, indexed access and bounds/inspection.
-  - [ ] 14b Array-valued assignment, parameters, returns, ByRef elements and ForAll.
+  - [x] 14b Array-valued assignment, parameters, Variant returns, ByRef elements and one-dimensional ForAll (initial implementation).
   - [ ] 14c Array creation, Split/Join and XPscript array library.
 
 Keep ordinary procedures on direct Rust code generation. Procedures requiring arbitrary control transfer use a native CFG; add structured error edges rather than treating Rust panics as script exceptions. No interpreter dependency. Do not mark reference parity complete before testing.
@@ -147,3 +147,7 @@ Implemented native Select Case with value lists, inclusive ranges, relational co
 ## Task 14a: Native arrays
 
 Implemented one-to-eight-dimensional fixed/dynamic arrays, explicit and Option Base bounds, typed indexed reads/writes, checked ReDim and ReDim Preserve, Erase, LBound, UBound and IsArray. Array metadata extends TypeName/DataType/IsScalar/IsNumeric. Runtime errors and source origin work in direct and CFG execution. Bounds follow XPscript; total allocation is capped and failed resize preserves prior storage. Documentation and JSON API inventory updated. See docs/arrays.md. Whole-array value operations and array library functions follow in 14b/14c.
+
+## Task 14b: Array values and iteration
+
+Implemented shared whole-array assignment, typed array parameters, array results through Variant, live scalar ByRef element slots, and one-dimensional ForAll/Exit ForAll in direct and CFG lowering. Array parameter rebinding is local; element mutations are shared. ForAll takes a stable entry snapshot and preserves continuation state. Regression fixtures cover error propagation and source origins, repeated aliases, nested loops, ByVal copies and invalid type/rank. Three ForAll keywords added to API inventory. Exact mutation-during-enumeration parity and the remaining array library follow separately.
