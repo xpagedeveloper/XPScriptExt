@@ -1,10 +1,10 @@
 # Static procedure variables
 
-Use `Static name As type` or `Static name(bounds) As type` at procedure level. Scalars, fixed arrays and dynamic arrays retain their values between calls, including recursive calls. Each procedure owns its own slots, initialized once on first entry. Normal Dim locals retain their existing behavior in non-static procedures. In a Static Sub or Static Function, procedure-level Dim declarations use the same persistent slots as individual Static declarations. Parameters and function results retain their per-call behavior. ByRef uses ordinary scalar or array-element aliases. Fixed bounds are compile-time expressions using module constants.
+Use `Static name As type` or `Static name(bounds) As type` at procedure level. Scalars, fixed arrays and dynamic arrays retain their values between calls, including recursive calls. Each procedure owns its own slots, initialized once on first entry. Normal Dim locals retain their existing behavior in non-static procedures. In a Static Sub or Static Function, procedure-level Dim declarations use the same persistent slots as individual Static declarations. Parameters and function results retain their per-call behavior. ByRef uses ordinary scalar or array-element aliases. Fixed bounds are compile-time expressions using module constants and earlier procedure-level constants. Constants in nested blocks and later local constants are not visible to static bounds.
 
 References: [HCL Dim statement](https://help.hcl-software.com/dom_designer/10.0.1/basic/LSAZ_DIM_STATEMENT.html), [XPscript Variant static fixture](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/samples/variant-global-static-empty.xps).
 
-Initial scope excludes static declarations (including Dim in a static procedure) inside structured blocks, procedure-local constant array bounds and shadowing of module symbols. Full reference parity remains pending.
+Initial scope excludes static declarations (including Dim in a static procedure) inside structured blocks and shadowing of module symbols. Full reference parity remains pending.
 
 ```xps
 Option Declare
@@ -57,7 +57,9 @@ Sub Recursive(ByVal depth As Integer)
 End Sub
 
 Sub SavedArrays()
-    Static fixed(1 To upper) As Long
+    Const lower = 1
+    Const localUpper As Long = upper + lower
+    Static fixed(lower To localUpper) As Long
     Static dynamicValues() As Long
     On Error Resume Next
     fixed(1) = fixed(1) + 1
@@ -67,6 +69,7 @@ Sub SavedArrays()
     End If
     Call Increment(dynamicValues(2))
     Print fixed(1)
+    Print UBound(fixed)
     Print dynamicValues(2)
 End Sub
 
@@ -89,8 +92,10 @@ Expected output:
 3
 4
 1
+3
 11
 2
+3
 12
 1
 2
@@ -146,7 +151,9 @@ Static Function MaybeResult(ByVal assignResult As Boolean) As Long
 End Function
 
 Static Sub Arrays()
-    Dim fixed(1 To upper) As Long
+    Const lower = 1
+    Const localUpper = upper + lower
+    Dim fixed(lower To localUpper) As Long
     Dim dynamicValues() As Long
     On Error Resume Next
     fixed(1) = fixed(1) + 1
@@ -156,6 +163,7 @@ Static Sub Arrays()
     End If
     dynamicValues(2) = dynamicValues(2) + 1
     Print fixed(1)
+    Print UBound(fixed)
     Print dynamicValues(2)
 End Sub
 ```
@@ -175,7 +183,9 @@ Expected output:
 42
 0
 1
+3
 11
 2
+3
 12
 ```

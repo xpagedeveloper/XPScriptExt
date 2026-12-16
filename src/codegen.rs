@@ -100,12 +100,21 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
             writeln!(out, "let v_{} = slot(default_value(T::{ty:?}));", p.name).unwrap();
         }
         // Function-local TLS names isolate identically named statics in different procedures.
-        for (line,name,ty,bounds) in &p.static_variables {
+        let mut bound_scope=scope.clone();
+        let mut preceding=0;
+        for (line,position,name,ty,bounds) in &p.static_variables {
+            // Use textual order rather than source IDs, which are nonmonotonic across Include.
+            for (const_line,stmt) in &p.body[preceding..*position] {
+                if let Stmt::Const(name,ty,value)=stmt {
+                    declare_constant(&mut bound_scope,name,*ty,value).map_err(|e|format!("line {const_line}: {e}"))?;
+                }
+            }
+            preceding=*position;
             if scope.contains_key(name){
                 return Err(crate::debug::diagnostic(format!("line {line}: duplicate static declaration {name}")));
             }
             let initial=if let Some(bounds)=bounds {
-                let code=constant::array_bounds(bounds,&scope.constants).map_err(|e|format!("line {line}: {e}"))?;
+                let code=constant::array_bounds(bounds,&bound_scope.constants).map_err(|e|format!("line {line}: {e}"))?;
                 scope.insert_array(name,*ty)?;
                 format!("array_new(T::{ty:?},{},{code})",bounds.is_empty())
             }else{

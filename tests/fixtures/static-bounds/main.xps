@@ -1,0 +1,5 @@
+Sub Main()
+    Include "bounds.xps"
+    Static values(limit) As Long
+    Print UBound(values)
+End Sub
