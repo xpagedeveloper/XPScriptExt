@@ -5,6 +5,7 @@
 - Work only in XPScriptExt. XPscript and its existing VS Code plugin are strictly read-only references.
 - Use the HCL LotusScript reference for core language semantics and the full XPscript compiler/runtime pipeline for intentional deviations and extensions.
 - Follow IMPLEMENTATION-TODO.md and BUILTINS-TODO.md. Complete one coherent task at a time on a fresh branch from current main. Update API inventory and documentation, add positive and negative regression tests, run Linux GitHub Actions, fix failures, and merge tested work to main under the owner's standing instruction. Verify main before the next task.
+- UTF-8 without BOM is the default text encoding on every platform, including byte-string functions and future text file I/O. Explicit Latin-1 remains supported. This deliberate deviation from XPscript must not be reverted for compatibility.
 - All file handling must follow docs/filesystem-portability.md. Do not claim Windows or macOS compatibility without native test evidence. Maintain Windows PowerShell scripts.
 - Prefer Rust standard library and existing helpers when correct. New dependencies need a justified purpose, license and security review. Do not substitute shortcuts for required compatibility, validation, error handling or security.
 - Report actual CI results, remaining limitations and unverified platforms. Never represent pending work as complete.

@@ -65,3 +65,7 @@ Native backend design: Rust source generation via AST, no interpreter requiremen
 ## Mandatory cross-platform filesystem contract
 
 All file handling must work on Linux, Windows and macOS. See [filesystem portability contract](docs/filesystem-portability.md) for implementation rules, platform differences, test matrix and completion gates. Linux remains the regular CI platform. Native Windows and macOS evidence is required before claiming three-platform filesystem compatibility.
+
+## Encoding policy
+
+UTF-8 without BOM is the project-wide default for text. Byte-string offsets count UTF-8 bytes. Future file APIs must use UTF-8 by default and support explicit legacy charsets; binary I/O is unchanged. See README and the filesystem portability contract. This is an intentional compatibility deviation from XPscript.

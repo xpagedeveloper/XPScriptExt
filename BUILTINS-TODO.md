@@ -348,7 +348,7 @@ These unqualified function entries are not in the lists above. Verify each again
 
 - [ ] Locale-sensitive casing, formatting, encoding and numeric conversions.
 - [ ] UTF-16 slicing and isolated surrogates: initial Rust String implementation substitutes replacement characters for split surrogate pairs; StrReverse reverses Unicode scalars.
-- [ ] Len/LenB follow XPscript scalar-text semantics, not LotusScript numeric storage size. LenB uses UTF-8; Windows/native encodings need verification.
+- [ ] Len/LenB follow XPscript scalar-text semantics, not LotusScript numeric storage size. LenB uses UTF-8 on every platform by explicit project policy. Native Windows/macOS verification remains pending.
 - [ ] FullTrim array overload, Variant, Currency, dates and array-dependent functions.
 - [ ] Runtime numeric domain errors currently panic; structured error handling and On Error are pending.
 - [ ] Function suffix syntax, implicit zero-argument calls, alias resolution and full type-sensitive return values.
@@ -366,7 +366,7 @@ These unqualified function entries are not in the lists above. Verify each again
 
 ## Batch 3 compatibility notes
 
-- LeftB, RightB, MidB and InStrB follow the XPscript ReferenceRuntimeExtensionsSource.cs implementation at the pinned reference revision: UTF-8 (modern .NET Encoding.Default), one-based byte positions, clamped counts, replacement decoding for incomplete UTF-8, and empty needle handling. Invalid 32-bit count conversions fail. Non-UTF-8 legacy LotusScript encodings remain pending.
+- LeftB, RightB, MidB and InStrB use UTF-8 by current XPScriptExt policy, one-based byte positions, clamped counts, replacement decoding for incomplete UTF-8, and empty needle handling. Invalid 32-bit count conversions fail. Non-UTF-8 legacy LotusScript encodings remain pending.
 - StrConv implements XPscript numeric modes 1/2/3 and string aliases upper/uppercase, lower/lowercase, proper/propercase. Unicode default casing and approximate title case are not full .NET CurrentCulture or LotusScript locale conversion parity. Other conversion flags remain pending.
 - LSet/RSet implement XPscript function forms, using UTF-16 widths, zero-clamped negative widths, left/right truncation and space padding. LotusScript assignment-statement forms and fixed-length strings remain pending. Allocation caps and lossy isolated-surrogate handling remain as documented.
 - Batch 3 positive and invalid-argument tests are part of the native regression suite.
@@ -391,5 +391,5 @@ Implement file and environment functions against [the filesystem portability con
 
 - Base64Encode/Decode and ToBase64/FromBase64 use standard padded Base64 with UTF-8 by default. Explicit UTF-8, UTF-16LE/BE, Latin-1 and ASCII aliases follow XPscript TextIoCompatibilityRuntimeSource.cs. BOM aliases do not emit a preamble for GetBytes-style conversions; future file streams need separate BOM handling. Unsupported named code pages fail explicitly. Invalid Base64 and invalid strict Unicode decoding fail at runtime.
 - UrlEncode uses UTF-8 percent encoding and RFC 3986 unreserved characters; UrlDecode converts plus to space, decodes once and preserves malformed escapes. Exact .NET URI edge cases remain pending.
-- Correction superseding earlier UTF-8 byte-string notes: XPscript's XPScriptTranspiler appends runtime code before FileSystemPortabilityPostProcessor rewrites Encoding.Default to XPScriptFileSystemRuntime.LegacyEncoding (Latin-1). LenB, LeftB, RightB, MidB and InStrB therefore use Latin-1. Nonrepresentable characters currently use question-mark replacement; full .NET fallback parity remains pending.
+- XPscript's final FileSystemPortabilityPostProcessor rewrites Encoding.Default to Latin-1. XPScriptExt deliberately diverges by user decision: LenB, LeftB, RightB, MidB and InStrB use UTF-8, as do omitted, empty and default charset selections. Explicit Latin-1 and ansi aliases remain available for charset-aware operations. Partial UTF-8 slices use U+FFFD replacement; full Base64 text decoding remains strict.
 - Base64DecodeBinary awaits Byte arrays. Shared portable text codec helpers are reusable for file I/O but file handling and native Windows/macOS tests remain pending.

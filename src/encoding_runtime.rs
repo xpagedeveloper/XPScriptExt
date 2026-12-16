@@ -4,10 +4,10 @@
 enum Charset { Utf8, Utf16Le, Utf16Be, Latin1, Ascii }
 fn charset(name: &str) -> Charset {
     match name.trim().to_ascii_lowercase().replace('_', "-").as_str() {
-        "utf8" | "utf-8" | "utf8-bom" | "utf-8-bom" => Charset::Utf8,
+        "" | "default" | "utf8" | "utf-8" | "utf8-bom" | "utf-8-bom" => Charset::Utf8,
         "unicode" | "utf16" | "utf-16" | "utf-16le" | "utf16le-nobom" | "utf-16le-nobom" => Charset::Utf16Le,
         "utf-16be" | "utf16be-nobom" | "utf-16be-nobom" => Charset::Utf16Be,
-        "" | "default" | "ansi" | "latin1" | "latin-1" | "iso-8859-1" => Charset::Latin1,
+        "ansi" | "latin1" | "latin-1" | "iso-8859-1" => Charset::Latin1,
         "ascii" | "us-ascii" => Charset::Ascii,
         _ => panic!("unsupported charset"),
     }
@@ -36,7 +36,6 @@ fn decode_text(bytes: &[u8], c: Charset) -> String {
         }
     }
 }
-fn legacy_bytes(s: &str) -> Vec<u8> { encode_text(s,Charset::Latin1) }
 const B64_ALPHABET: &[u8;64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 fn base64_encode(bytes: &[u8]) -> String {
     let mut out=String::with_capacity(bytes.len().div_ceil(3)*4);
