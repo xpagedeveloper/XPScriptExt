@@ -119,6 +119,8 @@ fn align_text(s: &str, width: usize, right: bool) -> String {
 fn builtin(name: &str, args: Vec<V>) -> V {
     if name == "rnd" { return rnd(&args); }
     if name == "array" { return array_result(T::Variant,0,args); }
+    if name == "arrayappend" { return array_append(&args); }
+    if name == "arraygetindex" { return array_get_index(&args); }
     if name == "split" { return split_array(&args); }
     if name == "join" { return join_array(&args); }
     if matches!(name,"err"|"erl"|"error"|"error$"|"errfunc"|"errfile"){return error_builtin(name,&args);}
