@@ -25,3 +25,30 @@ fn unsupported_list_forms_and_invalid_declarations(){
         assert!(xpscriptext::compile(source).is_err(),"{source}");
     }
 }
+
+#[test]
+fn list_membership_and_erase_native(){
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/list-operations.xps");
+    for debug in [false,true]{
+        let mut cmd=std::process::Command::new(env!("CARGO_BIN_EXE_xpscriptext"));
+        cmd.arg("run").arg(&source);
+        if debug{cmd.arg("--debug");}
+        let out=cmd.output().unwrap();
+        assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"True\nTrue\nFalse\nTrue\nTrue\n1\n2\nFalse\nTrue\nFalse\nvalue\nFalse\nFalse\n");
+    }
+}
+#[test]
+fn invalid_list_membership_and_erase(){
+    for source in [
+        "Sub Main()\nDim x List As Long\nPrint IsElement(x)\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nPrint IsElement(x(1,2))\nEnd Sub",
+        "Sub Main()\nDim x(2) As Long\nPrint IsElement(x(1))\nEnd Sub",
+        "Sub Main()\nPrint IsElement(1)\nEnd Sub",
+        "Sub Main()\nDim x(2) As Long\nErase x(1)\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nErase x(1,2)\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nErase x()\nEnd Sub",
+    ]{
+        assert!(xpscriptext::compile(source).is_err(),"{source}");
+    }
+}

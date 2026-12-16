@@ -30,3 +30,20 @@ fn list_set(value:V,tag:V,new_value:V){
     }
     list.values.insert(key,new_value);
 }
+
+fn list_contains(value:V,tag:V)->bool{
+    let key=text(&tag);
+    list_ref(&value).borrow().values.contains_key(&key)
+}
+fn list_erase(value:V,tag:V){
+    let key=text(&tag);
+    let list=list_ref(&value);
+    let mut list=list.borrow_mut();
+    if list.values.remove(&key).is_some(){list.order.retain(|tag|tag!=&key);}
+}
+fn list_clear(value:V){
+    let list=list_ref(&value);
+    let mut list=list.borrow_mut();
+    list.values.clear();
+    list.order.clear();
+}

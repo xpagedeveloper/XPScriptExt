@@ -22,6 +22,7 @@ pub enum Stmt {
     ReDim { name:String, ty:Option<Ty>, bounds:Vec<(Expr,Expr)>, preserve:bool },
     ArrayAssign { name:String, indices:Vec<Expr>, value:Expr },
     Erase(String),
+    EraseElement(String, Vec<Expr>),
     Const(String, Option<Ty>, Expr),
     Static(String, Ty, Option<Vec<(Expr,Expr)>>),
     Dim(String, Ty), Assign(String, Expr), Print(Expr), Call(String, Vec<Expr>), Exit,

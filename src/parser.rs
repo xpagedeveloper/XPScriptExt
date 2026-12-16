@@ -225,7 +225,8 @@ impl Parser {
             let ty=if matches!(self.peek(),Kind::Word(s) if s=="as"){Some(self.ty()?)}else{None};
             Stmt::ReDim{name,ty,bounds,preserve}
         } else if self.word("erase") {
-            Stmt::Erase(self.name()?)
+            let name=self.name()?;
+            if self.peek()==&Kind::Sym('('){Stmt::EraseElement(name,self.args()?)}else{Stmt::Erase(name)}
         } else if self.word("print") {
             Stmt::Print(self.expr(0)?)
         } else if self.word("randomize") {
