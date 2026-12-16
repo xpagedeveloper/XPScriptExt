@@ -30,3 +30,5 @@ The initial date/time entries return Date or Integer and include zero-argument N
 Week and WeekOfYear are Integer-returning ISO 8601 aliases. DatePart("ww") is intentionally distinct (Sunday/FirstDay). Calendar functions are exposed via the existing registry; names use invariant English until locale support is implemented.
 
 The operator syntax is documented in docs/operators.md. Operators are language syntax, not callable built-ins; the function count is unchanged. Dedicated operator metadata is deferred until the language-symbol schema is expanded.
+
+If, Then, ElseIf, Else and End If are control-flow syntax, not callable built-ins. See docs/conditionals.md. Dedicated statement metadata remains part of the future language-symbol schema.

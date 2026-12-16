@@ -35,10 +35,7 @@ pub fn generate(program: &Program) -> Result<String, String> {
             if scope.insert(p.name.clone(), ty).is_some() { return Err("parameter conflicts with function result".into()); }
             writeln!(out, "let v_{} = slot(default_value(T::{ty:?}));", p.name).unwrap();
         }
-        for (line, stmt) in &p.body {
-            let code = statement(stmt, p, &mut scope, &procs).map_err(|e| format!("line {line}: {e}"))?;
-            writeln!(out, "{code}").unwrap();
-        }
+        out.push_str(&emit_block(&p.body,p,&mut scope,&procs)?);
         if p.returns.is_some() { writeln!(out, "get(&v_{})", p.name).unwrap(); }
         out.push_str("}\n");
     }
@@ -46,6 +43,32 @@ pub fn generate(program: &Program) -> Result<String, String> {
     Ok(out)
 }
 
+fn emit_block(body:&Block,p:&Procedure,scope:&mut Scope,procs:&Procs<'_>)->Result<String,String> {
+    let mut out=String::new();
+    for (line,stmt) in body {
+        let code=statement(stmt,p,scope,procs).map_err(|e|format!("line {line}: {e}"))?;
+        writeln!(out,"{code}").unwrap();
+    }
+    Ok(out)
+}
+fn contains_comparison(e:&Expr)->bool {
+    match e {
+        Expr::Binary(op,a,b)=>matches!(op.as_str(),"="|"<>"|"<"|"<="|">"|">=")||contains_comparison(a)||contains_comparison(b),
+        Expr::Unary(_,a)=>contains_comparison(a),
+        _=>false,
+    }
+}
+fn condition(e:&Expr,scope:&Scope,procs:&Procs<'_>,short:bool)->Result<String,String> {
+    if short {
+        if let Expr::Binary(op,a,b)=e {
+            if matches!(op.as_str(),"and"|"or") {
+                let symbol=if op=="and" {"&&"}else{"||"};
+                return Ok(format!("({} {symbol} {})",condition(a,scope,procs,true)?,condition(b,scope,procs,true)?));
+            }
+        }
+    }
+    Ok(format!("condition_value(&{})",expr(e,scope,procs)?))
+}
 fn statement(stmt: &Stmt, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>) -> Result<String, String> {
     Ok(match stmt {
         Stmt::Dim(n, ty) => {
@@ -59,6 +82,20 @@ fn statement(stmt: &Stmt, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>) -
         }
         Stmt::Print(e) => format!("println!(\"{{}}\", text(&{}));", expr(e, scope, procs)?),
         Stmt::Call(n, args) => format!("let _ = {};", call(n, args, scope, procs, false)?),
+        Stmt::If{branches,otherwise} => {
+            let mut code=String::new();
+            for (i,(line,cond,body)) in branches.iter().enumerate() {
+                let test=condition(cond,scope,procs,contains_comparison(cond)).map_err(|e|format!("condition at line {line}: {e}"))?;
+                let branch=emit_block(body,p,&mut scope.clone(),procs)?;
+                let prefix=if i==0 {"if"}else{"else if"};
+                writeln!(code,"{prefix} {test} {{\n{branch}}}").unwrap();
+            }
+            if !otherwise.is_empty() {
+                let branch=emit_block(otherwise,p,&mut scope.clone(),procs)?;
+                writeln!(code,"else {{\n{branch}}}").unwrap();
+            }
+            code
+        }
         Stmt::Exit => if p.returns.is_some() { format!("return get(&v_{});", p.name) } else { "return;".into() },
     })
 }

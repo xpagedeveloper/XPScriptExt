@@ -28,7 +28,7 @@ impl Parser {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
                 "dim"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|
-                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"else"|"for"|"next"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
+                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"for"|"next"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
     }
@@ -83,35 +83,68 @@ impl Parser {
         }
         let returns = if function { Some(self.ty()?) } else { None };
         self.eol()?;
-        let mut body = Vec::new();
-        loop {
-            let line = self.line();
-            if self.word("end") {
-                self.need_word(if function {"function"} else {"sub"})?;
-                self.eol()?;
-                break;
-            }
-            if self.peek() == &Kind::Eof { return self.err("missing procedure terminator"); }
-            let stmt = if self.word("dim") {
-                Stmt::Dim(self.name()?, self.ty()?)
-            } else if self.word("print") {
-                Stmt::Print(self.expr(0)?)
-            } else if self.word("randomize") {
-                let args = if self.peek() == &Kind::Sym('(') { self.args()? }
-                    else if matches!(self.peek(), Kind::Newline | Kind::Eof) { Vec::new() }
-                    else { vec![self.expr(0)?] };
-                Stmt::Call("randomize".into(), args)
-            } else if self.word("call") {
-                let n = self.name()?; Stmt::Call(n, self.args()?)
-            } else if self.word("exit") {
-                self.need_word(if function {"function"} else {"sub"})?; Stmt::Exit
-            } else {
-                let n = self.name()?; self.need_sym('=')?; Stmt::Assign(n, self.expr(0)?)
-            };
-            self.eol()?;
-            body.push((line, stmt));
-        }
+        let body = self.block(function)?;
+        self.need_word("end")?;
+        self.need_word(if function {"function"} else {"sub"})?;
+        self.eol()?;
         Ok(Procedure { name, params, returns, body })
+    }
+    fn block(&mut self, function: bool) -> Res<Block> {
+        let mut body=Vec::new();
+        loop {
+            if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"end"|"else"|"elseif")) {return Ok(body);}
+            if self.peek()==&Kind::Eof {return self.err("missing block terminator");}
+            let line=self.line();
+            body.push((line,self.statement(function,false)?));
+            self.eol()?;
+        }
+    }
+    fn statement(&mut self, function: bool, inline: bool) -> Res<Stmt> {
+        Ok(if self.word("if") {
+            self.if_statement(function,inline)?
+        } else if self.word("dim") {
+            Stmt::Dim(self.name()?,self.ty()?)
+        } else if self.word("print") {
+            Stmt::Print(self.expr(0)?)
+        } else if self.word("randomize") {
+            let args=if self.peek()==&Kind::Sym('(') {self.args()?}
+                else if matches!(self.peek(),Kind::Newline|Kind::Eof) || matches!(self.peek(),Kind::Word(s) if inline && s=="else") {Vec::new()}
+                else {vec![self.expr(0)?]};
+            Stmt::Call("randomize".into(),args)
+        } else if self.word("call") {
+            let n=self.name()?;Stmt::Call(n,self.args()?)
+        } else if self.word("exit") {
+            self.need_word(if function {"function"} else {"sub"})?;Stmt::Exit
+        } else {
+            let n=self.name()?;self.need_sym('=')?;Stmt::Assign(n,self.expr(0)?)
+        })
+    }
+    fn if_statement(&mut self,function:bool,inline:bool)->Res<Stmt> {
+        let line=self.line();
+        let condition=self.expr(0)?;
+        self.need_word("then")?;
+        if !matches!(self.peek(),Kind::Newline|Kind::Eof) {
+            let body=vec![(self.line(),self.statement(function,true)?)];
+            let otherwise=if self.word("else"){vec![(self.line(),self.statement(function,true)?)]}else{Vec::new()};
+            return Ok(Stmt::If{branches:vec![(line,condition,body)],otherwise});
+        }
+        if inline {return self.err("single-line If requires a statement after Then");}
+        self.eol()?;
+        let mut branches=vec![(line,condition,self.block(function)?)];
+        while matches!(self.peek(),Kind::Word(s) if s=="elseif") {
+            let line=self.line();self.take();
+            let condition=self.expr(0)?;self.need_word("then")?;
+            let mut body=Vec::new();
+            if !matches!(self.peek(),Kind::Newline|Kind::Eof) {
+                body.push((self.line(),self.statement(function,true)?));
+            }
+            self.eol()?;
+            body.extend(self.block(function)?);
+            branches.push((line,condition,body));
+        }
+        let otherwise=if self.word("else"){self.eol()?;self.block(function)?}else{Vec::new()};
+        self.need_word("end")?;self.need_word("if")?;
+        Ok(Stmt::If{branches,otherwise})
     }
     fn args(&mut self) -> Res<Vec<Expr>> {
         self.need_sym('(')?;

@@ -18,13 +18,15 @@ pub enum Expr {
 #[derive(Clone, Debug)]
 pub enum Stmt {
     Dim(String, Ty), Assign(String, Expr), Print(Expr), Call(String, Vec<Expr>), Exit,
+    If { branches: Vec<(usize, Expr, Block)>, otherwise: Block },
 }
+pub type Block = Vec<(usize, Stmt)>;
 #[derive(Clone, Debug)]
 pub struct Param { pub name: String, pub ty: Ty, pub by_ref: bool }
 #[derive(Clone, Debug)]
 pub struct Procedure {
     pub name: String, pub params: Vec<Param>, pub returns: Option<Ty>,
-    pub body: Vec<(usize, Stmt)>,
+    pub body: Block,
 }
 #[derive(Clone, Debug)]
 pub struct Program { pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset }

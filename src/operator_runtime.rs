@@ -65,3 +65,15 @@ fn logic(op:&str,a:V,b:V)->V {
     let a=logical_integer(&a);let b=logical_integer(&b);
     V::Long(match op {"and"=>a&b,"or"=>a|b,"xor"=>a^b,"eqv"=>!(a^b),"imp"=>!a|b,_=>unreachable!()})
 }
+
+
+fn condition_value(v:&V)->bool {
+    match v {
+        V::Null|V::Empty=>false,
+        V::Bool(b)=>*b,
+        V::Str(s) if s.trim().eq_ignore_ascii_case("true")=>true,
+        V::Str(s) if s.trim().eq_ignore_ascii_case("false")=>false,
+        V::Str(_)|V::Date(_)=>panic!("invalid Boolean condition"),
+        _=>number(v)!=0.0,
+    }
+}
