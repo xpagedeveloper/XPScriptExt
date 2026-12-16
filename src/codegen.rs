@@ -56,8 +56,8 @@ fn statement(stmt: &Stmt, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>) -
 }
 fn expr(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> Result<String, String> {
     Ok(match e {
-        Expr::Int(n) => format!("V::Int({n}i64)"),
-        Expr::Float(n) => format!("V::Float({n:?}f64)"),
+        Expr::Int(n) => format!("int_literal({n}i64)"),
+        Expr::Float(n) => format!("V::Double({n:?}f64)"),
         Expr::Text(s) => format!("V::Str({s:?}.to_owned())"),
         Expr::Bool(b) => format!("V::Bool({b})"),
         Expr::Var(n) => {

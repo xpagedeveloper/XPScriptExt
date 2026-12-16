@@ -17,8 +17,8 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "CLng", min: 1, max: 1, parameters: "value", returns: "Long", description: "Convert a scalar to Long.", section: "conversion", conversion: Some(Ty::Long) },
     Builtin { name: "CSng", min: 1, max: 1, parameters: "value", returns: "Single", description: "Convert a scalar to Single.", section: "conversion", conversion: Some(Ty::Single) },
     Builtin { name: "CStr", min: 1, max: 1, parameters: "value", returns: "String", description: "Convert a scalar to text.", section: "conversion", conversion: Some(Ty::String) },
-    Builtin { name: "Len", min: 1, max: 1, parameters: "text", returns: "Long", description: "Count UTF-16 code units in scalar text.", section: "string", conversion: None },
-    Builtin { name: "LenB", min: 1, max: 1, parameters: "text", returns: "Long", description: "Count UTF-8 bytes in scalar text.", section: "string", conversion: None },
+    Builtin { name: "Len", min: 1, max: 1, parameters: "text", returns: "Integer", description: "Count UTF-16 code units in scalar text.", section: "string", conversion: None },
+    Builtin { name: "LenB", min: 1, max: 1, parameters: "text", returns: "Integer", description: "Count UTF-8 bytes in scalar text.", section: "string", conversion: None },
     Builtin { name: "Left", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return leading text.", section: "string", conversion: None },
     Builtin { name: "Right", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return trailing text.", section: "string", conversion: None },
     Builtin { name: "Mid", min: 2, max: 3, parameters: "text, start [, count]", returns: "String", description: "Return text from a one-based position.", section: "string", conversion: None },
@@ -72,6 +72,10 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "StrConv", min: 2, max: 2, parameters: "text, conversion", returns: "String", description: "Convert text to upper, lower or proper case.", section: "string", conversion: None },
     Builtin { name: "LSet", min: 2, max: 2, parameters: "text, width", returns: "String", description: "Pad or truncate text on the right to a UTF-16 width.", section: "string", conversion: None },
     Builtin { name: "RSet", min: 2, max: 2, parameters: "text, width", returns: "String", description: "Pad or truncate text on the left to a UTF-16 width.", section: "string", conversion: None },
+    Builtin { name: "TypeName", min: 1, max: 1, parameters: "value", returns: "String", description: "Return the uppercase XPscript runtime type name.", section: "conversion", conversion: None },
+    Builtin { name: "DataType", min: 1, max: 1, parameters: "value", returns: "Integer", description: "Return the XPscript runtime type code.", section: "conversion", conversion: None },
+    Builtin { name: "IsNumeric", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test whether a scalar is numeric or contains numeric text.", section: "conversion", conversion: None },
+    Builtin { name: "IsScalar", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test whether a value is a scalar.", section: "conversion", conversion: None },
 ];
 pub fn find(name: &str) -> Option<&'static Builtin> {
     BUILTINS.iter().find(|b| b.name.eq_ignore_ascii_case(name))
