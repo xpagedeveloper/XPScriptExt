@@ -5,29 +5,42 @@ enum V { Byte(u8), Integer(i32), Long(i64), Single(f32), Double(f64), Bool(bool)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum T { Byte, Integer, Long, Single, Double, Boolean, String, Variant, Currency, Date, Record(usize) }
 #[derive(Clone)]
-enum Slot { Local(Rc<RefCell<V>>), Element(V,Vec<V>), ListElement(V,String), RecordField(Rc<RefCell<V>>,usize) }
+enum Slot { Local(Rc<RefCell<V>>), Element(V,Vec<V>), ListElement(V,String), RecordField(Rc<RefCell<V>>,Vec<usize>) }
 fn slot(v: V) -> Slot { Slot::Local(Rc::new(RefCell::new(v))) }
 fn get(s: &Slot) -> V {
     match s {Slot::Local(v)=>v.borrow().clone(),Slot::Element(array,indices)=>array_get(array.clone(),indices.clone()),Slot::ListElement(list,tag)=>list_get_key(list,tag),
-        Slot::RecordField(root,index)=>match &*root.borrow(){
-            V::Record(_,fields)=>fields[*index].clone(),
-            _=>script_error(13,"invalid Type field access"),
+        Slot::RecordField(root,path)=>{
+            let borrowed=root.borrow();
+            let mut value=&*borrowed;
+            for index in path{
+                value=match value{V::Record(_,fields)=>&fields[*index],_=>script_error(13,"invalid Type field access")};
+            }
+            value.clone()
         }}
 }
 fn put(s: &Slot, t: T, v: V) {
     let v=assign_value(t,v);
     match s {Slot::Local(cell)=>*cell.borrow_mut()=v,Slot::Element(array,indices)=>array_set(array.clone(),indices.clone(),v),Slot::ListElement(list,tag)=>list_set(list.clone(),V::Str(tag.clone()),v),
-        Slot::RecordField(root,index)=>{
-            if matches!(&v,V::Array(_)|V::List(_)|V::Record(..)){script_error(13,"Type fields require scalar values");}
-            match &mut *root.borrow_mut(){
-                V::Record(_,fields)=>fields[*index]=v,
-                _=>script_error(13,"invalid Type field access"),
+        Slot::RecordField(root,path)=>{
+            if matches!(&v,V::Array(_)|V::List(_)){script_error(13,"Type fields do not support collection values yet");}
+            let mut borrowed=root.borrow_mut();
+            let mut target=&mut *borrowed;
+            for index in path{
+                target=match target{V::Record(_,fields)=>&mut fields[*index],_=>script_error(13,"invalid Type field access")};
             }
+            *target=v;
         }}
 }
-fn record_field(root:&Slot,index:usize)->Slot{
-    if let Slot::Local(cell)=root{Slot::RecordField(cell.clone(),index)}
-    else{script_error(13,"invalid Type storage")}
+fn record_field(root:&Slot,path:&[usize])->Slot{
+    match root{
+        Slot::Local(cell)=>Slot::RecordField(cell.clone(),path.to_vec()),
+        Slot::RecordField(cell,parent)=>{
+            let mut indices=parent.clone();
+            indices.extend_from_slice(path);
+            Slot::RecordField(cell.clone(),indices)
+        }
+        _=>script_error(13,"invalid Type storage"),
+    }
 }
 // Collection elements are scalar or Variant scalars at this milestone.
 // Copy descriptors once; scalar values already own their data.

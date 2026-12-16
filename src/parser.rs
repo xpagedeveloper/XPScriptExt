@@ -1,7 +1,51 @@
 use crate::{ast::*, lexer::{Kind, Token}};
 type Res<T> = Result<T, String>;
 
-pub fn parse(tokens: Vec<Token>) -> Res<Program> { Parser { tokens, pos: 0, array_base:0, record_names:Vec::new() }.program() }
+pub fn parse(tokens: Vec<Token>) -> Res<Program> {
+    // Collect module type names before resolving field and variable declarations.
+    let mut record_names=Vec::new();
+    for line in tokens.split(|t|t.kind==Kind::Newline){
+        let start=if matches!(line.first().map(|t|&t.kind),Some(Kind::Word(s)) if s=="public"||s=="private"){1}else{0};
+        if let [Token{kind:Kind::Word(keyword),..},Token{kind:Kind::Word(name),line:source_line,..},..]=&line[start.min(line.len())..]{
+            if keyword=="type"{
+                if Ty::parse(name).is_some()||record_names.contains(name){
+                    return Err(crate::debug::diagnostic(format!("line {source_line}: duplicate or reserved Type name {name}")));
+                }
+                record_names.push(name.clone());
+            }
+        }
+    }
+    Parser { tokens, pos: 0, array_base:0, record_names }.program()
+}
+
+fn validate_records(records:&[RecordDecl])->Res<()>{
+    // Reject cycles and bound the recursive size of an eagerly initialized value.
+    fn visit(id:usize,records:&[RecordDecl],active:&mut [bool],sizes:&mut [Option<(usize,usize)>],path_depth:usize)->Res<(usize,usize)>{
+        if active[id]{return Err(crate::debug::diagnostic(format!("cyclic Type definition: {}",records[id].name)));}
+        if path_depth>128{return Err(crate::debug::diagnostic("Type nesting exceeds 128 levels"));}
+        if let Some(size)=sizes[id]{return Ok(size);}
+        active[id]=true;
+        let mut size=1usize;
+        let mut depth=1usize;
+        for (_,ty) in &records[id].fields{
+            let (field_size,field_depth)=match ty{
+                Ty::Record(child)=>visit(*child,records,active,sizes,path_depth+1)?,
+                _=>(1,0),
+            };
+            size=size.checked_add(field_size).filter(|n|*n<=1_000_000)
+                .ok_or_else(||crate::debug::diagnostic("Type value exceeds 1000000 field slots"))?;
+            depth=depth.max(field_depth+1);
+            if depth>128{return Err(crate::debug::diagnostic("Type nesting exceeds 128 levels"));}
+        }
+        active[id]=false;
+        sizes[id]=Some((size,depth));
+        Ok((size,depth))
+    }
+    let mut active=vec![false;records.len()];
+    let mut sizes=vec![None;records.len()];
+    for id in 0..records.len(){visit(id,records,&mut active,&mut sizes,1)?;}
+    Ok(())
+}
 struct Parser { tokens: Vec<Token>, pos: usize, array_base:i64, record_names:Vec<String> }
 impl Parser {
     fn peek(&self) -> &Kind { &self.tokens[self.pos].kind }
@@ -32,6 +76,11 @@ impl Parser {
                 "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"select"|"case"|"is"|"forall"|"in"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"error$"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
+    }
+    fn member_path(&mut self)->Res<Vec<String>>{
+        let mut fields=vec![self.name()?];
+        while self.sym('.'){fields.push(self.name()?);}
+        Ok(fields)
     }
     fn ty(&mut self) -> Res<Ty> {
         self.need_word("as")?;
@@ -82,8 +131,8 @@ impl Parser {
                     && self.tokens.get(self.pos+1).is_some_and(|t|t.kind==Kind::Word("type".into()))) {
                 self.word("public");self.word("private");self.need_word("type")?;
                 let name=self.name()?;
-                if Ty::parse(&name).is_some()||self.record_names.contains(&name){
-                    return self.err("duplicate or reserved Type name");
+                if self.record_names.get(records.len())!=Some(&name){
+                    return self.err("invalid Type declaration");
                 }
                 self.eol()?;
                 let mut fields=Vec::new();
@@ -91,13 +140,11 @@ impl Parser {
                     let field=self.name()?;
                     if fields.iter().any(|(old,_)|old==&field){return self.err("duplicate Type field");}
                     let ty=self.ty()?;
-                    if matches!(ty,Ty::Record(_)){return self.err("nested Type fields are not supported yet");}
                     fields.push((field,ty));
                     self.eol()?;
                 }
                 self.need_word("type")?;self.eol()?;
                 if fields.is_empty(){return self.err("Type requires at least one field");}
-                self.record_names.push(name.clone());
                 records.push(RecordDecl{name,fields});
             }else if self.word("const") {
                 let line=self.line();
@@ -114,6 +161,8 @@ impl Parser {
                 self.eol()?;
             }else{procedures.push(self.proc()?);}
         }
+        if records.len()!=self.record_names.len(){return self.err("Type declarations require module scope");}
+        validate_records(&records)?;
         Ok(Program { records,module_variables, constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
     }
     fn constant(&mut self)->Res<(String,Option<Ty>,Expr)>{
@@ -273,8 +322,8 @@ impl Parser {
         } else {
             let n=self.name()?;
             if self.sym('.'){
-                let field=self.name()?;self.need_sym('=')?;
-                Stmt::MemberAssign(n,field,self.expr(0)?)
+                let fields=self.member_path()?;self.need_sym('=')?;
+                Stmt::MemberAssign(n,fields,self.expr(0)?)
             }else if self.peek()==&Kind::Sym('('){
                 let indices=self.args()?;
                 if indices.is_empty(){return self.err("array assignment requires subscripts");}
@@ -379,7 +428,7 @@ impl Parser {
             Kind::Word(s) if s == "nothing" => return self.err("Nothing requires an object reference"),
             Kind::Word(s) if s == "not" => Expr::Unary(s,Box::new(self.expr(6)?)),
             Kind::Word(s) => {
-                if self.sym('.') { Expr::Member(s,self.name()?) }
+                if self.sym('.') { Expr::Member(s,self.member_path()?) }
                 else if self.peek() == &Kind::Sym('(') { Expr::Call(s, self.args()?) } else { Expr::Var(s) }
             }
             Kind::Sym(c @ ('+' | '-')) => Expr::Unary(c.to_string(), Box::new(self.expr(13)?)),

@@ -1,0 +1,80 @@
+Option Declare
+Type PersonInfo
+    Name As String
+    Address As AddressInfo
+End Type
+Type AddressInfo
+    City As String
+    Detail As DetailInfo
+End Type
+Type DetailInfo
+    Count As Long
+    Data As Variant
+End Type
+Public sharedInfo As PersonInfo
+Sub Main()
+    Dim first As PersonInfo
+    Dim second As PersonInfo
+    Dim address As AddressInfo
+    Print Len(first.Address.City)
+    Print first.Address.Detail.Count
+    Print IsEmpty(first.Address.Detail.Data)
+    first.Name = "first"
+    first.Address.City = "original"
+    first.Address.Detail.Count = 1
+    first.Address.Detail.Data = Null
+    second = first
+    Call Change(first.Address)
+    Call Change(ByVal(first.Address))
+    Call ChangeCopy(first.Address)
+    Print first.Address.City
+    Print first.Address.Detail.Count
+    Print second.Address.City
+    Print second.Address.Detail.Count
+    Print IsNull(second.Address.Detail.Data)
+    address = first.Address
+    first.Address = second.Address
+    first.Address = first.Address
+    Print address.City
+    Print first.Address.City
+    sharedInfo = first
+    Call Change(sharedInfo.Address)
+    Print sharedInfo.Address.Detail.Count
+    Print first.Address.Detail.Count
+    Call Stored()
+    Call Stored()
+    second.Address = MakeAddress()
+    Print second.Address.City
+    Print second.Address.Detail.Count
+    Call ReplaceAndBump(second.Address,second.Address.Detail.Count)
+    Print second.Address.Detail.Count
+End Sub
+Sub Change(value As AddressInfo)
+    value.City = "changed"
+    Call Bump(value.Detail.Count)
+End Sub
+Sub ChangeCopy(ByVal value As AddressInfo)
+    value.City = "copy"
+    value.Detail.Count = 99
+End Sub
+Sub Bump(ByRef value As Long)
+    value = value + 1
+End Sub
+Function MakeAddress() As AddressInfo
+    Dim result As AddressInfo
+    result.City = "result"
+    result.Detail.Count = 7
+    MakeAddress = result
+End Function
+Sub ReplaceAndBump(ByRef value As AddressInfo,ByRef count As Long)
+    Dim other As AddressInfo
+    other.Detail.Count = 10
+    value = other
+    count = count + 1
+End Sub
+Static Sub Stored()
+    On Error Resume Next
+    Dim saved As PersonInfo
+    saved.Address.Detail.Count = saved.Address.Detail.Count + 1
+    Print saved.Address.Detail.Count
+End Sub

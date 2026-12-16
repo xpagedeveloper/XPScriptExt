@@ -47,11 +47,17 @@ impl Scope {
         if self.insert(n.to_owned(),ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate variable {n}")));}
         self.lists.insert(n.to_owned());Ok(())
     }
-    fn member(&self,name:&str,field:&str)->Result<(usize,Ty),String>{
-        let Some(Ty::Record(id))=self.get(name) else{return Err(crate::debug::diagnostic(format!("{name} is not a declared Type value")));};
-        self.records[*id].fields.iter().enumerate().find(|(_, (n,_))|n==field)
-            .map(|(index,(_,ty))|(index,*ty))
-            .ok_or_else(||crate::debug::diagnostic(format!("unknown Type field {name}.{field}")))
+    fn member(&self,name:&str,path:&[String])->Result<(Vec<usize>,Ty),String>{
+        let mut ty=self.get(name).copied().ok_or_else(||crate::debug::diagnostic(format!("undeclared variable {name}")))?;
+        let mut indices=Vec::new();
+        for field in path{
+            let Ty::Record(id)=ty else{return Err(crate::debug::diagnostic(format!("non-Type member in {name}.{}",path.join("."))));};
+            let (index,(_,field_ty))=self.records[id].fields.iter().enumerate().find(|(_, (n,_))|n==field)
+                .ok_or_else(||crate::debug::diagnostic(format!("unknown Type field {name}.{}",path.join("."))))?;
+            indices.push(index);
+            ty=*field_ty;
+        }
+        Ok((indices,ty))
     }
     fn list_type(&self,n:&str)->Option<Ty>{
         if self.lists.contains(n){self.get(n).copied()}else{None}
@@ -375,10 +381,11 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             format!("array_erase(get(&v_{name}));")
         }
         Stmt::MemberAssign(name,field,e)=>{
-            let (index,ty)=scope.member(name,field)?;
+            let (indices,ty)=scope.member(name,field)?;
+            check_record_assignment(ty,e,scope,procs)?;
             if ty!=Ty::Variant&&matches!(e,Expr::Null){return Err(crate::debug::diagnostic("Null requires a Variant target"));}
             let value=if ty==Ty::Currency{currency_expr(e,scope,procs)?}else{expr_mode(e,scope,procs,ty==Ty::Variant)?};
-            format!("put(&record_field(&v_{name},{index}),T::{ty:?},{value});")
+            format!("put(&record_field(&v_{name},&{indices:?}),T::{ty:?},{value});")
         }
         Stmt::Assign(n, e) => {
             if let Some(ty)=scope.list_type(n){
@@ -506,6 +513,7 @@ fn expr(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> Result<String, String> {
 fn check_record_assignment(target:Ty,e:&Expr,scope:&Scope,procs:&Procs<'_>)->Result<(),String>{
     let source=match e{
         Expr::Var(name)=>scope.get(name).copied(),
+        Expr::Member(name,field)=>Some(scope.member(name,field)?.1),
         Expr::Call(name,_)=>procs.get(name.as_str()).and_then(|p|p.returns),
         _=>None,
     };
@@ -545,7 +553,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
             }
             format!("get(&v_{n})")
         }
-        Expr::Member(name,field)=>{let (index,_)=scope.member(name,field)?;format!("get(&record_field(&v_{name},{index}))")},
+        Expr::Member(name,field)=>{let (indices,_)=scope.member(name,field)?;format!("get(&record_field(&v_{name},&{indices:?}))")},
         Expr::Call(n, args) => call(n, args, scope, procs, true)?,
         Expr::Unary(op, e) => format!("{}({op:?}, {})", if variant {"variant_unary"} else {"unary"}, expr_mode(e, scope, procs,variant)?),
         Expr::Binary(op, a, b) => format!("{}({op:?}, {}, {})", if variant {"variant_binary"} else {"binary"}, expr_mode(a, scope, procs,variant)?, expr_mode(b, scope, procs,variant)?),
@@ -606,9 +614,9 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
             check_record_assignment(param.ty,arg,scope,procs)?;
             if !copy {
                 if let Expr::Member(name,field)=arg{
-                    let (index,ty)=scope.member(name,field)?;
+                    let (indices,ty)=scope.member(name,field)?;
                     if ty!=param.ty{return Err(crate::debug::diagnostic("ByRef Type field type mismatch"));}
-                    result.push(format!("record_field(&v_{name},{index})"));
+                    result.push(format!("record_field(&v_{name},&{indices:?})"));
                     continue;
                 }
                 if let Expr::Call(name,indices)=arg {

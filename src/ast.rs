@@ -12,12 +12,12 @@ impl Ty {
 #[derive(Clone, Debug)]
 pub enum Expr {
     Int(i64), Float(f64, String), Text(String), Bool(bool), Null, Empty, Var(String),
-    Member(String, String), Call(String, Vec<Expr>), Unary(String, Box<Expr>),
+    Member(String, Vec<String>), Call(String, Vec<Expr>), Unary(String, Box<Expr>),
     Binary(String, Box<Expr>, Box<Expr>),
 }
 #[derive(Clone, Debug)]
 pub enum Stmt {
-    MemberAssign(String, String, Expr),
+    MemberAssign(String, Vec<String>, Expr),
     DimList(String, Ty),
     StaticList(String, Ty),
     DimArray { name:String, ty:Ty, bounds:Vec<(Expr,Expr)> },
