@@ -19,8 +19,8 @@ fn invalid_static_declarations(){
         "Sub Main()\nDim x As Long\nStatic x As Long\nEnd Sub",
         "Dim x As Long\nSub Main()\nStatic x As Long\nEnd Sub",
         "Sub Main()\nEnd Sub\nSub Worker(x As Long)\nStatic x As Long\nEnd Sub",
-        "Sub Main()\nIf True Then\nStatic x As Long\nEnd If\nEnd Sub",
-        "Sub Main()\nOn Error Resume Next\nIf True Then\nStatic x As Long\nEnd If\nEnd Sub",
+        "Sub Main()\nIf True Then\nStatic x As Long\nEnd If\nStatic X As Long\nEnd Sub",
+        "Sub Main()\nOn Error Resume Next\nIf True Then\nStatic x As Long\nEnd If\nDim X As Long\nEnd Sub",
         "Sub Main()\nStatic x(2 To 1) As Long\nEnd Sub",
         "Sub Main()\nDim n As Long\nStatic x(n) As Long\nEnd Sub",
         "Sub Main()\nPrint hidden\nEnd Sub\nSub Worker()\nStatic hidden As Long\nEnd Sub",
@@ -46,8 +46,8 @@ fn invalid_static_procedure_modifiers(){
     for source in [
         "Static Static Sub Main()\nEnd Sub",
         "Static Sub Main()\nDim x As Long\nStatic X As Long\nEnd Sub",
-        "Static Sub Main()\nIf True Then\nDim x As Long\nEnd If\nEnd Sub",
-        "Static Sub Main()\nOn Error Resume Next\nIf True Then\nDim x(2) As Long\nEnd If\nEnd Sub",
+        "Static Sub Main()\nIf True Then\nDim x As Long\nEnd If\nDim X As Long\nEnd Sub",
+        "Static Sub Main()\nOn Error Resume Next\nIf True Then\nDim x(2 To 1) As Long\nEnd If\nEnd Sub",
     ]{
         assert!(xpscriptext::compile(source).is_err(),"{source}");
     }
@@ -71,4 +71,17 @@ fn static_bounds_use_textual_include_order(){
     let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/static-bounds/main.xps");
     let generated=xpscriptext::compile_file(&source).unwrap();
     assert!(generated.contains("array_new(T::Long,false,vec![(V::Integer(0),V::Integer(3))])"));
+}
+
+#[test]
+fn nested_static_declarations_have_procedure_scope(){
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/nested-static.xps");
+    for debug in [false,true]{
+        let mut cmd=std::process::Command::new(env!("CARGO_BIN_EXE_xpscriptext"));
+        cmd.arg("run").arg(&source);
+        if debug{cmd.arg("--debug");}
+        let out=cmd.output().unwrap();
+        assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n0\n0\n0\n1\n10\n1\n2\n20\n111\n122\n");
+    }
 }
