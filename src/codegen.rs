@@ -50,7 +50,17 @@ impl Scope {
         if self.list_type(name).is_some()||self.array_type(name).is_some(){
             return Err(crate::debug::diagnostic("collection Type members require an element value or ByRef alias"));
         }
-        let mut ty=self.get(name).copied().ok_or_else(||crate::debug::diagnostic(format!("undeclared variable {name}")))?;
+        let ty=self.get(name).copied().ok_or_else(||crate::debug::diagnostic(format!("undeclared variable {name}")))?;
+        self.member_from(name,ty,path)
+    }
+    fn indexed_member(&self,name:&str,path:&[String],terminal:bool)->Result<(Vec<usize>,Ty,bool),String>{
+        let ty=self.list_type(name).ok_or_else(||crate::debug::diagnostic("indexed Type members require a declared Type list"))?;
+        if !matches!(ty,Ty::Record(_)){return Err(crate::debug::diagnostic("indexed Type members require a declared Type list"));}
+        let (indices,field_ty,array)=self.member_from(name,ty,path)?;
+        if terminal&&!array{return Err(crate::debug::diagnostic("expected array Type field"));}
+        Ok((indices,field_ty,array&&!terminal))
+    }
+    fn member_from(&self,name:&str,mut ty:Ty,path:&[String])->Result<(Vec<usize>,Ty,bool),String>{
         let mut indices=Vec::new();
         let mut array=false;
         for field in path{
@@ -428,6 +438,14 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             if !scope.is_indexable(name){return Err(crate::debug::diagnostic(format!("Erase requires an array: {name}")));}
             format!("array_erase(get(&v_{name}));")
         }
+        Stmt::IndexedMemberAssign(target,e)=>{
+            let (slot,ty,array)=indexed_member_slot(target,scope,procs)?;
+            if array{return Err(crate::debug::diagnostic("whole-array field assignment is not supported"));}
+            check_record_assignment(ty,e,scope,procs)?;
+            if ty!=Ty::Variant&&matches!(e,Expr::Null){return Err(crate::debug::diagnostic("Null requires a Variant target"));}
+            let value=if ty==Ty::Currency{currency_expr(e,scope,procs)?}else{expr_mode(e,scope,procs,ty==Ty::Variant)?};
+            format!("put(&{slot},T::{ty:?},{value});")
+        }
         Stmt::MemberArrayAssign(name,path,subscripts,e)=>{
             let (indices,ty)=scope.array_member(name,path)?;
             check_record_assignment(ty,e,scope,procs)?;
@@ -463,7 +481,11 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             }
             if let Some(ty)=scope.array_type(n){
                 // Array values may come from a variable or a Variant-returning call.
-                if !matches!(e,Expr::Var(_)|Expr::Call(..)|Expr::Member(..)){return Err(crate::debug::diagnostic("whole-array assignment requires an array value"));}
+                if !matches!(e,Expr::Var(_)|Expr::Call(..)|Expr::Member(..)|Expr::IndexedMember(..)){return Err(crate::debug::diagnostic("whole-array assignment requires an array value"));}
+                if let Expr::IndexedMember(..)=e{
+                    let (_,element,array)=indexed_member_slot(e,scope,procs)?;
+                    if !array||element!=ty{return Err(crate::debug::diagnostic("array element type mismatch"));}
+                }
                 if let Expr::Member(name,path)=e{
                     if scope.array_member(name,path)?.1!=ty{return Err(crate::debug::diagnostic("array element type mismatch"));}
                 }
@@ -578,12 +600,28 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
 fn expr(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> Result<String, String> {
     expr_mode(e,scope,procs,false)
 }
+// Resolve an indexed Type member to an existing live field or array-element slot.
+fn indexed_member_slot(e:&Expr,scope:&Scope,procs:&Procs<'_>)->Result<(String,Ty,bool),String>{
+    let Expr::IndexedMember(name,root,path,terminal)=e else{return Err(crate::debug::diagnostic("expected indexed Type member"));};
+    let (indices,ty,array)=scope.indexed_member(name,path,terminal.is_some())?;
+    let root_ty=scope.list_type(name).ok_or_else(||crate::debug::diagnostic("indexed Type members require a declared Type list"))?;
+    let key=list_key_code(root,scope,procs)?;
+    let field=format!("record_field(&list_element_slot(get(&v_{name}),{key},T::{root_ty:?}),&{indices:?})");
+    let slot=if let Some(subscripts)=terminal{
+        format!("element_slot(get(&{field}),{},T::{ty:?})",indices_code(subscripts,scope,procs)?)
+    }else{field};
+    Ok((slot,ty,array))
+}
 fn check_record_assignment(target:Ty,e:&Expr,scope:&Scope,procs:&Procs<'_>)->Result<(),String>{
     let source=match e{
         Expr::Var(name) if scope.list_type(name).is_some()||scope.array_type(name).is_some()=>None,
         Expr::Var(name)=>scope.get(name).copied(),
         Expr::Member(name,field)=>{let (_,ty,array)=scope.member(name,field)?;if array{None}else{Some(ty)}},
         Expr::MemberIndex(name,field,_)=>Some(scope.array_member(name,field)?.1),
+        Expr::IndexedMember(name,_,path,terminal)=>{
+            let (_,ty,array)=scope.indexed_member(name,path,terminal.is_some())?;
+            if array{None}else{Some(ty)}
+        },
         Expr::Call(name,_) if scope.list_type(name).is_some()=>scope.list_type(name),
         Expr::Call(name,_) if scope.array_type(name).is_some()=>scope.array_type(name),
         Expr::Call(name,_)=>procs.get(name.as_str()).and_then(|p|p.returns),
@@ -600,6 +638,7 @@ fn dynamic(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> bool {
         Expr::Var(n) => scope.get(n)==Some(&Ty::Variant),
         Expr::Member(name,field)=>scope.member(name,field).is_ok_and(|(_,ty,array)|!array&&ty==Ty::Variant),
         Expr::MemberIndex(name,field,_)=>scope.array_member(name,field).is_ok_and(|(_,ty)|ty==Ty::Variant),
+        Expr::IndexedMember(name,_,path,terminal)=>scope.indexed_member(name,path,terminal.is_some()).is_ok_and(|(_,ty,array)|!array&&ty==Ty::Variant),
         Expr::Call(n,_) if scope.list_type(n).is_some()=>scope.list_type(n)==Some(Ty::Variant),
         Expr::Call(n,_) if scope.array_type(n).is_some()=>scope.array_type(n)==Some(Ty::Variant),
         Expr::Call(n,_) if scope.get(n)==Some(&Ty::Variant)&&!procs.contains_key(n.as_str())&&crate::builtins::find(n).is_none()=>true,
@@ -626,6 +665,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
             }
             format!("get(&v_{n})")
         }
+        Expr::IndexedMember(..)=>{let (slot,_,_)=indexed_member_slot(e,scope,procs)?;format!("get(&{slot})")},
         Expr::Member(name,field)=>{let (indices,_,_)=scope.member(name,field)?;format!("get(&record_field(&v_{name},&{indices:?}))")},
         Expr::MemberIndex(name,path,subscripts)=>{
             let (indices,_)=scope.array_member(name,path)?;
@@ -679,6 +719,10 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
                 continue;
             }
             if param.array {
+                if let Expr::IndexedMember(..)=arg{
+                    let (_,ty,array)=indexed_member_slot(arg,scope,procs)?;
+                    if !array||ty!=param.ty{return Err(crate::debug::diagnostic("array parameter element type mismatch"));}
+                }
                 if let Expr::Member(name,path)=arg{
                     if scope.array_member(name,path)?.1!=param.ty{return Err(crate::debug::diagnostic("array parameter element type mismatch"));}
                 }
@@ -693,6 +737,12 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
             }
             check_record_assignment(param.ty,arg,scope,procs)?;
             if !copy {
+                if let Expr::IndexedMember(..)=arg{
+                    let (slot,ty,array)=indexed_member_slot(arg,scope,procs)?;
+                    if array||ty!=param.ty{return Err(crate::debug::diagnostic("ByRef indexed Type field type mismatch"));}
+                    result.push(slot);
+                    continue;
+                }
                 if let Expr::MemberIndex(name,path,subscripts)=arg{
                     let (indices,ty)=scope.array_member(name,path)?;
                     if ty!=param.ty{return Err(crate::debug::diagnostic("ByRef array field element type mismatch"));}

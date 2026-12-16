@@ -200,7 +200,9 @@ See docs/constants.md. Calls, Variant constants, Null/Empty and full reference p
 - [x] 17b: Nested Type fields, forward type resolution, cycle detection, recursive value copies and full-path ByRef aliases. Linux CI run 49864269192 passed; merged in PR #49.
 - [x] 17c: Fixed and dynamic scalar array fields, checked constant bounds, ReDim/Preserve/Erase, indexed ByRef arguments, detached whole-Type copies and pinned fixtures. Linux CI run 49874200054 passed; merged in PR #50.
 - [ ] 17d: Collection elements and Variant/object integration where reference semantics permit.
-  - [ ] 17d.1: Typed lists of Type values, value snapshots, deep ByVal list copies, indexed ByRef and ForAll member aliases. Native extension; no reference copy contract established. Linux CI pending.
+  - [x] 17d.1: Typed lists of Type values, value snapshots, deep ByVal list copies, indexed ByRef and ForAll member aliases. Native extension; Linux CI run 49880426923 passed; merged in PR #51.
   - [ ] 17d.2: Direct indexed member paths and typed arrays of Type values; bound aggregate allocations and verify reference behavior.
+    - [ ] 17d.2a: Direct Type list indexed member reads/writes, nested scalar array elements and ByRef/ByVal arguments. Linux CI pending.
+    - [ ] 17d.2b: Typed arrays of Type, indexed array member paths and aggregate allocation limits; remaining indexed field ReDim/Erase.
   - [ ] 17d.3: Variant/object integration; keep unsupported reference semantics explicit.
 - [ ] 17e: Pinned reference fixtures and executable differential verification.

@@ -12,11 +12,13 @@ impl Ty {
 #[derive(Clone, Debug)]
 pub enum Expr {
     Int(i64), Float(f64, String), Text(String), Bool(bool), Null, Empty, Var(String),
+    IndexedMember(String, Vec<Expr>, Vec<String>, Option<Vec<Expr>>),
     Member(String, Vec<String>), MemberIndex(String, Vec<String>, Vec<Expr>), Call(String, Vec<Expr>), Unary(String, Box<Expr>),
     Binary(String, Box<Expr>, Box<Expr>),
 }
 #[derive(Clone, Debug)]
 pub enum Stmt {
+    IndexedMemberAssign(Expr, Expr),
     MemberAssign(String, Vec<String>, Expr),
     MemberArrayAssign(String, Vec<String>, Vec<Expr>, Expr),
     MemberReDim { name:String, path:Vec<String>, ty:Option<Ty>, bounds:Vec<(Expr,Expr)>, preserve:bool },

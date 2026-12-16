@@ -128,3 +128,5 @@ Module lists initialize before Main/Initialize. Each static list initializes onc
 ## Reference verification
 
 See [Reference list parity](reference-list-parity.md) for pinned fixtures, the opt-in executable comparison harness and documented deviations. Native regression tests do not establish full reference parity.
+
+For Type elements, indexed member access can read and write a live entry, including nested fields and scalar array elements. See [Indexed Type list members](types.md#indexed-type-list-members).
