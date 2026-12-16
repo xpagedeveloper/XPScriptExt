@@ -199,6 +199,12 @@ pub fn json(search: &str) -> String {
     if "static".contains(&search.to_ascii_lowercase()) {
         rows.push(r#"{"name":"Static","qualifiedName":"Static","kind":"keyword","syntax":"Static name[(bounds)] As type","parameters":"declaration","description":"Declare a procedure-local scalar or array that retains its value between calls.","returnType":"Void","writable":false,"source":"src/parser.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/static-variables.md"}"#.into());
     }
+    if "static sub".contains(&search.to_ascii_lowercase()) {
+        rows.push(r#"{"name":"Static Sub","qualifiedName":"Static Sub","kind":"keyword","syntax":"Static Sub name(parameters)","parameters":"declaration","description":"Retain procedure-level Dim variables between calls.","returnType":"Void","writable":false,"source":"src/parser.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/static-variables.md"}"#.into());
+    }
+    if "static function".contains(&search.to_ascii_lowercase()) {
+        rows.push(r#"{"name":"Static Function","qualifiedName":"Static Function","kind":"keyword","syntax":"Static Function name(parameters) As type","parameters":"declaration","description":"Retain procedure-level Dim variables between calls.","returnType":"Void","writable":false,"source":"src/parser.rs","section":"language","minArgs":1,"maxArgs":1,"status":"initial","documentation":"docs/static-variables.md"}"#.into());
+    }
     format!("[{}]", rows.join(","))
 }
 #[cfg(test)]

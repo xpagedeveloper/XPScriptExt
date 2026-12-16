@@ -1,0 +1,57 @@
+Option Declare
+Const upper = 2
+
+Sub Main()
+    Dim argument As Long
+    argument = 5
+    Call Count(argument)
+    Call Count(argument)
+    Print argument
+    Print NextValue(3)
+    Print NextValue(1)
+    Print MaybeResult(True)
+    Print MaybeResult(False)
+    Call Arrays()
+    Call Arrays()
+End Sub
+
+Static Sub Count(ByVal input As Long)
+    Dim counter As Long
+    Static extra As Long
+    counter = counter + 1
+    extra = extra + 2
+    input = input + 1
+    Print counter
+    Print extra
+    Print input
+End Sub
+
+Static Function NextValue(ByVal depth As Integer) As Long
+    Dim visits As Long
+    visits = visits + 1
+    If depth > 1 Then
+        NextValue = NextValue(depth - 1)
+    Else
+        NextValue = visits
+    End If
+End Function
+
+Static Function MaybeResult(ByVal assignResult As Boolean) As Long
+    If assignResult Then
+        MaybeResult = 42
+    End If
+End Function
+
+Static Sub Arrays()
+    Dim fixed(1 To upper) As Long
+    Dim dynamicValues() As Long
+    On Error Resume Next
+    fixed(1) = fixed(1) + 1
+    If fixed(1) = 1 Then
+        ReDim dynamicValues(1 To 2)
+        dynamicValues(2) = 10
+    End If
+    dynamicValues(2) = dynamicValues(2) + 1
+    Print fixed(1)
+    Print dynamicValues(2)
+End Sub

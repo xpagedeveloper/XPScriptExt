@@ -28,3 +28,27 @@ fn invalid_static_declarations(){
         assert!(xpscriptext::compile(source).is_err(),"{source}");
     }
 }
+
+#[test]
+fn static_procedure_modifiers(){
+    let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/static-procedures.xps");
+    for debug in [false,true] {
+        let mut cmd=std::process::Command::new(env!("CARGO_BIN_EXE_xpscriptext"));
+        cmd.arg("run").arg(&source);
+        if debug{cmd.arg("--debug");}
+        let out=cmd.output().unwrap();
+        assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"1\n2\n6\n2\n4\n6\n5\n3\n4\n42\n0\n1\n11\n2\n12\n");
+    }
+}
+#[test]
+fn invalid_static_procedure_modifiers(){
+    for source in [
+        "Static Static Sub Main()\nEnd Sub",
+        "Static Sub Main()\nDim x As Long\nStatic X As Long\nEnd Sub",
+        "Static Sub Main()\nIf True Then\nDim x As Long\nEnd If\nEnd Sub",
+        "Static Sub Main()\nOn Error Resume Next\nIf True Then\nDim x(2) As Long\nEnd If\nEnd Sub",
+    ]{
+        assert!(xpscriptext::compile(source).is_err(),"{source}");
+    }
+}

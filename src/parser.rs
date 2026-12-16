@@ -99,6 +99,7 @@ impl Parser {
         Ok((name,ty,self.expr(0)?))
     }
     fn proc(&mut self) -> Res<Procedure> {
+        let static_locals=self.word("static");
         let function = if self.word("function") { true } else { self.need_word("sub")?; false };
         let spelling=self.tokens[self.pos].spelling.clone().unwrap_or_default();
         let name = self.name()?;
@@ -122,13 +123,15 @@ impl Parser {
         for (line,stmt) in self.block(function)? {
             match stmt {
                 Stmt::Static(name,ty,bounds)=>static_variables.push((line,name,ty,bounds)),
+                Stmt::Dim(name,ty) if static_locals=>static_variables.push((line,name,ty,None)),
+                Stmt::DimArray{name,ty,bounds} if static_locals=>static_variables.push((line,name,ty,Some(bounds))),
                 other=>body.push((line,other)),
             }
         }
         self.need_word("end")?;
         self.need_word(if function {"function"} else {"sub"})?;
         self.eol()?;
-        Ok(Procedure { name, spelling, params, returns, body, static_variables })
+        Ok(Procedure { name, spelling, params, returns, body, static_locals, static_variables })
     }
     fn block(&mut self, function: bool) -> Res<Block> {
         let mut body=Vec::new();
