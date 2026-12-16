@@ -1,0 +1,21 @@
+Option Declare
+
+Sub Main()
+    Dim users List As String
+
+    users("admin") = "Fredrik"
+    users("guest") = "Guest"
+
+    If IsElement(users("admin")) Then
+        Print "ADMIN=" & users("admin")
+    End If
+
+    ForAll value In users
+        Print ListTag(value) & ":" & value
+    End ForAll
+
+    Erase users("guest")
+    If Not IsElement(users("guest")) Then
+        Print "GUEST-ERASED"
+    End If
+End Sub

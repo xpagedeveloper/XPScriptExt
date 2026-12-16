@@ -124,3 +124,7 @@ Expected output:
 ```
 
 Module lists initialize before Main/Initialize. Each static list initializes once at first procedure entry, even when a nested declaration is not reached. Static declarations have procedure scope; local declarations and parameters may shadow module lists. Erase clears the shared list without replacing its descriptor. Explicit ByVal still creates an independent copy. The pinned XPscript ModuleGlobalsPreprocessor and CoreCompatibilityTranspiler.DiscoverStaticLocals do not explicitly lower list descriptors for these storage forms. Native persistent list support extends the existing state model; reference execution parity is not claimed.
+
+## Reference verification
+
+See [Reference list parity](reference-list-parity.md) for pinned fixtures, the opt-in executable comparison harness and documented deviations. Native regression tests do not establish full reference parity.
