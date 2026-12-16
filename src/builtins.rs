@@ -125,6 +125,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "LBound", min: 1, max: 2, parameters: "array [, dimension]", returns: "Integer", description: "Return the lower bound of an allocated array dimension.", section: "array", conversion: None },
     Builtin { name: "UBound", min: 1, max: 2, parameters: "array [, dimension]", returns: "Integer", description: "Return the upper bound of an allocated array dimension.", section: "array", conversion: None },
     Builtin { name: "IsArray", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test whether a value contains an array.", section: "array", conversion: None },
+    Builtin { name: "IsElement", min: 1, max: 1, parameters: "list(tag)", returns: "Boolean", description: "Test whether a list contains a tag without reading its value.", section: "list", conversion: None },
     Builtin { name: "Split", min: 1, max: 4, parameters: "text [, delimiter [, count [, compare]]]", returns: "String array", description: "Split text into an allocated string array.", section: "array", conversion: None },
     Builtin { name: "Join", min: 1, max: 2, parameters: "values [, delimiter]", returns: "String", description: "Join array elements using a delimiter.", section: "array", conversion: None },
     Builtin { name: "Array", min: 0, max: 32768, parameters: "value1, value2, ...", returns: "Variant", description: "Create an allocated Variant array from values.", section: "array", conversion: None },
@@ -166,7 +167,7 @@ pub const ARRAY_SYMBOLS:&[(&str,&str,&str,&str,usize,&str)]=&[
     ("Dim","Dim name(bounds) As type","declaration","Declare a local or module scalar or array with up to eight dimensions; locals may shadow module symbols.",1,"keyword"),
     ("ReDim","ReDim name(bounds) [As type]","declaration","Allocate or resize a declared array.",1,"keyword"),
     ("ReDim Preserve","ReDim Preserve name(bounds)","declaration","Resize the final upper bound while retaining existing elements.",1,"keyword"),
-    ("Erase","Erase array","array","Reset fixed-array elements or deallocate a dynamic array.",1,"keyword"),
+    ("Erase","Erase array or list[(tag)]","collection","Reset fixed-array elements, deallocate a dynamic array, clear a list or remove a list tag.",1,"keyword"),
     ("Option Base","Option Base 0 or 1","base","Set the implicit array lower bound to 0 or 1.",1,"directive"),
 ];
 pub fn json(search: &str) -> String {

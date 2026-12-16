@@ -186,8 +186,8 @@ See docs/constants.md. Calls, Variant constants, Null/Empty and full reference p
 
 ## Task 16: Native Lists
 
-- [ ] 16a/16b: Procedure-local typed List declarations and indexed read/write, using HashMap with separate insertion order. Direct and CFG lowering, scalar coercion, Variant Null/Empty, missing-key error and duplicate validation. Linux CI pending.
-- [ ] 16c: IsElement and Erase (whole list and element).
+- [x] 16a/16b: Procedure-local typed List declarations and indexed read/write, using HashMap with separate insertion order. Linux CI run 49814893843 passed; merged in PR #42.
+- [ ] 16c: IsElement and Erase (whole list and element). Initial implementation and regression tests added; Linux CI pending.
 - [ ] 16d: ForAll aliases, ListTag and mutation semantics.
 - [ ] 16e: List parameters, element ByRef and whole-list values where supported by reference.
 - [ ] 16f: Module and persistent static lists.

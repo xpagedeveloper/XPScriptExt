@@ -333,7 +333,12 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             let value=if scope.array_type(name)==Some(Ty::Currency){currency_expr(value,scope,procs)?}else{expr_mode(value,scope,procs,scope.get(name)==Some(&Ty::Variant))?};
             format!("array_set(get(&v_{name}),{}, {value});",indices_code(indices,scope,procs)?)
         }
+        Stmt::EraseElement(name,indices)=>{
+            if scope.list_type(name).is_none(){return Err(crate::debug::diagnostic("indexed Erase requires a declared list"));}
+            format!("list_erase(get(&v_{name}),{});",list_key_code(indices,scope,procs)?)
+        }
         Stmt::Erase(name)=>{
+            if scope.list_type(name).is_some(){return Ok(format!("list_clear(get(&v_{name}));"));}
             if !scope.is_indexable(name){return Err(crate::debug::diagnostic(format!("Erase requires an array: {name}")));}
             format!("array_erase(get(&v_{name}));")
         }
@@ -544,6 +549,14 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
             if value { return Err(crate::debug::diagnostic(format!("{} is a statement and cannot return a value", b.name))); }
             let values = args.iter().map(|a| expr(a, scope, procs)).collect::<Result<Vec<_>, _>>()?;
             return Ok(format!("randomize(vec![{}])", values.join(", ")));
+        }
+        if n=="iselement" {
+            if let Expr::Call(name,indices)=&args[0]{
+                if scope.list_type(name).is_some(){
+                    return Ok(format!("V::Bool(list_contains(get(&v_{name}),{}))",list_key_code(indices,scope,procs)?));
+                }
+            }
+            return Err(crate::debug::diagnostic("IsElement requires an indexed list element"));
         }
         if let Some(ty) = b.conversion {
             return Ok(format!("coerce(T::{ty:?}, {})", if ty==Ty::Currency {currency_expr(&args[0],scope,procs)?}else{expr(&args[0], scope, procs)?}));

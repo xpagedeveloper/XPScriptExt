@@ -1,0 +1,41 @@
+Option Declare
+Sub Main()
+    Dim entries List As Variant
+    Dim calls As Long
+    entries("empty") = Empty
+    entries("null") = Null
+    entries("7") = 42
+    Print IsElement(entries("empty"))
+    Print IsElement(entries("null"))
+    Print IsElement(entries("missing"))
+    Print IsElement(entries(7))
+    Print IsElement(entries(Tag(calls)))
+    Print calls
+    Erase entries(Tag(calls))
+    Print calls
+    Print IsElement(entries("empty"))
+    Erase entries("missing")
+    Print IsElement(entries("null"))
+    Erase entries
+    Print IsElement(entries("null"))
+    entries("new") = "value"
+    Print entries("new")
+    Call Managed()
+End Sub
+Function Tag(calls As Long) As String
+    calls = calls + 1
+    Tag = "empty"
+End Function
+Sub Managed()
+    On Error Resume Next
+    Dim entries List As Long
+    entries("key") = 3
+    If IsElement(entries("key")) Then
+        Erase entries("key")
+    End If
+    Print IsElement(entries("key"))
+    Erase entries("key")
+    entries("key") = 4
+    Erase entries
+    Print IsElement(entries("key"))
+End Sub

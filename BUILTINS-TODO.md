@@ -89,7 +89,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `IsArray` — pending
 - [ ] `IsDate` — initial implementation; parity verification pending
 - [ ] `IsDefined` — pending
-- [ ] `IsElement` — pending
+- [ ] `IsElement` — initial list membership implementation; parity verification pending
 - [ ] `IsEmpty` — initial implementation; parity verification pending
 - [ ] `IsList` — pending
 - [ ] `IsNull` — initial implementation; parity verification pending
