@@ -158,5 +158,7 @@ Current implemented functions and statements, with complete runnable programs an
 | [Split](split.md) | `Split(text [, delimiter [, count [, compare]]])` | String array | Split text into an allocated string array. |
 | [Join](join.md) | `Join(values [, delimiter])` | String | Join array elements using a delimiter. |
 | [Array](array.md) | `Array(value1, value2, ...)` | Variant | Create an allocated Variant array from values. |
+| [ArrayAppend](arrayappend.md) | `ArrayAppend(array, value)` | Variant | Return a Variant array with appended values. |
+| [ArrayGetIndex](arraygetindex.md) | `ArrayGetIndex(array, value [, compare])` | Variant | Return the first matching array index or Null. |
 
 [Array language reference](../arrays.md)
