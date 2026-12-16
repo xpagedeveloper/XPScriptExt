@@ -43,7 +43,9 @@ Static Function MaybeResult(ByVal assignResult As Boolean) As Long
 End Function
 
 Static Sub Arrays()
-    Dim fixed(1 To upper) As Long
+    Const lower = 1
+    Const localUpper = upper + lower
+    Dim fixed(lower To localUpper) As Long
     Dim dynamicValues() As Long
     On Error Resume Next
     fixed(1) = fixed(1) + 1
@@ -53,5 +55,6 @@ Static Sub Arrays()
     End If
     dynamicValues(2) = dynamicValues(2) + 1
     Print fixed(1)
+    Print UBound(fixed)
     Print dynamicValues(2)
 End Sub

@@ -122,9 +122,9 @@ impl Parser {
         let mut static_variables = Vec::new();
         for (line,stmt) in self.block(function)? {
             match stmt {
-                Stmt::Static(name,ty,bounds)=>static_variables.push((line,name,ty,bounds)),
-                Stmt::Dim(name,ty) if static_locals=>static_variables.push((line,name,ty,None)),
-                Stmt::DimArray{name,ty,bounds} if static_locals=>static_variables.push((line,name,ty,Some(bounds))),
+                Stmt::Static(name,ty,bounds)=>static_variables.push((line,body.len(),name,ty,bounds)),
+                Stmt::Dim(name,ty) if static_locals=>static_variables.push((line,body.len(),name,ty,None)),
+                Stmt::DimArray{name,ty,bounds} if static_locals=>static_variables.push((line,body.len(),name,ty,Some(bounds))),
                 other=>body.push((line,other)),
             }
         }

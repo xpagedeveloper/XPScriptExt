@@ -52,7 +52,7 @@ pub struct Procedure {
     pub name: String, pub spelling: String, pub params: Vec<Param>, pub returns: Option<Ty>,
     pub body: Block,
     pub static_locals: bool,
-    pub static_variables: Vec<(usize, String, Ty, Option<Vec<(Expr,Expr)>>)>,
+    pub static_variables: Vec<(usize, usize, String, Ty, Option<Vec<(Expr,Expr)>>)>,
 }
 #[derive(Clone, Debug)]
 pub struct Program { pub module_variables: Vec<(usize, String, Ty, Option<Vec<(Expr,Expr)>>)>, pub constants: Vec<(usize, String, Option<Ty>, Expr)>, pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset, pub compare_no_case: bool }

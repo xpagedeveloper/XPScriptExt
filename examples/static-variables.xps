@@ -48,7 +48,9 @@ Sub Recursive(ByVal depth As Integer)
 End Sub
 
 Sub SavedArrays()
-    Static fixed(1 To upper) As Long
+    Const lower = 1
+    Const localUpper As Long = upper + lower
+    Static fixed(lower To localUpper) As Long
     Static dynamicValues() As Long
     On Error Resume Next
     fixed(1) = fixed(1) + 1
@@ -58,6 +60,7 @@ Sub SavedArrays()
     End If
     Call Increment(dynamicValues(2))
     Print fixed(1)
+    Print UBound(fixed)
     Print dynamicValues(2)
 End Sub
 
