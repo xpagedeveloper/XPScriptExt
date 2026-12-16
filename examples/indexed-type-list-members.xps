@@ -1,0 +1,61 @@
+Option Declare
+Type DetailInfo
+    Number As Long
+    Scores(1 To 2) As Long
+End Type
+Type PersonInfo
+    Name As String
+    Detail As DetailInfo
+End Type
+Sub Main()
+    Dim people List As PersonInfo
+    Dim person As PersonInfo
+    Dim detail As DetailInfo
+    Dim count As Long
+    person.Name = "original"
+    person.Detail.Number = 3
+    person.Detail.Scores(1) = 10
+    people("a") = person
+    people(Key(count)).Name = "changed"
+    Print count
+    Call Bump(people(Key(count)).Detail.Number)
+    Print count
+    Call Bump(people("a").Detail.Scores(1))
+    Call Bump(ByVal(people("a").Detail.Number))
+    detail = people("a").Detail
+    detail.Number = 99
+    Print people("a").Name
+    Print people("a").Detail.Number
+    Print people("a").Detail.Scores(1)
+    Print person.Name
+    Print person.Detail.Number
+    Print person.Detail.Scores(1)
+    Call Touch(people("a").Detail.Scores)
+    Call Touch(ByVal(people("a").Detail.Scores))
+    Print people("a").Detail.Scores(1)
+    people("a").Detail = detail
+    Print people("a").Detail.Number
+    Print UBound(people("a").Detail.Scores)
+    Call Managed(people)
+End Sub
+Function Key(ByRef count As Long) As String
+    count = count + 1
+    Key = "a"
+End Function
+Sub Bump(ByRef value As Long)
+    value = value + 1
+End Sub
+Sub Touch(values() As Long)
+    values(1) = values(1) + 1
+End Sub
+Sub Managed(items List As PersonInfo)
+    On Error Resume Next
+    items("absent").Name = "invalid"
+    Print Err()
+    Print IsElement(items("absent"))
+    items("a").Detail.Scores(3) = 7
+    Print Err()
+    Print items("a").Detail.Scores(1)
+    Call Bump(items("a").Detail.Number)
+    Print items("a").Detail.Number
+End Sub

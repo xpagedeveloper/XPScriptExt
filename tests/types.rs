@@ -12,6 +12,7 @@ fn scalar_type_values_native(){
         ("tests/fixtures/reference-types/type-nested-value-copy.xps","NAME=Fredrik\nCITY=Linkoping\nCODE=A\nVALUE=10\n"),
         ("tests/fixtures/reference-types/module-nested-type-value-copy.xps","Original\nStockholm\n11122\n10\n20\nStockholm\n"),
         ("examples/type-array-fields.xps","1\n2\n0\n6\n5\n8\n7\nTrue\n3\nTrue\n2\n0\n2\n9\n2\n5\n5\nTrue\nFalse\n"),
+        ("examples/indexed-type-list-members.xps","1\n2\nchanged\n4\n11\noriginal\n3\n10\n12\n99\n2\n9\nFalse\n9\n11\n100\n"),
         ("examples/type-list-values.xps","original\n10\n3\n12\n2\na\nb\n4\n13\n9\nFalse\n10\nFalse\n11\n12\n1\n0\n"),
     ]{
         let path=Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
@@ -100,6 +101,25 @@ fn invalid_type_list_forms(){
         ("Call Change(items(\"a\"))","Type assignment requires matching"),
     ]{
         let source=format!("{prefix}{body}\nEnd Sub\nSub Change(v As Other)\nEnd Sub\n");
+        let error=xpscriptext::compile(&source).unwrap_err();
+        assert!(error.contains(expected),"{error}");
+    }
+}
+
+#[test]
+fn invalid_indexed_type_list_members(){
+    let prefix="Type Info\nX As Long\nValues(2) As Long\nEnd Type\nSub Main()\nDim items List As Info\nDim numbers List As Long\nDim value As Info\n";
+    for (body,expected) in [
+        ("items(\"a\").Missing=1","unknown Type field"),
+        ("items(\"a\").X.Bad=1","non-Type member"),
+        ("numbers(\"a\").X=1","indexed Type members require a declared Type list"),
+        ("items(\"a\",\"b\").X=1","list indexing requires exactly one tag"),
+        ("items(\"a\").X(1)=2","expected array Type field"),
+        ("items(\"a\").Values=2","whole-array field assignment"),
+        ("items(\"a\").X=value","Type assignment requires matching"),
+        ("Call Change(items(\"a\").X)","ByRef indexed Type field type mismatch"),
+    ]{
+        let source=format!("{prefix}{body}\nEnd Sub\nSub Change(v As String)\nEnd Sub\n");
         let error=xpscriptext::compile(&source).unwrap_err();
         assert!(error.contains(expected),"{error}");
     }

@@ -82,6 +82,13 @@ impl Parser {
         while self.sym('.'){fields.push(self.name()?);}
         Ok(fields)
     }
+    // The opening dot has already been consumed. The root indices are
+    // retained as expressions and evaluated once when constructing the alias.
+    fn indexed_member(&mut self,name:String,indices:Vec<Expr>)->Res<Expr>{
+        let path=self.member_path()?;
+        let terminal=if self.peek()==&Kind::Sym('('){Some(self.args()?)}else{None};
+        Ok(Expr::IndexedMember(name,indices,path,terminal))
+    }
     fn ty(&mut self) -> Res<Ty> {
         self.need_word("as")?;
         match self.take() {
@@ -335,8 +342,14 @@ impl Parser {
             }else if self.peek()==&Kind::Sym('('){
                 let indices=self.args()?;
                 if indices.is_empty(){return self.err("array assignment requires subscripts");}
-                self.need_sym('=')?;
-                Stmt::ArrayAssign{name:n,indices,value:self.expr(0)?}
+                if self.sym('.'){
+                    let target=self.indexed_member(n,indices)?;
+                    self.need_sym('=')?;
+                    Stmt::IndexedMemberAssign(target,self.expr(0)?)
+                }else{
+                    self.need_sym('=')?;
+                    Stmt::ArrayAssign{name:n,indices,value:self.expr(0)?}
+                }
             }else{self.need_sym('=')?;Stmt::Assign(n,self.expr(0)?)}
         })
     }
@@ -440,7 +453,10 @@ impl Parser {
                     let path=self.member_path()?;
                     if self.peek()==&Kind::Sym('('){Expr::MemberIndex(s,path,self.args()?)}else{Expr::Member(s,path)}
                 }
-                else if self.peek() == &Kind::Sym('(') { Expr::Call(s, self.args()?) } else { Expr::Var(s) }
+                else if self.peek() == &Kind::Sym('(') {
+                    let args=self.args()?;
+                    if self.sym('.') {self.indexed_member(s,args)?}else{Expr::Call(s,args)}
+                }else{Expr::Var(s)}
             }
             Kind::Sym(c @ ('+' | '-')) => Expr::Unary(c.to_string(), Box::new(self.expr(13)?)),
             Kind::Sym('(') => { let e = self.expr(0)?; self.need_sym(')')?; e }
