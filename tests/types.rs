@@ -13,6 +13,9 @@ fn scalar_type_values_native(){
         ("tests/fixtures/reference-types/module-nested-type-value-copy.xps","Original\nStockholm\n11122\n10\n20\nStockholm\n"),
         ("examples/type-array-fields.xps","1\n2\n0\n6\n5\n8\n7\nTrue\n3\nTrue\n2\n0\n2\n9\n2\n5\n5\nTrue\nFalse\n"),
         ("examples/indexed-type-list-members.xps","1\n2\nchanged\n4\n11\noriginal\n3\n10\n12\n99\n2\n9\nFalse\n9\n11\n100\n"),
+        ("examples/type-array-values.xps","0\n1\noriginal\n10\n4\n12\n12\n0\n104\n103\n100\n4\n14\n13\n10\n9\n5\n1\n2\n0\n0\n9\n"),
+        ("examples/indexed-type-field-resize.xps","9\n3\n0\n"),
+        ("tests/fixtures/type-array-allocation-limit.xps","6\nTrue\n9\n"),
         ("examples/type-list-values.xps","original\n10\n3\n12\n2\na\nb\n4\n13\n9\nFalse\n10\nFalse\n11\n12\n1\n0\n"),
     ]{
         let path=Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
@@ -36,7 +39,6 @@ fn invalid_type_forms(){
         "Type Info\nX As Long\nEnd Type\nSub Main()\nDim a As Info\na.Missing=1\nEnd Sub",
         "Type Info\nX As Long\nEnd Type\nSub Main()\nDim a As Info\na=1\nEnd Sub",
         "Type Info\nX As Long\nEnd Type\nType Other\nX As Long\nEnd Type\nSub Main()\nDim a As Info\nDim b As Other\na=b\nEnd Sub",
-        "Type Info\nX As Long\nEnd Type\nSub Main()\nDim a(2) As Info\nEnd Sub",
         "Sub Main()\nDim a As Long\na.X=1\nEnd Sub",
     ]{
         assert!(xpscriptext::compile(source).is_err(),"{source}");
@@ -112,7 +114,7 @@ fn invalid_indexed_type_list_members(){
     for (body,expected) in [
         ("items(\"a\").Missing=1","unknown Type field"),
         ("items(\"a\").X.Bad=1","non-Type member"),
-        ("numbers(\"a\").X=1","indexed Type members require a declared Type list"),
+        ("numbers(\"a\").X=1","indexed Type members require a declared Type collection"),
         ("items(\"a\",\"b\").X=1","list indexing requires exactly one tag"),
         ("items(\"a\").X(1)=2","expected array Type field"),
         ("items(\"a\").Values=2","whole-array field assignment"),
@@ -120,6 +122,27 @@ fn invalid_indexed_type_list_members(){
         ("Call Change(items(\"a\").X)","ByRef indexed Type field type mismatch"),
     ]{
         let source=format!("{prefix}{body}\nEnd Sub\nSub Change(v As String)\nEnd Sub\n");
+        let error=xpscriptext::compile(&source).unwrap_err();
+        assert!(error.contains(expected),"{error}");
+    }
+}
+
+#[test]
+fn invalid_type_array_elements(){
+    let prefix="Type Info\nX As Long\nValues() As Long\nEnd Type\nType Other\nX As Long\nEnd Type\nSub Main()\nDim items(2) As Info\nDim others(2) As Other\nDim value As Info\nDim otherValue As Other\nDim scalar As Long\n";
+    for (body,expected) in [
+        ("items(1)=otherValue","Type assignment requires matching"),
+        ("items(1)=1","Type assignment requires matching"),
+        ("scalar=items(1)","Type assignment requires matching"),
+        ("items=others","array element type mismatch"),
+        ("items.X=1","collection Type members require an element"),
+        ("items(1).Missing=1","unknown Type field"),
+        ("ReDim items(1).X(2)","expected array Type field"),
+        ("ReDim items(1).Values(2) As String","ReDim cannot change the element type"),
+        ("Erase items(1).X","expected array Type field"),
+        ("Call Change(items(1))","Type assignment requires matching"),
+    ]{
+        let source=format!("{prefix}{body}\nEnd Sub\nSub Change(v As Other)\nEnd Sub\n");
         let error=xpscriptext::compile(&source).unwrap_err();
         assert!(error.contains(expected),"{error}");
     }

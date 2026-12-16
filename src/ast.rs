@@ -19,6 +19,8 @@ pub enum Expr {
 #[derive(Clone, Debug)]
 pub enum Stmt {
     IndexedMemberAssign(Expr, Expr),
+    IndexedMemberReDim { target:Expr, ty:Option<Ty>, bounds:Vec<(Expr,Expr)>, preserve:bool },
+    IndexedMemberErase(Expr),
     MemberAssign(String, Vec<String>, Expr),
     MemberArrayAssign(String, Vec<String>, Vec<Expr>, Expr),
     MemberReDim { name:String, path:Vec<String>, ty:Option<Ty>, bounds:Vec<(Expr,Expr)>, preserve:bool },

@@ -202,7 +202,7 @@ See docs/constants.md. Calls, Variant constants, Null/Empty and full reference p
 - [ ] 17d: Collection elements and Variant/object integration where reference semantics permit.
   - [x] 17d.1: Typed lists of Type values, value snapshots, deep ByVal list copies, indexed ByRef and ForAll member aliases. Native extension; Linux CI run 49880426923 passed; merged in PR #51.
   - [ ] 17d.2: Direct indexed member paths and typed arrays of Type values; bound aggregate allocations and verify reference behavior.
-    - [ ] 17d.2a: Direct Type list indexed member reads/writes, nested scalar array elements and ByRef/ByVal arguments. Linux CI pending.
-    - [ ] 17d.2b: Typed arrays of Type, indexed array member paths and aggregate allocation limits; remaining indexed field ReDim/Erase.
+    - [x] 17d.2a: Direct Type list indexed member reads/writes, nested scalar array elements and ByRef/ByVal arguments. Linux CI run 49887941668 passed; merged in PR #52.
+    - [ ] 17d.2b: Typed arrays of Type, indexed array member paths, bounded eager default expansion, typed ForAll and indexed field ReDim/Erase. Native extension; Linux CI pending. Type arrays inside Type fields and dynamic aggregate memory accounting remain deferred.
   - [ ] 17d.3: Variant/object integration; keep unsupported reference semantics explicit.
 - [ ] 17e: Pinned reference fixtures and executable differential verification.

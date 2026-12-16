@@ -117,6 +117,14 @@ fn align_text(s: &str, width: usize, right: bool) -> String {
 }
 
 fn builtin(name: &str, args: Vec<V>) -> V {
+    if matches!(name,"array"|"arrayappend"|"arraygetindex"|"arrayreplace"|"arrayunique"|"arrayslice"|"arraysplice"|"arraysort"|"join")
+        && args.iter().any(|value|match value{
+            V::Record(..)=>true,
+            V::Array(array)=>matches!(array.borrow().element,T::Record(_)),
+            _=>false,
+        }){
+        script_error(13,"scalar array functions do not support Type values");
+    }
     if name == "rnd" { return rnd(&args); }
     if name == "array" { return array_result(T::Variant,0,args); }
     if name == "arrayappend" { return array_append(&args); }

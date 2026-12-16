@@ -1,0 +1,87 @@
+Option Declare
+Option Base 1
+Type DetailInfo
+    Number As Long
+    Scores() As Long
+End Type
+Type PersonInfo
+    Name As String
+    Detail As DetailInfo
+End Type
+Public sharedItems(1) As PersonInfo
+Sub Main()
+    Dim people() As PersonInfo
+    Dim aliasItems() As PersonInfo
+    Dim person As PersonInfo
+    Dim count As Long
+    ReDim people(2)
+    Print people(1).Detail.Number
+    ReDim people(Key(count)).Detail.Scores(2)
+    Print count
+    people(1).Detail.Scores(1) = 10
+    people(1).Detail.Number = 3
+    people(1).Name = "original"
+    people(2) = people(1)
+    people(1).Name = "changed"
+    Call Bump(people(1).Detail.Scores(1))
+    person = people(2)
+    person.Detail.Scores(1) = 99
+    Print people(2).Name
+    Print people(2).Detail.Scores(1)
+    Call Touch(ByVal(people))
+    aliasItems = people
+    Call Touch(aliasItems)
+    Print people(1).Detail.Number
+    Print people(1).Detail.Scores(1)
+    ReDim Preserve people(3)
+    Print people(1).Detail.Scores(1)
+    Print people(3).Detail.Number
+    ForAll item In people
+        item.Detail.Number = item.Detail.Number + 100
+        Print item.Detail.Number
+    End ForAll
+    Print people(1).Detail.Number
+    Call Managed(people)
+    Print people(1).Detail.Number
+    sharedItems(1) = people(1)
+    Call Saved()
+    Call Saved()
+    Erase sharedItems
+    Print sharedItems(1).Detail.Number
+    Erase people(1).Detail.Scores
+    ReDim people(1).Detail.Scores(1)
+    Print people(1).Detail.Scores(1)
+    Erase people
+    Call CheckErased(aliasItems)
+End Sub
+Function Key(ByRef count As Long) As Long
+    count = count + 1
+    Key = 1
+End Function
+Sub Bump(ByRef value As Long)
+    value = value + 1
+End Sub
+Sub Touch(items() As PersonInfo)
+    Call Bump(items(1).Detail.Number)
+    Call Bump(items(1).Detail.Scores(1))
+End Sub
+Sub Managed(items() As PersonInfo)
+    On Error Resume Next
+    ForAll item In items
+        item.Detail.Number = item.Detail.Number + 10
+        Print item.Detail.Number
+    End ForAll
+    items(4).Detail.Number = 99
+    Print Err()
+    Call Bump(items(1).Detail.Number)
+End Sub
+Sub Saved()
+    Static savedItems(1) As PersonInfo
+    savedItems(1).Detail.Number = savedItems(1).Detail.Number + 1
+    Print savedItems(1).Detail.Number
+End Sub
+Sub CheckErased(items() As PersonInfo)
+    On Error Resume Next
+    Print UBound(items)
+    Print Err()
+End Sub

@@ -212,14 +212,16 @@ impl Graph {
                 }
                 let value=expr(collection,&scope.types,procs)?;
                 let mut inner=scope.clone();
-                if inner.types.insert(variable.clone(),Ty::Variant).is_some(){return Err(crate::debug::diagnostic(format!("duplicate ForAll alias {variable}")));}
+                let ty=scope.types.record_array_type(collection).unwrap_or(Ty::Variant);
+                if inner.types.insert(variable.clone(),ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate ForAll alias {variable}")));}
                 let snapshot=self.locals.len();self.locals.push(Ty::Variant);
                 let cursor=self.locals.len();self.locals.push(Ty::Long);
                 let alias=self.locals.len();self.locals.push(Ty::Variant);
                 inner.locals.insert(variable.clone(),alias);
                 inner.nested.extend([snapshot,cursor,alias]);
                 let test=self.alloc();let entry=self.alloc();
-                self.set(id,line,scope,format!("put(&__locals[{snapshot}],T::Variant,forall_snapshot({value})); put(&__locals[{cursor}],T::Long,V::Long(0));"),Edge::Next(test));
+                let snapshot_value=if matches!(ty,Ty::Record(_)){format!("record_forall_snapshot({value},T::{ty:?})")}else{format!("forall_snapshot({value})")};
+                self.set(id,line,scope,format!("put(&__locals[{snapshot}],T::Variant,{snapshot_value}); put(&__locals[{cursor}],T::Long,V::Long(0));"),Edge::Next(test));
                 self.test(test,line,&inner,format!("forall_advance(&__locals[{snapshot}],&__locals[{cursor}],&__locals[{alias}])"),entry,next);
                 self.nodes[test].after=next;
                 let mut loops=loops.to_vec();loops.push(LoopTarget{kind:LoopKind::ForAll,exit:next});

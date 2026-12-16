@@ -24,6 +24,12 @@ fn array_dimensions(bounds:Vec<(V,V)>)->(Vec<(i32,i32)>,usize){
     (result,total)
 }
 fn array_storage(element:T,total:usize)->Vec<V>{
+    // Bound eager default expansion before allocating any Type elements.
+    if let T::Record(id)=element{
+        if total.checked_mul(RECORD_DEFAULT_WEIGHTS[id]).is_none_or(|n|n>2_097_152){
+            script_error(6,"Type array default allocation limit exceeded");
+        }
+    }
     let mut data=Vec::new();
     data.try_reserve_exact(total).unwrap_or_else(|_|script_error(6,"array allocation failed"));
     data.resize_with(total,||default_value(element));
@@ -52,14 +58,14 @@ impl BasicArray {
 fn array_get(value:V,indices:Vec<V>)->V{
     let array=array_ref(&value);
     let array=array.borrow();
-    array.data[array.offset(&indices)].clone()
+    read_value(&array.data[array.offset(&indices)])
 }
 fn array_set(value:V,indices:Vec<V>,new_value:V){
     let array=array_ref(&value);
     let mut array=array.borrow_mut();
     let offset=array.offset(&indices);
-    // Nested arrays are deferred; avoiding reference cycles keeps ownership predictable.
-    if matches!(&new_value,V::Array(_)|V::List(_)|V::Record(..)){script_error(13,"nested array values are not supported");}
+    // Direct nested descriptors remain prohibited. Records transfer owned values.
+    if matches!(&new_value,V::Array(_)|V::List(_)){script_error(13,"nested array values are not supported");}
     let new_value=assign_value(array.element,new_value);
     array.data[offset]=new_value;
 }
@@ -126,7 +132,21 @@ fn array_snapshot(value:V)->Vec<V>{
     let array=array.borrow();
     array.allocated();
     if array.bounds.len()!=1{script_error(13,"ForAll supports only one-dimensional arrays");}
+    if matches!(array.element,T::Record(_)){script_error(13,"ForAll requires a declared Type array");}
     array.data.clone()
+}
+fn record_array_snapshot(value:V,element:T)->Vec<V>{
+    let array=array_ref(&value);
+    let array=array.borrow();
+    array.allocated();
+    if array.bounds.len()!=1{script_error(13,"ForAll supports only one-dimensional arrays");}
+    if array.element!=element{script_error(13,"array element type mismatch");}
+    array.data.iter().map(read_value).collect()
+}
+fn record_forall_snapshot(value:V,element:T)->V{
+    let data=record_array_snapshot(value,element);
+    let upper=data.len() as i32-1;
+    V::Array(Rc::new(RefCell::new(BasicArray{element,dynamic:false,bounds:vec![(0,upper)],data})))
 }
 fn forall_snapshot(value:V)->V{
     let data=array_snapshot(value);
@@ -140,7 +160,8 @@ fn forall_advance(snapshot:&Slot,cursor:&Slot,alias:&Slot)->bool{
     let array=array.borrow();
     let index=integer(&get(cursor)) as usize;
     if let Some(value)=array.data.get(index){
-        put(alias,T::Variant,value.clone());
+        let ty=if matches!(array.element,T::Record(_)){array.element}else{T::Variant};
+        put(alias,ty,read_value(value));
         put(cursor,T::Long,V::Long(index as i64+1));
         true
     }else{false}

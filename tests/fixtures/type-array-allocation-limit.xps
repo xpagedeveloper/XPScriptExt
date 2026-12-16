@@ -1,0 +1,12 @@
+Type Big
+    Values(0 To 1023,0 To 1023) As Long
+End Type
+Sub Main()
+    On Error Resume Next
+    Dim items() As Big
+    ReDim items(0 To 1)
+    Print Err()
+    Print IsArray(items)
+    Print UBound(items)
+    Print Err()
+End Sub

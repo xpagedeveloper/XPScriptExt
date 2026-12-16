@@ -83,3 +83,7 @@ Option Compare Case (default) and Option Compare NoCase set the default comparis
 For list membership and list-specific forms of `Erase`, see [Native Lists](lists.md). Indexed Erase is not supported for arrays.
 
 ForAll over a declared list uses live element aliases instead of the array value snapshot. See [Native Lists](lists.md).
+
+## User-defined Type elements
+
+Declared arrays of Type values support independent default elements, indexed member access, typed ByRef arguments, value-snapshot ForAll and deep ByVal copies. Scalar array-library operations do not support Type elements. See [Typed arrays of Type values](types.md#typed-arrays-of-type-values) for allocation limits and reference differences.
