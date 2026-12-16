@@ -56,7 +56,8 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         let mut scope = Scope::new();
         let mut params = Vec::new();
         for arg in &p.params {
-            if scope.insert(arg.name.clone(), arg.ty).is_some() { return Err(crate::debug::diagnostic(format!("duplicate parameter {}", arg.name))); }
+            if arg.array {scope.insert_array(&arg.name,arg.ty)?;}
+            else if scope.insert(arg.name.clone(), arg.ty).is_some() { return Err(crate::debug::diagnostic(format!("duplicate parameter {}", arg.name))); }
             params.push(format!("v_{}: Slot", arg.name));
         }
         let ret = if p.returns.is_some() {"V"} else {"()"};
@@ -162,7 +163,15 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             format!("array_erase(get(&v_{name}));")
         }
         Stmt::Assign(n, e) => {
-            if scope.array_type(n).is_some(){return Err(crate::debug::diagnostic("whole-array assignment requires a later array-value task"));}
+            if let Some(ty)=scope.array_type(n){
+                // Array values may come from a variable or a Variant-returning call.
+                if !matches!(e,Expr::Var(_)|Expr::Call(..)){return Err(crate::debug::diagnostic("whole-array assignment requires an array value"));}
+                if let Expr::Var(source)=e {
+                    if !scope.is_indexable(source){return Err(crate::debug::diagnostic("whole-array assignment requires an array value"));}
+                    if scope.array_type(source).is_some_and(|t|t!=ty){return Err(crate::debug::diagnostic("array element type mismatch"));}
+                }
+                return Ok(format!("put(&v_{n},T::Variant,array_checked({},T::{ty:?}));",expr(e,scope,procs)?));
+            }
             let ty = scope.get(n).ok_or_else(||crate::debug::diagnostic(format!("undeclared variable {n}")))?;
             if *ty != Ty::Variant && matches!(e,Expr::Null) { return Err(crate::debug::diagnostic("Null requires a Variant target")); }
             format!("put(&v_{n}, T::{ty:?}, {});", if *ty==Ty::Currency { currency_expr(e,scope,procs)? } else {expr_mode(e, scope, procs, *ty==Ty::Variant)?})
@@ -198,6 +207,15 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             }
             code.push('}');
             code
+        }
+        Stmt::ForAll{variable,collection,body}=>{
+            let value=expr(collection,scope,procs)?;
+            let depth=loops.len();
+            let mut inner=scope.clone();
+            if inner.insert(variable.clone(),Ty::Variant).is_some(){return Err(crate::debug::diagnostic(format!("duplicate ForAll alias {variable}")));}
+            let mut nested=loops.to_vec();nested.push(LoopKind::ForAll);
+            let code=emit_block(body,p,&mut inner,procs,&nested)?;
+            format!("'loop_{depth}: for __item in array_snapshot({value}).into_iter() {{\nset_source_line({line});\nlet v_{variable}=slot(__item);\n{code}}}")
         }
         Stmt::For{variable,start,end,step,body} => {
             if scope.array_type(variable).is_some(){return Err(crate::debug::diagnostic("For requires a scalar variable"));}
@@ -302,7 +320,22 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
         if p.params.len() != args.len() { return Err(crate::debug::diagnostic(format!("wrong argument count for {n}"))); }
         let mut result = Vec::new();
         for (param, arg) in p.params.iter().zip(args) {
+            if param.array {
+                if let Expr::Var(name)=arg {
+                    if !scope.is_indexable(name){return Err(crate::debug::diagnostic("array parameter requires an array value"));}
+                    if scope.array_type(name).is_some_and(|t|t!=param.ty){return Err(crate::debug::diagnostic("array parameter element type mismatch"));}
+                }
+                result.push(format!("slot(array_checked({},T::{:?}))",expr(arg,scope,procs)?,param.ty));
+                continue;
+            }
             if param.by_ref {
+                if let Expr::Call(name,indices)=arg {
+                    if scope.array_type(name).is_some()||(scope.get(name)==Some(&Ty::Variant)&&!procs.contains_key(name.as_str())&&crate::builtins::find(name).is_none()){
+                        if scope.array_type(name).is_some_and(|t|t!=param.ty){return Err(crate::debug::diagnostic("ByRef array element type mismatch"));}
+                        result.push(format!("element_slot(get(&v_{name}),{},T::{:?})",indices_code(indices,scope,procs)?,param.ty));
+                        continue;
+                    }
+                }
                 if let Expr::Var(name) = arg {
                     let ty = scope.get(name).ok_or_else(||crate::debug::diagnostic(format!("undeclared variable {name}")))?;
                     if scope.array_type(name).is_some()||*ty != param.ty { return Err(crate::debug::diagnostic(format!("ByRef type mismatch for {name}"))); }
