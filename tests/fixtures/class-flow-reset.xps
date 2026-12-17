@@ -1,0 +1,14 @@
+Class Counter
+    Public Amount As Long
+End Class
+Sub Main()
+    Dim count As Long
+Again:
+    Dim item As Counter
+    If count = 0 Then
+        Set item = New Counter
+        count = 1
+        GoTo Again
+    End If
+    Print item.Amount
+End Sub

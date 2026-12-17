@@ -1,0 +1,14 @@
+Class Counter
+    Public Amount As Long
+End Class
+Sub Main()
+    Dim first As Counter
+    Dim second As Counter
+    Set first = New Counter
+    Set second = first
+    GoTo UpdateAmount
+    Set second = Nothing
+UpdateAmount:
+    second.Amount = 42
+    Print first.Amount
+End Sub

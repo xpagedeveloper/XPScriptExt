@@ -229,5 +229,6 @@ Deferred by owner. Do not implement as part of 17e. See [recursive Type and Clas
 
 - [x] 18a: [Class declarations](docs/classes.md), field visibility metadata, forward and self references, collision checks and Linux AST comparison.
 - [x] 18b.1: Direct local Class slots, Nothing, Set, New, shared identity and scalar field visibility.
-- [ ] 18b.2: Flow lowering, static and module objects, object inspection, reference fields and cycle ownership.
+- [x] 18b.2a: Procedure-level Class references across jumps, GoSub, error handlers and Resume.
+- [ ] 18b.2b: Nested flow locals, static and module objects, object inspection, reference fields and cycle ownership.
 - [ ] 18c: Methods, lifecycle, properties and inheritance. Verify ByRef and graph-aware ByVal separately.

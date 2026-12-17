@@ -52,6 +52,7 @@ struct Graph {
     nodes:Vec<Node>,
     labels:HashMap<String,usize>,
     locals:Vec<Ty>,
+    object_declarations:String,
     ranges:usize,
     handlers:bool,
 }
@@ -131,7 +132,13 @@ impl Graph {
                 if !top{scope.nested.push(index);}
                 self.set(id,line,scope,format!("put(&__locals[{index}],T::Variant,array_new(T::{ty:?},{},{code}));",bounds.is_empty()),Edge::Next(next));
             }
-            Stmt::DimObject(..)=>return Err(crate::debug::diagnostic("Class locals in control-flow procedures are not supported yet")),
+            Stmt::DimObject(name,_)=>{
+                if !top{return Err(crate::debug::diagnostic("declare Class locals at procedure scope in control-flow procedures"));}
+                // Keep the handle across dispatches, but reset it on every visit to Dim.
+                let declaration=statement(s,line,p,&mut scope.types,procs,&[])?;
+                writeln!(self.object_declarations,"{declaration}").unwrap();
+                self.set(id,line,scope,format!("obj_{name}=None;"),Edge::Next(next));
+            }
             Stmt::Dim(name,ty)=>{
                 if p.static_locals{self.connect(id,line,scope,next);return Ok(());}
                 if scope.types.insert(name.clone(),*ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate variable {name}")));}
@@ -251,7 +258,7 @@ impl Graph {
         Ok(())
     }
     fn emit(&self)->Result<String,String> {
-        let mut out=String::new();
+        let mut out=self.object_declarations.clone();
         let initial=self.locals.iter().map(|t|format!("slot(default_value(T::{t:?}))")).collect::<Vec<_>>().join(",");
         writeln!(out,"let __locals: Vec<Slot> = vec![{initial}];").unwrap();
         writeln!(out,"let mut __ranges: Vec<Option<ForRange>> = vec![None;{}];",self.ranges).unwrap();
