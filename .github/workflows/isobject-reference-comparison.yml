@@ -8,6 +8,7 @@ on:
       - feature/class-instances
       - feature/class-control-flow
       - feature/class-storage
+      - feature/class-inspection
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,6 +44,11 @@ jobs:
           dll="$reference/src/XPScript.Compiler/bin/Release/net10.0/xpscriptc.dll"
           test -f "$dll"
           printf 'XPSCRIPT_REFERENCE_COMPILER=%s\n' "$dll" >> "$GITHUB_ENV"
+      - name: Measure AST Class inspection
+        run: |
+          output="$(mktemp -d)"
+          dotnet "$XPSCRIPT_REFERENCE_COMPILER" ast-compile tests/fixtures/class-inspection.xps -o "$output"
+          dotnet "$output/Generated.dll"
       - name: Compare reference and native executions
         run: cargo +stable test --locked --test reference_isobject -- --ignored --nocapture
       - name: Verify declaration-only Class fixture with AST and native compilers
