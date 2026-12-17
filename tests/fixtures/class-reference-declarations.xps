@@ -1,0 +1,20 @@
+Option Declare
+Class Node
+    Public NextNode As Node
+End Class
+Class First
+    Public NextNode As Second
+End Class
+Class Second
+    Public NextNode As First
+End Class
+Sub Main()
+    Dim root As Node
+    Dim other As First
+    Print IsObject(root)
+    Print TypeName(root)
+    Set root = Nothing
+    Set other = Nothing
+    Print IsObject(other)
+    Print TypeName(other)
+End Sub
