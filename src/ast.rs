@@ -17,7 +17,11 @@ pub enum Expr {
     Binary(String, Box<Expr>, Box<Expr>),
 }
 #[derive(Clone, Debug)]
+pub enum ObjectSource { New(String), Variable(String), Nothing }
+#[derive(Clone, Debug)]
 pub enum Stmt {
+    DimObject(String,usize),
+    SetObject(String,ObjectSource),
     IndexedMemberAssign(Expr, Expr),
     IndexedMemberReDim { target:Expr, ty:Option<Ty>, bounds:Vec<(Expr,Expr)>, preserve:bool },
     IndexedMemberErase(Expr),

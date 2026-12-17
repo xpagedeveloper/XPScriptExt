@@ -1,0 +1,9 @@
+Class Counter
+    Public Amount As Long
+End Class
+Sub Main()
+    Dim item As Counter
+    Set item = New Counter()
+    Set item = Nothing
+    Print item.Amount
+End Sub

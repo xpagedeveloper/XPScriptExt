@@ -361,7 +361,24 @@ impl Parser {
             }else if self.peek()==&Kind::Sym('('){
                 let bounds=self.array_bounds()?;
                 Stmt::DimArray{name,ty:self.ty()?,bounds}
+            }else if matches!(self.peek(),Kind::Word(s) if s=="as") &&
+                matches!(self.tokens.get(self.pos+1).map(|t|&t.kind),Some(Kind::Word(s)) if self.class_names.contains(s)){
+                self.need_word("as")?;
+                let class=self.name()?;
+                Stmt::DimObject(name,self.class_names.iter().position(|s|s==&class).unwrap())
             }else{Stmt::Dim(name,self.ty()?)}
+        } else if matches!(self.peek(),Kind::Word(s) if s=="set") &&
+            matches!(self.tokens.get(self.pos+1).map(|t|&t.kind),Some(Kind::Word(_))){
+            self.take();
+            let target=self.name()?;
+            self.need_sym('=')?;
+            let source=if self.word("nothing"){ObjectSource::Nothing}
+                else if self.word("new"){
+                    let class=self.name()?;
+                    if self.sym('('){self.need_sym(')')?;}
+                    ObjectSource::New(class)
+                }else{ObjectSource::Variable(self.name()?)};
+            Stmt::SetObject(target,source)
         } else if self.word("redim") {
             let preserve=self.word("preserve");
             let name=self.name()?;

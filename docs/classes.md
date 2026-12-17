@@ -21,4 +21,29 @@ End Sub
 
 Expected output is `OK`. Duplicate fields and class names are case-insensitive errors. Classes and Types share a type-name namespace. Recursive Type values remain invalid.
 
-Instance variables, Set, New, member access, methods, properties and lifecycle behavior are outside this declaration milestone. See the [object model design](recursive-type-class-design.md).
+## Local instances
+
+```vb
+Option Declare
+Class Counter
+    Public Amount As Long
+    Private Hidden As String
+End Class
+Sub Main()
+    Dim first As Counter
+    Dim second As Counter
+    Set first = New Counter
+    first.Amount = 7
+    Set second = first
+    second.Amount = 42
+    Print first.Amount
+    Set first = Nothing
+    Print second.Amount
+    Set first = New Counter
+    Print first.Amount
+End Sub
+```
+
+Output is 42, 42, then 0. Set shares the same field slots. Nothing is the initial state and releases only the assigned reference. New creates fresh default fields. Reading or writing through Nothing raises script error 91. Private fields and incompatible assignments fail compilation.
+
+This first implementation supports procedure-local references in direct lowering. Static locals, module objects, control-flow lowering with labels or error handlers, object parameters, methods and instantiation of classes containing reference fields remain unsupported. Reference counting releases the last handle. Object graphs need a cycle ownership policy before reference fields can hold instances. See [design](recursive-type-class-design.md).

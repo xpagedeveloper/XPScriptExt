@@ -6,6 +6,8 @@ use std::fmt::Write;
 
 #[derive(Clone,Default)]
 struct Scope {
+    classes:std::rc::Rc<Vec<ClassDecl>>,
+    objects:HashMap<String,usize>,
     records:std::rc::Rc<Vec<RecordDecl>>,
     types:HashMap<String,Ty>,
     constants:HashMap<String,constant::Value>,
@@ -23,7 +25,7 @@ impl Scope {
         scope.module_names=self.types.keys().chain(self.constants.keys()).cloned().collect();
         scope
     }
-    fn has_local(&self,n:&str)->bool{self.contains_key(n)&&!self.module_names.contains(n)}
+    fn has_local(&self,n:&str)->bool{self.objects.contains_key(n)||(self.contains_key(n)&&!self.module_names.contains(n))}
     fn hide_module(&mut self,n:&str){
         if self.module_names.remove(n){
             self.types.remove(n);
@@ -45,7 +47,20 @@ impl Scope {
         if self.insert(n.to_owned(),ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate variable {n}")));}
         self.lists.insert(n.to_owned());Ok(())
     }
+    fn field_slot(&self,name:&str,indices:&[usize])->String{
+        if self.objects.contains_key(name){
+            format!("obj_{name}.as_ref().unwrap_or_else(||script_error(91,\"Object variable not set\"))[{}].clone()",indices[0])
+        }else{format!("record_field(&v_{name},&{indices:?})")}
+    }
     fn member(&self,name:&str,path:&[String])->Result<(Vec<usize>,Ty,bool),String>{
+        if let Some(&id)=self.objects.get(name){
+            let [field]=path else{return Err(crate::debug::diagnostic("nested Class fields are not supported yet"));};
+            let (index,decl)=self.classes[id].fields.iter().enumerate().find(|(_,f)|&f.name==field)
+                .ok_or_else(||crate::debug::diagnostic(format!("unknown Class field {field}")))?;
+            if !decl.public{return Err(crate::debug::diagnostic(format!("private Class field {field}")));}
+            let ClassFieldType::Value(ty)=&decl.ty else{return Err(crate::debug::diagnostic("Class reference fields are not supported yet"));};
+            return Ok((vec![index],*ty,false));
+        }
         if self.list_type(name).is_some()||self.array_type(name).is_some(){
             return Err(crate::debug::diagnostic("collection Type members require an element value or ByRef alias"));
         }
@@ -127,6 +142,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     out.push_str(include_str!("encoding_runtime.rs"));
     out.push_str(include_str!("builtin_runtime.rs"));
     let mut module_scope=Scope::new();
+    module_scope.classes=std::rc::Rc::new(program.classes.clone());
     module_scope.records=std::rc::Rc::new(program.records.clone());
     for record in &program.records{
         if procs.contains_key(record.name.as_str()){
@@ -408,6 +424,31 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             scope.insert_list(name,*ty)?;
             format!("let v_{name}=slot(list_new(T::{ty:?}));")
         }
+        Stmt::DimObject(n,id)=>{
+            if p.static_locals{return Err(crate::debug::diagnostic("Static Class locals are not supported yet"));}
+            if scope.has_local(n){return Err(crate::debug::diagnostic(format!("duplicate variable {n}")));}
+            scope.hide_module(n);
+            scope.objects.insert(n.clone(),*id);
+            format!("let mut obj_{n}:Option<Rc<Vec<Slot>>>=None;")
+        }
+        Stmt::SetObject(n,source)=>{
+            let id=*scope.objects.get(n).ok_or_else(||crate::debug::diagnostic(format!("Set requires a Class variable {n}")))?;
+            let class=&scope.classes[id];
+            let value=match source{
+                ObjectSource::Nothing=>"None".to_owned(),
+                ObjectSource::Variable(other) if scope.objects.get(other)==Some(&id)=>format!("obj_{other}.clone()"),
+                ObjectSource::New(name) if name==&class.name=>{
+                    let mut fields=Vec::new();
+                    for field in &class.fields{
+                        let ClassFieldType::Value(ty)=&field.ty else{return Err(crate::debug::diagnostic("cannot instantiate Class with reference fields yet"));};
+                        fields.push(format!("slot(default_value(T::{ty:?}))"));
+                    }
+                    format!("Some(Rc::new(vec![{}]))",fields.join(","))
+                }
+                _=>return Err(crate::debug::diagnostic("incompatible Class assignment")),
+            };
+            format!("obj_{n}={value};")
+        }
         Stmt::Dim(n, ty) => {
             if p.static_locals{return Ok(String::new());}
             if scope.insert(n.clone(), *ty).is_some() { return Err(crate::debug::diagnostic(format!("duplicate variable {n}"))); }
@@ -487,7 +528,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             check_record_assignment(ty,e,scope,procs)?;
             if ty!=Ty::Variant&&matches!(e,Expr::Null){return Err(crate::debug::diagnostic("Null requires a Variant target"));}
             let value=if ty==Ty::Currency{currency_expr(e,scope,procs)?}else{expr_mode(e,scope,procs,ty==Ty::Variant)?};
-            format!("put(&record_field(&v_{name},&{indices:?}),T::{ty:?},{value});")
+            format!("put(&{},T::{ty:?},{value});",scope.field_slot(name,&indices))
         }
         Stmt::Assign(n, e) => {
             if let Some(ty)=scope.list_type(n){
@@ -694,7 +735,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
             format!("get(&v_{n})")
         }
         Expr::IndexedMember(..)=>{let (slot,_,_)=indexed_member_slot(e,scope,procs)?;format!("get(&{slot})")},
-        Expr::Member(name,field)=>{let (indices,_,_)=scope.member(name,field)?;format!("get(&record_field(&v_{name},&{indices:?}))")},
+        Expr::Member(name,field)=>{let (indices,_,_)=scope.member(name,field)?;format!("get(&{})",scope.field_slot(name,&indices))},
         Expr::MemberIndex(name,path,subscripts)=>{
             let (indices,_)=scope.array_member(name,path)?;
             format!("array_get(get(&record_field(&v_{name},&{indices:?})),{})",indices_code(subscripts,scope,procs)?)
@@ -780,7 +821,7 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
                 if let Expr::Member(name,field)=arg{
                     let (indices,ty,array)=scope.member(name,field)?;
                     if array||ty!=param.ty{return Err(crate::debug::diagnostic("ByRef Type field type mismatch"));}
-                    result.push(format!("record_field(&v_{name},&{indices:?})"));
+                    result.push(scope.field_slot(name,&indices));
                     continue;
                 }
                 if let Expr::Call(name,indices)=arg {
