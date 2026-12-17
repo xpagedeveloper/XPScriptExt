@@ -1,15 +1,15 @@
 use std::{fs,path::{Path,PathBuf},process::{Command,Output},time::{SystemTime,UNIX_EPOCH}};
 
 // Native and reference stdout are checked independently for every fixture.
-const POSITIVE:&[(&str,&str,&str)]=&[
+const POSITIVE:&[(&str,&str,Result<&str,&str>)]=&[
     // Owner-approved difference: native Type arrays eagerly initialize records.
-    ("isobject","True\nFalse\nTrue\nFalse\nTrue\nFalse\nFalse\nFalse\nFalse\n","True\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\n"),
-    ("type-value-copy","FIRST=Changed:99\nSECOND=Alice:40\n","FIRST=Changed:99\nSECOND=Alice:40\n"),
-    ("type-nested-value-copy","NAME=Fredrik\nCITY=Linkoping\nCODE=A\nVALUE=10\n","NAME=Fredrik\nCITY=Linkoping\nCODE=A\nVALUE=10\n"),
-    ("type-array-members","FIRST=99:changed\nSECOND=10:one\nBOUNDS=1:3\n","FIRST=99:changed\nSECOND=10:one\nBOUNDS=1:3\n"),
-    ("type-array-option-base","LOW=1\nHIGH=3\nFIRST=10\nLAST=30\n","LOW=1\nHIGH=3\nFIRST=10\nLAST=30\n"),
-    ("module-nested-type-value-copy","Original\nStockholm\n11122\n10\n20\nStockholm\n","Original\nStockholm\n11122\n10\n20\nStockholm\n"),
-    ("module-type-values","BUILD=XPScript:42\n","BUILD=XPScript:42\n"),
+    ("isobject","True\nFalse\nTrue\nFalse\nTrue\nFalse\nFalse\nFalse\nFalse\n",Ok("True\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\n")),
+    ("type-value-copy","FIRST=Changed:99\nSECOND=Alice:40\n",Ok("FIRST=Changed:99\nSECOND=:0\n")),
+    ("type-nested-value-copy","NAME=Fredrik\nCITY=Linkoping\nCODE=A\nVALUE=10\n",Err("Unsupported statement: ReDim first.Address.Detail.Values(1 To 2)")),
+    ("type-array-members","FIRST=99:changed\nSECOND=10:one\nBOUNDS=1:3\n",Err("Unsupported statement: first.Values(1) = 10")),
+    ("type-array-option-base","LOW=1\nHIGH=3\nFIRST=10\nLAST=30\n",Err("Unsupported statement: ReDim value.Values(3)")),
+    ("module-nested-type-value-copy","Original\nStockholm\n11122\n10\n20\nStockholm\n",Err("Unsupported statement: SourceCustomer.Scores(0) = 10")),
+    ("module-type-values","BUILD=XPScript:42\n",Ok("BUILD=XPScript:42\n")),
 ];
 const NEGATIVE:&[(&str,&str)]=&[("type-cycle-error","cyclic Type definition"),("type-array-nonconstant-bound-error","not a constant")];
 fn fixture(name:&str)->PathBuf{
@@ -59,20 +59,34 @@ fn differential_reference_types(){
         let executable=case.join(if cfg!(windows){"reference.exe"}else{"reference"});
         let compiled=Command::new("dotnet").arg(&dll).arg(&source).arg("-o")
             .arg(&executable).arg("--runtime=false").current_dir(&case).output().unwrap();
-        if !compiled.status.success(){
-            differences.push(format!("{name}: reference compile failed ({:?}): {}\n{}",compiled.status.code(),stdout(&compiled),stderr(&compiled)));
-            continue;
-        }
-        let reference=Command::new(&executable).current_dir(&case).output().unwrap();
+        let reference_output=match reference_expected{
+            Ok(expected_stdout)=>{
+                if compiled.status.code()!=Some(0)||!executable.is_file(){
+                    differences.push(format!("{name}: expected reference compile success, got {:?}: {} {}",compiled.status.code(),stdout(&compiled),stderr(&compiled)));
+                    None
+                }else{
+                    let reference=Command::new(&executable).current_dir(&case).output().unwrap();
+                    if reference.status.code()!=Some(0)||stdout(&reference)!=expected_stdout{
+                        differences.push(format!("{name}: expected reference stdout {expected_stdout:?}, got exit {:?}, stdout {:?}, stderr {:?}",reference.status.code(),stdout(&reference),stderr(&reference)));
+                    }
+                    Some(reference)
+                }
+            }
+            Err(diagnostic)=>{
+                if compiled.status.code()!=Some(2)||executable.exists()||
+                    !(stdout(&compiled).contains(diagnostic)||stderr(&compiled).contains(diagnostic))||
+                    !(stdout(&compiled).contains("XPS1012")||stderr(&compiled).contains("XPS1012")){
+                    differences.push(format!("{name}: expected reference compile rejection containing {diagnostic:?}, got {:?}: {} {}",compiled.status.code(),stdout(&compiled),stderr(&compiled)));
+                }
+                None
+            }
+        };
         for debug in [false,true]{
             let actual=native(&source,debug);
-            println!("{name}, debug={debug}: reference exit {:?}, native exit {:?}",
-                reference.status.code(),actual.status.code());
-            if reference.status.code()!=Some(0)||actual.status.code()!=Some(0)||
-                stdout(&reference)!=reference_expected||stdout(&actual)!=expected{
-                differences.push(format!("{name}, debug={debug}: reference exit {:?}, stdout {:?}, stderr {:?}; native exit {:?}, stdout {:?}, stderr {:?}",
-                    reference.status.code(),stdout(&reference),stderr(&reference),
-                    actual.status.code(),stdout(&actual),stderr(&actual)));
+            println!("{name}, debug={debug}: reference compile exit {:?}, reference run exit {:?}, native exit {:?}",
+                compiled.status.code(),reference_output.as_ref().and_then(|out|out.status.code()),actual.status.code());
+            if actual.status.code()!=Some(0)||stdout(&actual)!=expected{
+                differences.push(format!("{name}, debug={debug}: expected native stdout {expected:?}, got exit {:?}, stdout {:?}, stderr {:?}",actual.status.code(),stdout(&actual),stderr(&actual)));
             }
         }
     }
@@ -90,7 +104,9 @@ fn differential_reference_types(){
             if reference.status.code()!=Some(0)||!executable.is_file(){
                 differences.push(format!("{name}: expected reference compile success and executable, got {:?}: {}",reference.status.code(),stderr(&reference)));
             }
-        }else if !reference.status.code().is_some_and(|code|code!=0)||executable.exists(){
+        }else if reference.status.code()!=Some(2)||executable.exists()||
+            !(stdout(&reference).contains("Fixed Type array bounds must be integer constants")||stderr(&reference).contains("Fixed Type array bounds must be integer constants"))||
+            !(stdout(&reference).contains("XPS1012")||stderr(&reference).contains("XPS1012")){
             differences.push(format!("{name}: expected reference rejection without executable, got {:?}: {}",reference.status.code(),stderr(&reference)));
         }
         for debug in [false,true]{

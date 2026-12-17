@@ -207,7 +207,7 @@ See docs/constants.md. Calls, Variant constants, Null/Empty and full reference p
   - [x] 17d.3: Variant/object integration; keep unsupported reference semantics explicit.
     - [x] 17d.3a: Verify scalar Variant fields, descriptor bounds, rejected scalar writes and direct Type/Variant diagnostics in Linux CI. Passed run 49923737706, PR #54.
     - [x] 17d.3b: IsObject classification for Type values, scalars and arrays. Reference run 50011548511 identified two owner-approved differences for default Type-array elements (including Variant descriptor access). Exact per-implementation regression expectations added; Linux compiler run 50012361739 and reference run 50012361727 passed; merged in PR #56.
-- [ ] 17e: Pinned reference fixtures and executable differential verification. Six unchanged positive reference fixtures, IsObject extension fixture and two invalid declaration fixtures. Linux compiler run 50015776598 passed; reference run 50015776743 confirmed compile acceptance of a cyclic Type. Retain native rejection and verify the reference compile-only difference; updated CI pending.
+- [ ] 17e: Pinned reference fixtures and executable differential verification. Six unchanged positive reference fixtures, IsObject extension fixture and two invalid declaration fixtures. Linux compiler run 50015776598 passed; reference run 50015776743 confirmed compile acceptance of a cyclic Type. Linux compiler run 50023742518 passed. Reference run 50023742401 established scalar copy output mismatch, four unsupported Type array/member statements, and confirmed rejection of nonconstant bounds. Assert the observed reference outcomes separately without relaxing native expectations; updated CI pending.
 
 ## Deferred Task 17f: Recursive Types and object model design
 

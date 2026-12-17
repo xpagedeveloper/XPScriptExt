@@ -148,3 +148,5 @@ A Variant can hold the descriptor of a Type array. Bounds remain accessible. Wri
 See [Type reference parity](reference-type-parity.md) for executable comparison scope and remaining differences.
 
 Recursive Type support and Class reference semantics are deferred. See [recursive Type and Class design](recursive-type-class-design.md). Current cyclic Type rejection remains in force.
+
+Pinned reference execution in run 50023742401 also found a scalar Type copy mismatch and four unsupported array-member statements in the reference compiler. Native value-copy and array-field semantics are retained; see [Type reference parity](reference-type-parity.md).

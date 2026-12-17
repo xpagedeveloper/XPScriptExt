@@ -13,7 +13,21 @@ Reference revision: [394720a6](https://github.com/xpagedeveloper/XPscript/tree/3
 - Invalid declarations: type-cycle-error and type-array-nonconstant-bound-error.
 - IsObject: native extension fixture with the two owner-approved default Type-array element differences from PR #56.
 
-Positive cases check exact stdout and exit code 0 for each compiler, with native normal and debug modes. Negative cases require native rejection with specific diagnostic categories. For nonconstant bounds, reference rejection without an executable is expected but remains unverified. Run 50015776743 confirmed reference compile success for the cyclic Type fixture; the test now asserts that compile-only outcome without executing the reference binary. Native cycle rejection remains required until the deferred recursive Type design is implemented. No claim is made about reference execution of cyclic values. Diagnostic text need not match across compilers. Linux compiler run 50015776598 passed; reference run 50015776743 failed on the cycle compile expectation. Updated comparison CI is pending; the earlier IsObject comparison passed in run 50012361727.
+Native positive cases check exact stdout and exit code 0 in normal and debug modes, even when reference compilation fails. Reference outcomes are independently asserted, including the exact observed stdout or compile exit 2, diagnostic XPS1012, specific rejected statement and absence of an executable. Run 50023742518 passed all native tests; reference run 50023742401 established the following baseline differences.
+
+| Fixture | Pinned XPscript outcome | Native contract |
+| --- | --- | --- |
+| isobject | Two default Type-array element results are False | True, owner-approved |
+| type-value-copy | SECOND=:0 after assignment | SECOND=Alice:40 |
+| type-nested-value-copy | Rejects nested ReDim | Deep value copy |
+| type-array-members | Rejects indexed field assignment | Typed array fields |
+| type-array-option-base | Rejects field ReDim | Option Base preserved |
+| module-nested-type-value-copy | Rejects indexed module field assignment | Detached nested value copy |
+| module-type-values | BUILD=XPScript:42 | Same output |
+| type-cycle-error | Compiles; runtime not executed | Rejects until deferred 17f |
+| type-array-nonconstant-bound-error | Exit 2, XPS1012, nonconstant bound diagnostic | Rejects |
+
+These baseline differences do not relax native semantics or imply that the reference implementation is fixed. Native negative cases require their existing diagnostic categories in both modes. Updated CI is pending.
 
 ## Intentional differences and open boundaries
 
