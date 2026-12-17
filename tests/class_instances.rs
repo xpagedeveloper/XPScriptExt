@@ -4,6 +4,7 @@ use std::process::Command;
 fn shared_identity_and_nothing(){
     for debug in [false,true]{
         for (file,expected,code) in [("class-inspection","True\nOBJECT\n9\nTrue\nCOUNTER\n34\nTrue\nOBJECT\n9\n",0),
+            ("class-reference-declarations","True\nOBJECT\nTrue\nOBJECT\n",0),
             ("class-inspection-storage","True\nOBJECT\n9\nCOUNTER\n34\nOBJECT\n9\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\n",0),
             ("class-instances","42\n42\n0\n",0),("class-nothing","",1),
             ("class-flow","42\n91\n42\n91\n42\n",0),("class-flow-reset","",1),
