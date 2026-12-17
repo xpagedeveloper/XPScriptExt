@@ -1,5 +1,11 @@
 # Type reference parity
 
+## Active AST reference
+
+The owner selected XPscript branch `investigate-ast-compiler`, pinned to [eb47a06](https://github.com/xpagedeveloper/XPscript/tree/eb47a0680091334edabee8f566db6dd0c6c0beb0). Use explicit `ast-compile source.xps -o output` and execute `dotnet output/Generated.dll`. Existing native expected outputs are unchanged. Legacy observations below are historical only; AST comparisons are pending. New differences fail the comparison until reviewed and documented. Never degrade native correctness, functionality, safety, validation or performance to match the reference.
+
+## Historical legacy baseline
+
 Reference revision: [394720a6](https://github.com/xpagedeveloper/XPscript/tree/394720a6a7fd7ee3c9be1dba78d051682758306f). The reference repository is read-only. The Linux workflow builds a detached temporary checkout and executes copies of fixtures in isolated temporary directories.
 
 ## Comparison scope
@@ -27,7 +33,7 @@ Native positive cases check exact stdout and exit code 0 in normal and debug mod
 | type-cycle-error | Compiles; runtime not executed | Rejects until deferred 17f |
 | type-array-nonconstant-bound-error | Exit 2, XPS1012, nonconstant bound diagnostic | Rejects |
 
-These baseline differences do not relax native semantics or imply that the reference implementation is fixed. Native negative cases require their existing diagnostic categories in both modes. Updated CI is pending.
+These baseline differences do not relax native semantics or imply that the reference implementation is fixed. Native negative cases require their existing diagnostic categories in both modes. These observations concern only the legacy compiler; they are not AST expectations.
 
 ## Intentional differences and open boundaries
 

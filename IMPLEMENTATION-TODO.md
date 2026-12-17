@@ -220,3 +220,7 @@ See docs/constants.md. Calls, Variant constants, Null/Empty and full reference p
 - [ ] 17f.7: Reference comparisons, documentation and regression tests.
 
 Deferred by owner. Do not implement as part of 17e. See [recursive Type and Class design](docs/recursive-type-class-design.md).
+
+## AST reference migration
+
+- [ ] Re-run Type and List differential comparisons against XPscript `investigate-ast-compiler` at eb47a0680091334edabee8f566db6dd0c6c0beb0 using explicit AST compilation. Preserve historical legacy evidence, native expected outputs and owner-approved improvements. Review new AST differences before recording separate expectations. CI pending.

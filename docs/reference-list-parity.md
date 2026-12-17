@@ -1,5 +1,11 @@
 # Reference list parity
 
+## Active AST reference
+
+Use branch `investigate-ast-compiler` pinned to [eb47a06](https://github.com/xpagedeveloper/XPscript/tree/eb47a0680091334edabee8f566db6dd0c6c0beb0). The harness explicitly invokes `ast-compile source.xps -o output` and runs `dotnet output/Generated.dll`. The six existing fixtures and native assertions are retained. The new AST comparison is pending. All source-audit and execution evidence below refers to the historical legacy revision unless explicitly stated otherwise. The workflow now also runs on `feature/type-reference-parity`.
+
+## Historical legacy reference
+
 Pinned reference: [XPscript commit 394720a6a7fd7ee3c9be1dba78d051682758306f](https://github.com/xpagedeveloper/XPscript/tree/394720a6a7fd7ee3c9be1dba78d051682758306f). The reference repository is read-only.
 
 ## Source audit
@@ -24,7 +30,7 @@ The ordinary Rust test suite executes these fixtures in normal and debug modes. 
 
 ## Executable comparison
 
-Use an already-built XPscript compiler DLL from the pinned revision and an installed .NET 10 runtime. The harness neither checks out nor builds the reference repository. It copies fixture inputs into isolated temporary directories and compiles reference executables there, using the reference compiler's documented -o and --runtime=false arguments. It compares exact process exit codes and stdout (CRLF normalized), printing both diagnostics for negative cases. A reference compile failure, output difference, or exit-code difference fails the test. Diagnostics are reported, not compared byte for byte because formatting differs.
+Use an already-built XPscript compiler DLL from the pinned revision and an installed .NET 10 runtime. The harness neither checks out nor builds the reference repository. It copies fixture inputs into isolated temporary directories and compiles reference executables there, historically using the legacy compiler's documented -o and --runtime=false arguments. It compares exact process exit codes and stdout (CRLF normalized), printing both diagnostics for negative cases. A reference compile failure, output difference, or exit-code difference fails the test. Diagnostics are reported, not compared byte for byte because formatting differs.
 
 ```bash
 export XPSCRIPT_REFERENCE_COMPILER=/absolute/path/to/xpscriptc.dll

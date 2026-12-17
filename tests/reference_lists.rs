@@ -55,7 +55,7 @@ impl Drop for Temp{fn drop(&mut self){let _=fs::remove_dir_all(&self.0);}}
 // Use a prebuilt reference compiler. All input copies and output artifacts
 // live in an isolated temporary directory, never in the reference repository.
 #[test]
-#[ignore = "requires a prebuilt pinned XPscript compiler and .NET 10"]
+#[ignore = "requires the pinned XPscript AST compiler and .NET 10"]
 fn differential_reference_lists(){
     let dll=fs::canonicalize(std::env::var_os("XPSCRIPT_REFERENCE_COMPILER")
         .expect("set XPSCRIPT_REFERENCE_COMPILER to the pinned xpscriptc.dll")).unwrap();
@@ -69,14 +69,15 @@ fn differential_reference_lists(){
         fs::create_dir(&case).unwrap();
         let source=case.join(format!("{name}.xps"));
         fs::copy(fixture(name),&source).unwrap();
-        let executable=case.join(if cfg!(windows){"reference.exe"}else{"reference"});
-        let compiled=Command::new("dotnet").arg(&dll).arg(&source).arg("-o")
-            .arg(&executable).arg("--runtime=false").current_dir(&case).output().unwrap();
-        if !compiled.status.success(){
+        let output_dir=case.join("reference");
+        let executable=output_dir.join("Generated.dll");
+        let compiled=Command::new("dotnet").arg(&dll).arg("ast-compile").arg(&source).arg("-o")
+            .arg(&output_dir).current_dir(&case).output().unwrap();
+        if !compiled.status.success()||!executable.is_file(){
             differences.push(format!("{name}: reference compile failed ({:?}): {}\n{}",compiled.status.code(),stdout(&compiled),stderr(&compiled)));
             continue;
         }
-        let reference=Command::new(&executable).current_dir(&case).output().unwrap();
+        let reference=Command::new("dotnet").arg(&executable).current_dir(&case).output().unwrap();
         for debug in [false,true]{
             let actual=native(&source,debug);
             println!("{name}, debug={debug}: reference exit {:?}, native exit {:?}",
