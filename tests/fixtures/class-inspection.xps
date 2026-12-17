@@ -1,0 +1,18 @@
+Option Declare
+Class Counter
+    Public Amount As Long
+End Class
+Sub Main()
+    Dim item As Counter
+    Print IsObject(item)
+    Print TypeName(item)
+    Print DataType(item)
+    Set item = New Counter
+    Print IsObject(item)
+    Print TypeName(item)
+    Print DataType(item)
+    Set item = Nothing
+    Print IsObject(item)
+    Print TypeName(item)
+    Print DataType(item)
+End Sub

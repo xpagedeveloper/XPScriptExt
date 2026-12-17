@@ -1,0 +1,32 @@
+Class Counter
+    Public Amount As Long
+End Class
+Dim sharedCounter As Counter
+Sub Main()
+    Static saved As Counter
+    On Error GoTo Failed
+    Print IsObject(sharedCounter)
+    Print TypeName(sharedCounter)
+    Print DataType(sharedCounter)
+    Set sharedCounter = New Counter
+    Set saved = sharedCounter
+    Set sharedCounter = Nothing
+    If True Then
+        Dim inner As Counter
+        Set inner = saved
+        Print TypeName(inner)
+        Print DataType(inner)
+    End If
+    Print TypeName(sharedCounter)
+    Print DataType(sharedCounter)
+    Print IsScalar(saved)
+    Print IsArray(saved)
+    Print IsNull(sharedCounter)
+    Print IsEmpty(sharedCounter)
+    Print IsUnknown(sharedCounter)
+    Print IsNumeric(saved)
+    Print IsDate(saved)
+    Exit Sub
+Failed:
+    Print Err
+End Sub

@@ -2,7 +2,7 @@
 
 Use `Static name As type`, `Static name(bounds) As type` or `Static name List As type` in a procedure, including inside structured blocks. Static names have procedure scope, even when the declaring block is not entered. Scalars, fixed arrays, dynamic arrays and lists retain their values between calls, including recursive calls. Each procedure owns its own slots, initialized once on first entry. Normal Dim locals retain their existing behavior in non-static procedures. In a Static Sub or Static Function, local Dim declarations use the same persistent slots as individual Static declarations. Parameters and function results retain their per-call behavior. ByRef uses ordinary scalar, array-element or list-element aliases. See [Native Lists](lists.md). Fixed bounds are compile-time expressions using module constants and earlier procedure-level constants. Earlier constants in the enclosing lexical scope can be used; later constants and constants in unrelated blocks are not visible to static bounds.
 
-References: [HCL Dim statement](https://help.hcl-software.com/dom_designer/10.0.1/basic/LSAZ_DIM_STATEMENT.html), [XPscript Variant static fixture](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/samples/variant-global-static-empty.xps).
+References: [XPscript Variant static fixture](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/samples/variant-global-static-empty.xps).
 
 Static declarations may shadow module symbols for the entire procedure. See [Name resolution](name-resolution.md). Full reference parity remains pending. The pinned XPscript reference discovers static locals across the whole body in [CoreCompatibilityTranspiler.cs](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/src/XPScript.Compiler/CoreCompatibilityTranspiler.cs) (DiscoverStaticLocals, TransformCoreLine, RewriteStaticNames). XPScriptExt follows procedure scope and declaration removal, but retains checked fixed array allocation rather than the reference's dynamic static array descriptor.
 
@@ -103,7 +103,7 @@ Expected output:
 
 ## Static procedure modifiers
 
-See [HCL Sub](https://help.hcl-software.com/dom_designer/10.0.1/basic/LSAZ_SUB_STATEMENT.html) and [HCL Function](https://help.hcl-software.com/dom_designer/11.0.1/basic/LSAZ_FUNCTION_STATEMENT.html). The initial implementation retains explicit local declarations, not parameter or result slots.
+The initial implementation retains explicit local declarations, not parameter or result slots.
 
 ```xps
 Option Declare

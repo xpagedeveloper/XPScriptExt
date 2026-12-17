@@ -11,7 +11,7 @@ Reference: XPscript commit `394720a6a7fd7ee3c9be1dba78d051682758306f` (read-only
 
 ## Pinned fixtures
 
-The four files in tests/fixtures/reference-state copied from the reference samples are unchanged source text. The regression harness tests them with XPScriptExt in normal and debug modes. Expected values are derived from the source and inspected runtime behavior, not captured from a reference executable. Reference execution is still required before claiming differential parity.
+The four fixtures in tests/fixtures/reference-state use the reference samples. The constants fixture uses a neutral application path and matching constant name. The regression harness tests them with XPScriptExt in normal and debug modes. Expected values are derived from the source and inspected runtime behavior, not captured from a reference executable. Reference execution is still required before claiming differential parity.
 
 | Reference sample | Expected behavior |
 | --- | --- |

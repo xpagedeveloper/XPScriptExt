@@ -4,7 +4,7 @@ A new BASIC-style native compiler written in Rust, using [XPscript](https://gith
 
 ## Language reference
 
-The primary BASIC language reference is [HCL Domino Designer 14.0.0 LotusScript Language Reference](https://help.hcl-software.com/dom_designer/14.0.0/basic/LSAZ_CHAPTER_7_STATEMENTS_BUILTIN_FUNCTIONS_SUBS_DATA_TYPES_AND_DIRECTIVES.html). XPscript remains the read-only compatibility reference for its extensions, CLI, runtime APIs and intentional deviations from LotusScript. See the implementation TODO for compatibility rules.
+XPscript is the read-only compatibility reference for language behavior, extensions, CLI and runtime APIs. See the implementation TODO for compatibility rules.
 
 ## Bootstrap
 

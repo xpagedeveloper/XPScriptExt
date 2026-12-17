@@ -8,6 +8,7 @@ on:
       - feature/class-instances
       - feature/class-control-flow
       - feature/class-storage
+      - feature/class-inspection
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,6 +44,18 @@ jobs:
           dll="$reference/src/XPScript.Compiler/bin/Release/net10.0/xpscriptc.dll"
           test -f "$dll"
           printf 'XPSCRIPT_REFERENCE_COMPILER=%s\n' "$dll" >> "$GITHUB_ENV"
+      - name: Check Class inspection with independent expected outputs
+        run: |
+          set -euo pipefail
+          output="$(mktemp -d)"
+          source=tests/fixtures/class-inspection.xps
+          dotnet "$XPSCRIPT_REFERENCE_COMPILER" ast-compile "$source" -o "$output"
+          dotnet "$output/Generated.dll" > "$output/ast"
+          cargo +stable run --locked --bin xpscriptext -- run "$source" > "$output/native"
+          printf 'False\nEMPTY\n0\nTrue\nXPCOUNTER\n9\nFalse\nEMPTY\n0\n' > "$output/expected-ast"
+          printf 'True\nOBJECT\n9\nTrue\nCOUNTER\n34\nTrue\nOBJECT\n9\n' > "$output/expected-native"
+          diff -u "$output/expected-ast" "$output/ast"
+          diff -u "$output/expected-native" "$output/native"
       - name: Compare reference and native executions
         run: cargo +stable test --locked --test reference_isobject -- --ignored --nocapture
       - name: Verify declaration-only Class fixture with AST and native compilers

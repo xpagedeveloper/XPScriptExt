@@ -35,7 +35,7 @@ Reuse the existing owned record field vector and slot aliases if sufficient. An 
 
 ## Class reference semantics (future milestone)
 
-Classes have fields, methods, constructors/destructors, visibility, properties, and inheritance subject to reference verification. Assignment shares object identity; Set and New syntax are to be verified against XPscript and HCL. ByRef aliases the variable slot. Explicit ByVal deep object copies are an owner-selected extension rather than conventional reference-copy semantics. A graph-aware clone must preserve internal sharing and cycles without sharing mutable state with the original. Specify lifecycle, destructor ordering, resource ownership and failure behavior before implementing.
+Classes have fields, methods, constructors/destructors, visibility, properties, and inheritance subject to reference verification. Assignment shares object identity; Set and New syntax are to be verified against XPscript. ByRef aliases the variable slot. Explicit ByVal deep object copies are an owner-selected extension rather than conventional reference-copy semantics. A graph-aware clone must preserve internal sharing and cycles without sharing mutable state with the original. Specify lifecycle, destructor ordering, resource ownership and failure behavior before implementing.
 
 Rc<RefCell<Object>> with nullable references is a candidate representation, not a final memory-management decision. Strong reference cycles must not leak: evaluate ownership and cycle collection, rather than arbitrarily converting strong language references to Weak. Preserve safe Rust and existing runtime error rules.
 
