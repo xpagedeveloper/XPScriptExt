@@ -43,3 +43,17 @@ fn reject_invalid_set_and_private_access(){
         assert!(err.contains(expected),"{err}");
     }
 }
+
+#[test]
+fn reject_instantiation_of_reference_graphs_until_cycle_ownership_is_defined(){
+    for declarations in [
+        "Class Node\nPublic NextNode As Node\nEnd Class",
+        "Class First\nPublic NextNode As Second\nEnd Class\nClass Second\nPublic NextNode As First\nEnd Class",
+    ]{
+        let source=format!("{declarations}\nSub Main()\nDim root As {}\nSet root = New {}\nEnd Sub\n",
+            if declarations.starts_with("Class Node"){"Node"}else{"First"},
+            if declarations.starts_with("Class Node"){"Node"}else{"First"});
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains("cannot instantiate Class with reference fields yet"),"{err}");
+    }
+}
