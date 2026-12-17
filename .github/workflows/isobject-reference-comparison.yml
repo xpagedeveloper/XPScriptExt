@@ -7,6 +7,7 @@ on:
       - feature/class-declarations
       - feature/class-instances
       - feature/class-control-flow
+      - feature/class-storage
   workflow_dispatch:
 permissions:
   contents: read
@@ -70,6 +71,17 @@ jobs:
         run: |
           set -euo pipefail
           source=tests/fixtures/class-jump.xps
+          output="$(mktemp -d)"
+          dotnet "$XPSCRIPT_REFERENCE_COMPILER" ast-compile "$source" -o "$output"
+          printf '42\n' > "$output/expected"
+          dotnet "$output/Generated.dll" > "$output/ast"
+          cargo +stable run --locked --bin xpscriptext -- run "$source" > "$output/native"
+          diff -u "$output/expected" "$output/ast"
+          diff -u "$output/expected" "$output/native"
+      - name: Verify module Class storage fixture with AST and native compilers
+        run: |
+          set -euo pipefail
+          source=tests/fixtures/class-storage.xps
           output="$(mktemp -d)"
           dotnet "$XPSCRIPT_REFERENCE_COMPILER" ast-compile "$source" -o "$output"
           printf '42\n' > "$output/expected"

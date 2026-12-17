@@ -46,6 +46,8 @@ End Sub
 
 Output is 42, 42, then 0. Set shares the same field slots. Nothing is the initial state and releases only the assigned reference. New creates fresh default fields. Reading or writing through Nothing raises script error 91. Private fields and incompatible assignments fail compilation.
 
-Procedure-level Class variables retain their handles across GoTo, GoSub, Return and error handling. Executing Dim again resets that variable to Nothing. An error handler can assign a valid reference and retry the failed statement with Resume. Declare Class variables outside nested blocks in procedures using control-flow lowering.
+Procedure-level Class variables retain their handles across GoTo, GoSub, Return and error handling. Executing Dim again resets that variable to Nothing. An error handler can assign a valid reference and retry the failed statement with Resume. Nested block declarations have separate slots. GoSub and error recovery retain references to the original objects, so field mutations remain visible.
 
-Static locals, module objects, object parameters, methods and instantiation of classes containing reference fields remain unsupported. Reference counting releases the last handle. Object graphs need a cycle ownership policy before reference fields can hold instances. See [design](recursive-type-class-design.md).
+Module Class variables are shared across procedures. Local declarations can shadow a module name. Static variables and Dim in Static procedures retain their references across calls. Set to Nothing clears only the assigned slot.
+
+Object parameters, methods and instantiation of classes containing reference fields remain unsupported. Reference counting releases the last handle. Object graphs need a cycle ownership policy before reference fields can hold instances. See [design](recursive-type-class-design.md).

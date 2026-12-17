@@ -53,6 +53,7 @@ struct Graph {
     labels:HashMap<String,usize>,
     locals:Vec<Ty>,
     object_declarations:String,
+    object_count:usize,
     ranges:usize,
     handlers:bool,
 }
@@ -133,11 +134,16 @@ impl Graph {
                 self.set(id,line,scope,format!("put(&__locals[{index}],T::Variant,array_new(T::{ty:?},{},{code}));",bounds.is_empty()),Edge::Next(next));
             }
             Stmt::DimObject(name,_)=>{
-                if !top{return Err(crate::debug::diagnostic("declare Class locals at procedure scope in control-flow procedures"));}
+                if p.static_locals{self.connect(id,line,scope,next);return Ok(());}
                 // Keep the handle across dispatches, but reset it on every visit to Dim.
                 let declaration=statement(s,line,p,&mut scope.types,procs,&[])?;
-                writeln!(self.object_declarations,"{declaration}").unwrap();
-                self.set(id,line,scope,format!("obj_{name}=None;"),Edge::Next(next));
+                if top{
+                    writeln!(self.object_declarations,"{declaration}").unwrap();
+                }else{
+                    scope.types.nested_objects.insert(name.clone(),self.object_count);
+                    self.object_count+=1;
+                }
+                self.set(id,line,scope,format!("{}=None;",scope.types.object_place(name)),Edge::Next(next));
             }
             Stmt::Dim(name,ty)=>{
                 if p.static_locals{self.connect(id,line,scope,next);return Ok(());}
@@ -259,6 +265,7 @@ impl Graph {
     }
     fn emit(&self)->Result<String,String> {
         let mut out=self.object_declarations.clone();
+        writeln!(out,"let mut __nested_objects:NestedObjects=vec![None;{}];",self.object_count).unwrap();
         let initial=self.locals.iter().map(|t|format!("slot(default_value(T::{t:?}))")).collect::<Vec<_>>().join(",");
         writeln!(out,"let __locals: Vec<Slot> = vec![{initial}];").unwrap();
         writeln!(out,"let mut __ranges: Vec<Option<ForRange>> = vec![None;{}];",self.ranges).unwrap();
@@ -283,20 +290,20 @@ impl Graph {
                 Edge::ResumeMode(next)=>writeln!(out,"__handler.resume_mode(); __resume=None; __pc={next};").unwrap(),
                 Edge::Resume(mode)=>{
                     let destination=match mode {ResumeTarget::Current=>"frame.current".into(),ResumeTarget::Next=>"frame.after".into(),ResumeTarget::Label(label)=>target(label)?.to_string()};
-                    writeln!(out,"let frame=__resume.take().unwrap_or_else(||script_error(20,\"Resume without error\")); __pc={destination}; __ranges=frame.ranges; __gosub=frame.gosub; for (id,value) in frame.locals {{restore_local(&__locals[id],value);}} __handler.active=false; clear_error();").unwrap();
+                    writeln!(out,"let frame=__resume.take().unwrap_or_else(||script_error(20,\"Resume without error\")); __pc={destination}; __ranges=frame.ranges; __gosub=frame.gosub; __nested_objects=frame.objects; for (id,value) in frame.locals {{restore_local(&__locals[id],value);}} __handler.active=false; clear_error();").unwrap();
                 }
                 Edge::Jump(label)=>writeln!(out,"__pc={};",target(label)?).unwrap(),
                 Edge::GoSub{label,next,saved}=>{
                     let saved=saved.iter().map(|i|format!("({i},get(&__locals[{i}]))")).collect::<Vec<_>>().join(",");
-                    writeln!(out,"__gosub.push(({next},__ranges.clone(),vec![{saved}])); __pc={};",target(label)?).unwrap();
+                    writeln!(out,"__gosub.push(({next},__ranges.clone(),vec![{saved}],__nested_objects.clone())); __pc={};",target(label)?).unwrap();
                 }
-                Edge::Return=>out.push_str("let (resume,ranges,locals)=__gosub.pop().unwrap_or_else(||script_error(5,\"Return without GoSub\"));\n__ranges=ranges; for (id,value) in locals {restore_local(&__locals[id],value);} __pc=resume;\n"),
+                Edge::Return=>out.push_str("let (resume,ranges,locals,objects)=__gosub.pop().unwrap_or_else(||script_error(5,\"Return without GoSub\"));\n__ranges=ranges; __nested_objects=objects; for (id,value) in locals {restore_local(&__locals[id],value);} __pc=resume;\n"),
                 Edge::ForNext{range,name,ty,yes,no}=>writeln!(out,"let mut range=__ranges[{range}].expect(\"uninitialized For range\"); if let Some(value)=range.next() {{put(&v_{name},T::{ty:?},V::Long(value)); __ranges[{range}]=Some(range); __pc={yes};}} else {{__ranges[{range}]=Some(range); __pc={no};}}").unwrap(),
                 Edge::Stop=>out.push_str("break 'flow;\n"),
             }
             if guarded {
                 let locals=node.nested.iter().map(|i|format!("({i},get(&__locals[{i}]))")).collect::<Vec<_>>().join(",");
-                writeln!(out,"}});\nif let Err(error)=__result {{match __handler.capture(&error) {{ HandlerAction::Jump(target)=>{{__resume=Some(ResumeFrame{{current:{id},after:{},ranges:__ranges.clone(),locals:vec![{locals}],gosub:__gosub.clone()}}); __pc=target;}}, HandlerAction::Next=>__pc={}, HandlerAction::Propagate=>std::panic::resume_unwind(Box::new(error)),}}}}",node.after,node.after).unwrap();
+                writeln!(out,"}});\nif let Err(error)=__result {{match __handler.capture(&error) {{ HandlerAction::Jump(target)=>{{__resume=Some(ResumeFrame{{current:{id},after:{},ranges:__ranges.clone(),locals:vec![{locals}],objects:__nested_objects.clone(),gosub:__gosub.clone()}}); __pc=target;}}, HandlerAction::Next=>__pc={}, HandlerAction::Propagate=>std::panic::resume_unwind(Box::new(error)),}}}}",node.after,node.after).unwrap();
             }
             out.push_str("}\n");
         }
