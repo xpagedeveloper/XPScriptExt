@@ -1,7 +1,8 @@
 use std::{fs,path::{Path,PathBuf},process::{Command,Output},time::{SystemTime,UNIX_EPOCH}};
 
 const POSITIVE:&[(&str,&str)]=&[("isobject","True\nFalse\nTrue\nFalse\nTrue\nFalse\nFalse\nFalse\nFalse\n")];
-const NEGATIVE:&[(&str,&str,&str)]=&[];
+// Owner-approved difference: native Type arrays eagerly initialize record elements.
+const REFERENCE_EXPECTED:&str="True\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\n";
 fn fixture(name:&str)->PathBuf{
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/reference-types").join(format!("{name}.xps"))
 }
@@ -41,8 +42,7 @@ fn differential_reference_isobject(){
         SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos())));
     fs::create_dir(&dir.0).unwrap();
     let mut differences=Vec::new();
-    for (name,positive) in POSITIVE.iter().map(|(n,_)|(*n,true))
-        .chain(NEGATIVE.iter().map(|(n,_,_)|(*n,false))){
+    for &(name,expected) in POSITIVE{
         let case=dir.0.join(name);
         fs::create_dir(&case).unwrap();
         let source=case.join(format!("{name}.xps"));
@@ -59,11 +59,8 @@ fn differential_reference_isobject(){
             let actual=native(&source,debug);
             println!("{name}, debug={debug}: reference exit {:?}, native exit {:?}",
                 reference.status.code(),actual.status.code());
-            if !positive{
-                println!("reference diagnostic: {}\nnative diagnostic: {}",stderr(&reference),stderr(&actual));
-            }
-            if reference.status.success()!=positive||actual.status.success()!=positive||
-                reference.status.code()!=actual.status.code()||stdout(&reference)!=stdout(&actual){
+            if reference.status.code()!=Some(0)||actual.status.code()!=Some(0)||
+                stdout(&reference)!=REFERENCE_EXPECTED||stdout(&actual)!=expected{
                 differences.push(format!("{name}, debug={debug}: reference exit {:?}, stdout {:?}, stderr {:?}; native exit {:?}, stdout {:?}, stderr {:?}",
                     reference.status.code(),stdout(&reference),stderr(&reference),
                     actual.status.code(),stdout(&actual),stderr(&actual)));
