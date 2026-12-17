@@ -4,7 +4,7 @@ use std::{path::Path,process::Command};
 fn pinned_state_reference_fixtures(){
     let root=Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/reference-state");
     for (name,expected) in [
-        ("const-statements","NOTES_RUNTIME=C:\\Program Files\\HCL\\Notes\nTEXT_VALUE=hello\nINTEGER_VALUE=42\nLONG_VALUE=2147483648\nDOUBLE_VALUE=12.5\nBOOLEAN_VALUE=True\nINFERRED_INTEGER=7\nINFERRED_LONG=2147483648\nINFERRED_DOUBLE=3.25\nINFERRED_BOOLEAN=False\nCONST_STATEMENTS=OK\n"),
+        ("const-statements","APP_RUNTIME=C:\\Program Files\\Sample\\Runtime\nTEXT_VALUE=hello\nINTEGER_VALUE=42\nLONG_VALUE=2147483648\nDOUBLE_VALUE=12.5\nBOOLEAN_VALUE=True\nINFERRED_INTEGER=7\nINFERRED_LONG=2147483648\nINFERRED_DOUBLE=3.25\nINFERRED_BOOLEAN=False\nCONST_STATEMENTS=OK\n"),
         ("module-globals","GLOBALCOUNT=2\nGLOBALNAME=XPScript\nGLOBALENABLED=True\n"),
         ("variant-global-static-empty","GLOBAL_TYPE=EMPTY\nGLOBAL_DT=0\nGLOBAL_ISEMPTY=True\nGLOBAL_ISNULL=False\nSTATIC_FIRST_TYPE=EMPTY\nSTATIC_FIRST_DT=0\nSTATIC_FIRST_ISEMPTY=True\nSTATIC_FIRST_ISNULL=False\nSTATIC_RETAINED=73\n"),
     ]{

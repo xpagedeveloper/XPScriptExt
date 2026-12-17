@@ -14,6 +14,8 @@ DataType(value)
 
 ## Behavior
 
+A Class variable returns 34 for a user-defined instance and 9 for Nothing.
+
 Codes: Empty 0, Null 1, Integer 2, Long 3, Single 4, Double 5, Currency 6, Date 7, String 8, Boolean 11, Byte 17, Array 8192.
 
 ## Example

@@ -899,6 +899,19 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
             let values = args.iter().map(|a| expr(a, scope, procs)).collect::<Result<Vec<_>, _>>()?;
             return Ok(format!("randomize(vec![{}])", values.join(", ")));
         }
+        if let [Expr::Var(name)]=args{
+            if let Some(&id)=scope.objects.get(name){
+                // Class references are separate from scalar V values. Inspect without dereferencing.
+                return match n{
+                    "isobject"=>Ok("V::Bool(true)".into()),
+                    "isscalar"|"isarray"|"isnull"|"isempty"|"isunknown"|"isnumeric"|"isdate"=>Ok("V::Bool(false)".into()),
+                    "typename"=>Ok(format!("V::Str(if {}.is_some(){{{:?}}}else{{\"OBJECT\"}}.to_owned())",
+                        scope.object_read(name),scope.classes[id].name.to_ascii_uppercase())),
+                    "datatype"=>Ok(format!("V::Integer(if {}.is_some(){{34}}else{{9}})",scope.object_read(name))),
+                    _=>Err(crate::debug::diagnostic(format!("{} does not accept a Class reference",b.name))),
+                };
+            }
+        }
         if n=="listcount" {
             if let Expr::Var(name)=&args[0]{
                 if scope.list_type(name).is_some(){return Ok(format!("list_count(&get(&v_{name}))"));}

@@ -14,6 +14,8 @@ TypeName(value)
 
 ## Behavior
 
+A Class variable returns its uppercase class name for an instance and OBJECT for Nothing.
+
 Returns uppercase names of contained runtime values. An array descriptor returns ARRAY.
 
 ## Example

@@ -1,8 +1,8 @@
 # Built-in functions implementation TODO
 
-Primary reference: [HCL LotusScript 14.0.0](https://help.hcl-software.com/dom_designer/14.0.0/basic/LSAZ_CHAPTER_7_STATEMENTS_BUILTIN_FUNCTIONS_SUBS_DATA_TYPES_AND_DIRECTIVES.html). XPscript reference commit: `394720a6a7fd7ee3c9be1dba78d051682758306f`. See its `COMPATIBILITY.md`, `docs/language-reference.md`, `docs/commands.md`, `docs/file-io-reference.md`, `docs/hash-functions.md` and `src/XPScript.Compiler/XPScriptRuntimeSource.cs`. XPscript and its editor extension are read-only.
+XPscript reference commit: `394720a6a7fd7ee3c9be1dba78d051682758306f`. See its `COMPATIBILITY.md`, `docs/language-reference.md`, `docs/commands.md`, `docs/file-io-reference.md`, `docs/hash-functions.md` and `src/XPScript.Compiler/XPScriptRuntimeSource.cs`. XPscript and its editor extension are read-only.
 
-Each entry requires a verified signature, implementation, positive and negative regression tests, and documented deviations. Initial scalar support does not imply full LotusScript parity. XPscript uses 32-bit Integer and 64-bit Long (confirmed in CInt/CLng); retain these widths. The core list is taken from the HCL chapter's function headings; statements and directives remain in the main TODO.
+Each entry requires a verified signature, implementation, positive and negative regression tests, and documented deviations. Initial scalar support does not imply full LotusScript parity. XPscript uses 32-bit Integer and 64-bit Long (confirmed in CInt/CLng); retain these widths. Statements and directives remain in the main TODO.
 
 ## String and encoding
 
@@ -85,7 +85,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `CSng` — initial implementation; parity verification pending
 - [ ] `CStr` — initial implementation; parity verification pending
 - [ ] `CVar` — initial implementation; parity verification pending
-- [ ] `DataType` — initial implementation; parity verification pending
+- [ ] `DataType` — Class variables and Nothing supported, broader parity pending
 - [ ] `IsArray` — pending
 - [ ] `IsDate` — initial implementation; parity verification pending
 - [ ] `IsDefined` — pending
@@ -94,10 +94,10 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `IsList` — pending
 - [ ] `IsNull` — initial implementation; parity verification pending
 - [ ] `IsNumeric` — initial implementation; parity verification pending
-- [x] `IsObject` — implemented for Type records; approved indexed Type-array difference verified in Linux CI 50012361727, PR #56
+- [x] `IsObject` — implemented for Class variables and Type records; approved indexed Type-array difference verified in Linux CI 50012361727, PR #56
 - [ ] `IsScalar` — initial implementation; parity verification pending
 - [ ] `IsUnknown` — initial implementation; parity verification pending
-- [ ] `TypeName` — initial implementation; parity verification pending
+- [ ] `TypeName` — Class variables and Nothing supported, broader parity pending
 
 ## Arrays and lists
 
@@ -282,9 +282,9 @@ These unqualified function entries are not in the lists above. Verify each again
 - [ ] `Eqv` — docs/language-reference.md
 - [ ] `Error# Built-in functions implementation TODO
 
-Primary reference: [HCL LotusScript 14.0.0](https://help.hcl-software.com/dom_designer/14.0.0/basic/LSAZ_CHAPTER_7_STATEMENTS_BUILTIN_FUNCTIONS_SUBS_DATA_TYPES_AND_DIRECTIVES.html). XPscript reference commit: `394720a6a7fd7ee3c9be1dba78d051682758306f`. See its `COMPATIBILITY.md`, `docs/language-reference.md`, `docs/commands.md`, `docs/file-io-reference.md`, `docs/hash-functions.md` and `src/XPScript.Compiler/XPScriptRuntimeSource.cs`. XPscript and its editor extension are read-only.
+XPscript reference commit: `394720a6a7fd7ee3c9be1dba78d051682758306f`. See its `COMPATIBILITY.md`, `docs/language-reference.md`, `docs/commands.md`, `docs/file-io-reference.md`, `docs/hash-functions.md` and `src/XPScript.Compiler/XPScriptRuntimeSource.cs`. XPscript and its editor extension are read-only.
 
-Each entry requires a verified signature, implementation, positive and negative regression tests, and documented deviations. Initial scalar support does not imply full LotusScript parity. XPscript uses 32-bit Integer and 64-bit Long (confirmed in CInt/CLng); retain these widths. The core list is taken from the HCL chapter's function headings; statements and directives remain in the main TODO.
+Each entry requires a verified signature, implementation, positive and negative regression tests, and documented deviations. Initial scalar support does not imply full LotusScript parity. XPscript uses 32-bit Integer and 64-bit Long (confirmed in CInt/CLng); retain these widths. Statements and directives remain in the main TODO.
 
 ## String and encoding
 
@@ -367,7 +367,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `CSng` — initial implementation; parity verification pending
 - [ ] `CStr` — initial implementation; parity verification pending
 - [ ] `CVar` — initial implementation; parity verification pending
-- [ ] `DataType` — initial implementation; parity verification pending
+- [ ] `DataType` — Class variables and Nothing supported, broader parity pending
 - [ ] `IsArray` — pending
 - [ ] `IsDate` — initial implementation; parity verification pending
 - [ ] `IsDefined` — pending
@@ -376,10 +376,10 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `IsList` — pending
 - [ ] `IsNull` — initial implementation; parity verification pending
 - [ ] `IsNumeric` — initial implementation; parity verification pending
-- [x] `IsObject` — implemented for Type records; approved indexed Type-array difference verified in Linux CI 50012361727, PR #56
+- [x] `IsObject` — implemented for Class variables and Type records; approved indexed Type-array difference verified in Linux CI 50012361727, PR #56
 - [ ] `IsScalar` — initial implementation; parity verification pending
 - [ ] `IsUnknown` — initial implementation; parity verification pending
-- [ ] `TypeName` — initial implementation; parity verification pending
+- [ ] `TypeName` — Class variables and Nothing supported, broader parity pending
 
 ## Arrays and lists
 
@@ -644,7 +644,7 @@ These unqualified function entries are not in the lists above. Verify each again
 - Chr and String use UTF-16 code units; isolated surrogate values are replaced with U+FFFD. UChr/Uni operate on Unicode scalar values. Numeric String behavior is limited by the current scalar representation.
 - Val parses invariant decimal prefixes including exponent; Str uses current scalar formatting, not full locale support. Round uses ties-to-even and 0..15 digits; exact floating-point parity needs testing.
 - String/Replace have bootstrap allocation limits. Invalid inputs currently fail through runtime panics rather than LotusScript error codes.
-- Reference: XPscript XPScriptRuntimeSource.cs and ReferenceRuntimeExtensionsSource.cs at the pinned reference commit; HCL StrToken and Option Compare documentation.
+- Reference: XPscript XPScriptRuntimeSource.cs and ReferenceRuntimeExtensionsSource.cs at the pinned reference commit.
 
 ## Batch 3 compatibility notes
 

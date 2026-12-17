@@ -3,7 +3,9 @@ use std::process::Command;
 #[test]
 fn shared_identity_and_nothing(){
     for debug in [false,true]{
-        for (file,expected,code) in [("class-instances","42\n42\n0\n",0),("class-nothing","",1),
+        for (file,expected,code) in [("class-inspection","True\nOBJECT\n9\nTrue\nCOUNTER\n34\nTrue\nOBJECT\n9\n",0),
+            ("class-inspection-storage","True\nOBJECT\n9\nCOUNTER\n34\nOBJECT\n9\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\n",0),
+            ("class-instances","42\n42\n0\n",0),("class-nothing","",1),
             ("class-flow","42\n91\n42\n91\n42\n",0),("class-flow-reset","",1),
             ("class-storage","42\n",0),("class-persistent","41\n41\n0\n42\n42\n",0),
             ("class-nested-flow","42\n43\n0\n",0)]{
@@ -25,6 +27,9 @@ fn reject_invalid_set_and_private_access(){
         ("GoTo done\nDim a As A\ndone:","duplicate variable"),
         ("Static a As A","duplicate variable"),
         ("On Error Resume Next\nIf True Then\nDim inner As A\nEnd If\nSet inner = New A","Set requires a Class variable"),
+        ("Print CInt(a)","does not accept a Class reference"),
+        ("Print IsObject(a, b)","expects"),
+        ("Print TypeName(a.secret)","private Class field"),
         ("Set a = New B","incompatible Class"),
         ("Set a = b","incompatible Class"),
         ("Print a.secret","private Class field"),
