@@ -64,3 +64,13 @@ Inspection reads the variable without accessing a field. An unassigned variable 
 The [AST comparison](https://github.com/xpagedeveloper/XPScriptExt/actions/runs/50124083313) reported False, EMPTY and 0 for Nothing and True, XPCOUNTER and 9 for an instance. XPScriptExt preserves the declared class name in uppercase and distinguishes a cleared reference from Empty. The comparison checks each compiler independently.
 
 IsScalar, IsArray, IsNull, IsEmpty, IsUnknown, IsNumeric and IsDate return False for these variables in either state.
+
+## Reference-field implementation gate (Task 18b.2c)
+
+Class declarations may contain fields typed as another Class, including self-references and mutual references. These declarations are metadata only. Instantiating a Class containing any reference field currently fails at compile time with `cannot instantiate Class with reference fields yet`. This is intentional until object-graph ownership is implemented.
+
+The current `Rc<Vec<Slot>>` object representation supports shared identity for scalar fields, but storing strong `Rc` handles in reference fields would leak cycles. Substituting `Weak` for script-visible references would change lifetime semantics when the last external variable is cleared. Neither behavior is acceptable.
+
+The next implementation must preserve shared object identity, Nothing defaults and error 91 for dereferencing Nothing, including self- and mutually referencing objects. It must reclaim unreachable cycles without invalidating reachable references. Evaluate an owned object arena with stable, generation-checked handles and graph reachability collection before changing the emitted runtime. Define collection roots for local, nested, module and static variables, and for active error-handler/GoSub continuations. Test reassignment, self-cycles, mutual cycles, cleared roots and live aliases in normal and debug compilation. Do not merge an implementation that only supports acyclic references while silently leaking cycles.
+
+Methods, object parameters, lifecycle hooks, deep ByVal graph copying and recursive Type values remain separate milestones. See [recursive Type and Class design](recursive-type-class-design.md).
