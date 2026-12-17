@@ -2,7 +2,7 @@
 
 ## Active AST reference
 
-The owner selected XPscript branch `investigate-ast-compiler`, pinned to [eb47a06](https://github.com/xpagedeveloper/XPscript/tree/eb47a0680091334edabee8f566db6dd0c6c0beb0). Use explicit `ast-compile source.xps -o output` and execute `dotnet output/Generated.dll`. Existing native expected outputs are unchanged. Legacy observations below are historical only; AST comparisons are pending. New differences fail the comparison until reviewed and documented. Never degrade native correctness, functionality, safety, validation or performance to match the reference.
+The owner selected XPscript branch `investigate-ast-compiler`, pinned to [eb47a06](https://github.com/xpagedeveloper/XPscript/tree/eb47a0680091334edabee8f566db6dd0c6c0beb0). Use explicit `ast-compile source.xps -o output` and execute `dotnet output/Generated.dll`. Existing native expected outputs are unchanged. Legacy observations below are historical only. Linux run [50034956536](https://github.com/xpagedeveloper/XPScriptExt/actions/runs/50034956536) matched six positive fixtures and rejected nonconstant bounds with exit 2 and XPS1012. AST returned False for both indexed records where native IsObject returns True. AST emitted a DLL for the cyclic Type. Never run it. Native validation rejects the cycle to prevent unbounded initialization. New differences fail the comparison until reviewed and documented. Never degrade native correctness, functionality, safety, validation or performance to match the reference.
 
 ## Historical legacy baseline
 

@@ -2,7 +2,7 @@
 
 ## Active AST reference
 
-Use branch `investigate-ast-compiler` pinned to [eb47a06](https://github.com/xpagedeveloper/XPscript/tree/eb47a0680091334edabee8f566db6dd0c6c0beb0). The harness explicitly invokes `ast-compile source.xps -o output` and runs `dotnet output/Generated.dll`. The six existing fixtures and native assertions are retained. The new AST comparison is pending. All source-audit and execution evidence below refers to the historical legacy revision unless explicitly stated otherwise. The workflow now also runs on `feature/type-reference-parity`.
+Use branch `investigate-ast-compiler` pinned to [eb47a06](https://github.com/xpagedeveloper/XPscript/tree/eb47a0680091334edabee8f566db6dd0c6c0beb0). The harness explicitly invokes `ast-compile source.xps -o output` and runs `dotnet output/Generated.dll`. The six existing fixtures and native assertions are retained. Linux run [50034956384](https://github.com/xpagedeveloper/XPScriptExt/actions/runs/50034956384) showed five AST IsNull checks returning False for assigned Null values in arrays and lists. Native returns True. AST printed two System.Object[] lines and exited successfully for multidimensional ForAll. Native retains error 13. The remaining four fixtures matched on exit and stdout. All source-audit and execution evidence below refers to the historical legacy revision unless explicitly stated otherwise. The workflow now also runs on `feature/type-reference-parity`.
 
 ## Historical legacy reference
 

@@ -1,6 +1,6 @@
 # Compiler implementation TODO
 
-Reference only: [XPscript](https://github.com/xpagedeveloper/XPscript/tree/394720a6a7fd7ee3c9be1dba78d051682758306f). Never write to that repository. Reference CLI: docs/cli-reference.md and src/XPScript.Compiler/XPScriptCompilerCommandLine.cs; grammar: docs/language.md, docs/language-reference.md and samples/byval-copy-semantics.xps.
+Reference only: [XPscript](https://github.com/xpagedeveloper/XPscript/tree/eb47a0680091334edabee8f566db6dd0c6c0beb0). Never write to that repository. Reference CLI: docs/cli-reference.md and src/XPScript.Compiler/XPScriptCompilerCommandLine.cs; grammar: docs/language.md, docs/language-reference.md and samples/byval-copy-semantics.xps.
 
 Each item requires positive and negative tests; unsupported features must fail explicitly. Do not mark parity complete until tested against the reference.
 
@@ -207,7 +207,7 @@ See docs/constants.md. Calls, Variant constants, Null/Empty and full reference p
   - [x] 17d.3: Variant/object integration; keep unsupported reference semantics explicit.
     - [x] 17d.3a: Verify scalar Variant fields, descriptor bounds, rejected scalar writes and direct Type/Variant diagnostics in Linux CI. Passed run 49923737706, PR #54.
     - [x] 17d.3b: IsObject classification for Type values, scalars and arrays. Reference run 50011548511 identified two owner-approved differences for default Type-array elements (including Variant descriptor access). Exact per-implementation regression expectations added; Linux compiler run 50012361739 and reference run 50012361727 passed; merged in PR #56.
-- [ ] 17e: Pinned reference fixtures and executable differential verification. Six unchanged positive reference fixtures, IsObject extension fixture and two invalid declaration fixtures. Linux compiler run 50015776598 passed; reference run 50015776743 confirmed compile acceptance of a cyclic Type. Linux compiler run 50023742518 passed. Reference run 50023742401 established scalar copy output mismatch, four unsupported Type array/member statements, and confirmed rejection of nonconstant bounds. Assert the observed reference outcomes separately without relaxing native expectations; updated CI pending.
+- [x] 17e: Pin nine Type fixtures and verify separate native and AST outcomes. See [Type parity](docs/reference-type-parity.md).
 
 ## Deferred Task 17f: Recursive Types and object model design
 
@@ -223,4 +223,4 @@ Deferred by owner. Do not implement as part of 17e. See [recursive Type and Clas
 
 ## AST reference migration
 
-- [ ] Re-run Type and List differential comparisons against XPscript `investigate-ast-compiler` at eb47a0680091334edabee8f566db6dd0c6c0beb0 using explicit AST compilation. Preserve historical legacy evidence, native expected outputs and owner-approved improvements. Review new AST differences before recording separate expectations. CI pending.
+- [x] Compare Type and List fixtures against XPscript investigate-ast-compiler at eb47a0680091334edabee8f566db6dd0c6c0beb0. Retain independent native checks and documented AST differences.

@@ -63,8 +63,8 @@ fn differential_reference_lists(){
         SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos())));
     fs::create_dir(&dir.0).unwrap();
     let mut differences=Vec::new();
-    for (name,positive) in POSITIVE.iter().map(|(n,_)|(*n,true))
-        .chain(NEGATIVE.iter().map(|(n,_,_)|(*n,false))){
+    for (name,expected,error) in POSITIVE.iter().map(|&(n,s)|(n,s,None))
+        .chain(NEGATIVE.iter().map(|&(n,s,e)|(n,s,Some(e)))){
         let case=dir.0.join(name);
         fs::create_dir(&case).unwrap();
         let source=case.join(format!("{name}.xps"));
@@ -82,11 +82,19 @@ fn differential_reference_lists(){
             let actual=native(&source,debug);
             println!("{name}, debug={debug}: reference exit {:?}, native exit {:?}",
                 reference.status.code(),actual.status.code());
-            if !positive{
+            if error.is_some(){
                 println!("reference diagnostic: {}\nnative diagnostic: {}",stderr(&reference),stderr(&actual));
             }
-            if reference.status.success()!=positive||actual.status.success()!=positive||
-                reference.status.code()!=actual.status.code()||stdout(&reference)!=stdout(&actual){
+            let native_code=if error.is_some(){1}else{0};
+            let (ast_code,ast_stdout)=match name{
+                "null-array-list-runtime"=>(0,"ARRAY_EMPTY=True\nARRAY_NULL=False\nARRAY_NULL_TYPE=NULL\nARRAY_MUTATE_TO_NULL=False\nARRAY_MUTATE_TO_EMPTY=True\nREDIM_EMPTY=True\nREDIM_NULL=False\nREDIM_NEW_EMPTY=True\nLIST_EMPTY=True\nLIST_NULL=False\nLIST_NULL_TYPE=NULL\nLIST_MUTATE_TO_NULL=False\nLIST_MUTATE_TO_EMPTY=True\nNULL_ARRAY_LIST_RUNTIME=OK\n"),
+                "forall-multidim-error"=>(0,"System.Object[]\nSystem.Object[]\n"),
+                _=>(native_code,expected),
+            };
+            if reference.status.code()!=Some(ast_code)||stdout(&reference)!=ast_stdout||
+                (name=="list-missing-key"&&!stderr(&reference).contains("List element does not exist: absent"))||
+                actual.status.code()!=Some(native_code)||stdout(&actual)!=expected||
+                error.is_some_and(|message|!stderr(&actual).contains(message)){
                 differences.push(format!("{name}, debug={debug}: reference exit {:?}, stdout {:?}, stderr {:?}; native exit {:?}, stdout {:?}, stderr {:?}",
                     reference.status.code(),stdout(&reference),stderr(&reference),
                     actual.status.code(),stdout(&actual),stderr(&actual)));

@@ -1,6 +1,6 @@
 use std::{fs,path::{Path,PathBuf},process::{Command,Output},time::{SystemTime,UNIX_EPOCH}};
 
-// Native expected outputs remain authoritative; establish the new AST baseline.
+// Native expected outputs remain authoritative.
 const POSITIVE:&[(&str,&str)]=&[
     ("isobject","True\nFalse\nTrue\nFalse\nTrue\nFalse\nFalse\nFalse\nFalse\n"),
     ("type-value-copy","FIRST=Changed:99\nSECOND=Alice:40\n"),
@@ -62,8 +62,11 @@ fn differential_reference_types(){
         let reference_output=if compiled.status.code()==Some(0)&&executable.is_file(){
             let reference=Command::new("dotnet").arg(&executable).current_dir(&case).output().unwrap();
             println!("{name}: AST run exit {:?}, stdout {:?}, stderr {:?}",reference.status.code(),stdout(&reference),stderr(&reference));
-            if reference.status.code()!=Some(0)||stdout(&reference)!=expected{
-                differences.push(format!("{name}: AST expected native stdout {expected:?}, got exit {:?}, stdout {:?}, stderr {:?}",reference.status.code(),stdout(&reference),stderr(&reference)));
+            let ast_expected=if name=="isobject"{
+                "True\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\n"
+            }else{expected};
+            if reference.status.code()!=Some(0)||stdout(&reference)!=ast_expected{
+                differences.push(format!("{name}: AST expected stdout {ast_expected:?}, got exit {:?}, stdout {:?}, stderr {:?}",reference.status.code(),stdout(&reference),stderr(&reference)));
             }
             Some(reference)
         }else{
@@ -89,11 +92,15 @@ fn differential_reference_types(){
         let reference=Command::new("dotnet").arg(&dll).arg("ast-compile").arg(&source).arg("-o")
             .arg(&output_dir).current_dir(&case).output().unwrap();
         println!("{name}: reference compile exit {:?}: {} {}",reference.status.code(),stdout(&reference),stderr(&reference));
-        // Until recursive Types are implemented, native cycle rejection is mandatory.
-        // Establish AST rejection as the baseline; acceptance is a reported difference,
-        // never execute a potentially unbounded recursive initialization fixture.
-        if !reference.status.code().is_some_and(|code|code!=0)||executable.exists(){
-            differences.push(format!("{name}: AST compile outcome differs from native rejection: {:?}: {} {}",reference.status.code(),stdout(&reference),stderr(&reference)));
+        // Never execute the recursive fixture, even when AST emits a DLL.
+        let matches_ast=match name{
+            "type-cycle-error"=>reference.status.code()==Some(0)&&executable.is_file(),
+            "type-array-nonconstant-bound-error"=>reference.status.code()==Some(2)&&!executable.exists()
+                &&stderr(&reference).contains("XPS1012: Fixed Type array bounds must be integer constants."),
+            _=>panic!("Missing AST expectation for {name}"),
+        };
+        if !matches_ast{
+            differences.push(format!("{name}: unexpected AST compile outcome: {:?}: {} {}",reference.status.code(),stdout(&reference),stderr(&reference)));
         }
         for debug in [false,true]{
             let mut cmd=Command::new(env!("CARGO_BIN_EXE_xpscriptext"));
