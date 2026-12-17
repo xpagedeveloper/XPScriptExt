@@ -65,7 +65,7 @@ The [AST comparison](https://github.com/xpagedeveloper/XPScriptExt/actions/runs/
 
 IsScalar, IsArray, IsNull, IsEmpty, IsUnknown, IsNumeric and IsDate return False for these variables in either state.
 
-## Reference-field implementation gate (Task 18b.2c)
+## Reference-field implementation gate (Task 18b.2d)
 
 Class declarations may contain fields typed as another Class, including self-references and mutual references. These declarations are metadata only. Instantiating a Class containing any reference field currently fails at compile time with `cannot instantiate Class with reference fields yet`. This is intentional until object-graph ownership is implemented.
 
