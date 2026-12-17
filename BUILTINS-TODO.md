@@ -272,7 +272,7 @@ These unqualified function entries are not in the lists above. Verify each again
 - [ ] `ByRef` — docs/commands.md
 - [ ] `ByVal` — docs/commands.md
 - [ ] `Case` — docs/language-reference.md
-- [ ] `Class` — docs/commands.md
+- [ ] `Class` — [declarations and fields](docs/classes.md) implemented, object runtime pending
 - [ ] `comparisons` — docs/language-reference.md
 - [ ] `Cors` — docs/api-reference.md
 - [ ] `DefInt` — docs/commands.md
@@ -553,7 +553,7 @@ These unqualified function entries are not in the lists above. Verify each again
 - [ ] `ByRef` — docs/commands.md
 - [ ] `ByVal` — docs/commands.md
 - [ ] `Case` — docs/language-reference.md
-- [ ] `Class` — docs/commands.md
+- [ ] `Class` — [declarations and fields](docs/classes.md) implemented, object runtime pending
 - [ ] `comparisons` — docs/language-reference.md
 - [ ] `Cors` — docs/api-reference.md
 - [ ] `DefInt` — docs/commands.md

@@ -1,0 +1,14 @@
+Option Declare
+Public Class Node
+    Public LabelText As String
+    Private Sibling As Node
+    Private ParentGroup As GroupInfo
+End Class
+
+Private Class GroupInfo
+    Public FirstNode As Node
+End Class
+
+Sub Main()
+    Print "OK"
+End Sub

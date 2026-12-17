@@ -224,3 +224,9 @@ Deferred by owner. Do not implement as part of 17e. See [recursive Type and Clas
 ## AST reference migration
 
 - [x] Compare Type and List fixtures against XPscript investigate-ast-compiler at eb47a0680091334edabee8f566db6dd0c6c0beb0. Retain independent native checks and documented AST differences.
+
+## Task 18 Classes and objects
+
+- [x] 18a: [Class declarations](docs/classes.md), field visibility metadata, forward and self references, collision checks and Linux AST comparison.
+- [ ] 18b: Typed object slots, Nothing, Set, New, shared identity and field visibility enforcement. Define ownership before supporting runtime cycles.
+- [ ] 18c: Methods, lifecycle, properties and inheritance. Verify ByRef and graph-aware ByVal separately.

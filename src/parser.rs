@@ -4,18 +4,24 @@ type Res<T> = Result<T, String>;
 pub fn parse(tokens: Vec<Token>) -> Res<Program> {
     // Collect module type names before resolving field and variable declarations.
     let mut record_names=Vec::new();
+    let mut class_names=Vec::new();
     for line in tokens.split(|t|t.kind==Kind::Newline){
         let start=if matches!(line.first().map(|t|&t.kind),Some(Kind::Word(s)) if s=="public"||s=="private"){1}else{0};
         if let [Token{kind:Kind::Word(keyword),..},Token{kind:Kind::Word(name),line:source_line,..},..]=&line[start.min(line.len())..]{
-            if keyword=="type"{
-                if Ty::parse(name).is_some()||record_names.contains(name){
+            if keyword=="class" && name!="as" && matches!(&line[start+2..], [] | [Token{kind:Kind::Eof,..}]) {
+                if Ty::parse(name).is_some() || class_names.contains(name) || record_names.contains(name) || name=="class" {
+                    return Err(crate::debug::diagnostic(format!("line {source_line}: duplicate or reserved Class name {name}")));
+                }
+                class_names.push(name.clone());
+            } else if keyword=="type"{
+                if Ty::parse(name).is_some()||record_names.contains(name)||class_names.contains(name){
                     return Err(crate::debug::diagnostic(format!("line {source_line}: duplicate or reserved Type name {name}")));
                 }
                 record_names.push(name.clone());
             }
         }
     }
-    Parser { tokens, pos: 0, array_base:0, record_names }.program()
+    Parser { tokens, pos: 0, array_base:0, class_names, record_names }.program()
 }
 
 fn validate_records(records:&[RecordDecl])->Res<()>{
@@ -46,7 +52,7 @@ fn validate_records(records:&[RecordDecl])->Res<()>{
     for id in 0..records.len(){visit(id,records,&mut active,&mut sizes,1)?;}
     Ok(())
 }
-struct Parser { tokens: Vec<Token>, pos: usize, array_base:i64, record_names:Vec<String> }
+struct Parser { tokens: Vec<Token>, pos: usize, array_base:i64, class_names:Vec<String>, record_names:Vec<String> }
 impl Parser {
     fn peek(&self) -> &Kind { &self.tokens[self.pos].kind }
     fn line(&self) -> usize { self.tokens[self.pos].line }
@@ -116,6 +122,36 @@ impl Parser {
     fn eol(&mut self) -> Res<()> {
         if matches!(self.peek(), Kind::Newline | Kind::Eof) { self.blanks(); Ok(()) } else { self.err("expected end of line") }
     }
+    fn class_decl(&mut self, index:usize) -> Res<ClassDecl> {
+        let public=if self.word("public"){Some(true)}else if self.word("private"){Some(false)}else{None};
+        self.need_word("class")?;
+        let name=self.name()?;
+        if self.class_names.get(index)!=Some(&name){return self.err("invalid Class declaration");}
+        self.eol()?;
+        let mut fields=Vec::new();
+        let mut names=std::collections::HashSet::new();
+        while !self.word("end"){
+            if self.peek()==&Kind::Eof{return self.err("expected End Class");}
+            let public=self.word("public");
+            if !public && !self.word("private"){return self.err("expected Public or Private Class field");}
+            let field=self.name()?;
+            if !names.insert(field.clone()){return self.err("duplicate Class field");}
+            self.need_word("as")?;
+            let ty=match self.take(){
+                Kind::Word(s)=>{
+                    if let Some(value)=Ty::parse(&s){ClassFieldType::Value(value)}
+                    else if let Some(id)=self.class_names.iter().position(|n|n==&s){ClassFieldType::Reference(id)}
+                    else{return self.err(&format!("unsupported Class field type {s}"));}
+                }
+                _=>return self.err("expected Class field type"),
+            };
+            fields.push(ClassField{name:field,public,ty});
+            self.eol()?;
+        }
+        self.need_word("class")?;
+        self.eol()?;
+        Ok(ClassDecl{name,public,fields})
+    }
     fn program(&mut self) -> Res<Program> {
         self.blanks();
         let mut charset = None;
@@ -144,11 +180,18 @@ impl Parser {
             }
             self.eol()?;
         }
+        let mut classes=Vec::new();
         let mut records=Vec::new();
         let mut module_variables = Vec::new();
         let mut constants = Vec::new();
         let mut procedures = Vec::new();
         while self.peek() != &Kind::Eof {
+            let offset=usize::from(matches!(self.peek(),Kind::Word(s) if s=="public"||s=="private"));
+            if matches!(&self.tokens[self.pos+offset].kind,Kind::Word(s) if s=="class")
+                && !matches!(self.tokens.get(self.pos+offset+1).map(|t|&t.kind),Some(Kind::Word(s)) if s=="as"){
+                classes.push(self.class_decl(classes.len())?);
+                continue;
+            }
             if matches!(self.peek(),Kind::Word(s) if s=="type")
                 || (matches!(self.peek(),Kind::Word(s) if s=="public"||s=="private")
                     && self.tokens.get(self.pos+1).is_some_and(|t|t.kind==Kind::Word("type".into()))) {
@@ -188,7 +231,7 @@ impl Parser {
         }
         if records.len()!=self.record_names.len(){return self.err("Type declarations require module scope");}
         validate_records(&records)?;
-        Ok(Program { records,module_variables, constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
+        Ok(Program { classes,records,module_variables, constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
     }
     fn constant(&mut self)->Res<(String,Option<Ty>,Expr)>{
         let name=self.name()?;
