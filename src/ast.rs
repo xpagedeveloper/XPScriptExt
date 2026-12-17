@@ -67,4 +67,10 @@ pub struct Procedure {
 #[derive(Clone, Debug)]
 pub struct RecordDecl { pub name:String, pub fields:Vec<(String,Ty,Option<Vec<(Expr,Expr)>>)> }
 #[derive(Clone, Debug)]
-pub struct Program { pub records:Vec<RecordDecl>, pub module_variables: Vec<(usize, String, Ty, Option<Vec<(Expr,Expr)>>, bool)>, pub constants: Vec<(usize, String, Option<Ty>, Expr)>, pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset, pub compare_no_case: bool }
+pub enum ClassFieldType { Value(Ty), Reference(usize) }
+#[derive(Clone, Debug)]
+pub struct ClassField { pub name:String, pub public:bool, pub ty:ClassFieldType }
+#[derive(Clone, Debug)]
+pub struct ClassDecl { pub name:String, pub public:Option<bool>, pub fields:Vec<ClassField> }
+#[derive(Clone, Debug)]
+pub struct Program { pub classes:Vec<ClassDecl>, pub records:Vec<RecordDecl>, pub module_variables: Vec<(usize, String, Ty, Option<Vec<(Expr,Expr)>>, bool)>, pub constants: Vec<(usize, String, Option<Ty>, Expr)>, pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset, pub compare_no_case: bool }

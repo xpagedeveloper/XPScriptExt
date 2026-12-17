@@ -4,6 +4,7 @@ on:
     branches:
       - feature/isobject-reference-parity
       - feature/type-reference-parity
+      - feature/class-declarations
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,3 +42,14 @@ jobs:
           printf 'XPSCRIPT_REFERENCE_COMPILER=%s\n' "$dll" >> "$GITHUB_ENV"
       - name: Compare reference and native executions
         run: cargo +stable test --locked --test reference_isobject -- --ignored --nocapture
+      - name: Verify declaration-only Class fixture with AST and native compilers
+        run: |
+          set -euo pipefail
+          source=tests/fixtures/class-declarations.xps
+          output="$(mktemp -d)"
+          dotnet "$XPSCRIPT_REFERENCE_COMPILER" ast-compile "$source" -o "$output"
+          printf 'OK\n' > "$output/expected"
+          dotnet "$output/Generated.dll" > "$output/ast"
+          cargo +stable run --locked --bin xpscriptext -- run "$source" > "$output/native"
+          diff -u "$output/expected" "$output/ast"
+          diff -u "$output/expected" "$output/native"
