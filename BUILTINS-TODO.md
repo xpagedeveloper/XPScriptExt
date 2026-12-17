@@ -94,7 +94,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `IsList` — pending
 - [ ] `IsNull` — initial implementation; parity verification pending
 - [ ] `IsNumeric` — initial implementation; parity verification pending
-- [ ] `IsObject` — implemented for Type records; approved indexed Type-array difference, updated differential CI pending
+- [x] `IsObject` — implemented for Type records; approved indexed Type-array difference verified in Linux CI 50012361727, PR #56
 - [ ] `IsScalar` — initial implementation; parity verification pending
 - [ ] `IsUnknown` — initial implementation; parity verification pending
 - [ ] `TypeName` — initial implementation; parity verification pending
@@ -376,7 +376,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `IsList` — pending
 - [ ] `IsNull` — initial implementation; parity verification pending
 - [ ] `IsNumeric` — initial implementation; parity verification pending
-- [ ] `IsObject` — implemented for Type records; approved indexed Type-array difference, updated differential CI pending
+- [x] `IsObject` — implemented for Type records; approved indexed Type-array difference verified in Linux CI 50012361727, PR #56
 - [ ] `IsScalar` — initial implementation; parity verification pending
 - [ ] `IsUnknown` — initial implementation; parity verification pending
 - [ ] `TypeName` — initial implementation; parity verification pending

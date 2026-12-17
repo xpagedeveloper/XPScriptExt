@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/list-reference-parity
+      - feature/type-reference-parity
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,10 +20,11 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
-      - name: Fetch and build pinned reference in temporary checkout
+      - name: Fetch and build pinned AST reference in temporary checkout
         shell: bash
         env:
-          REFERENCE_SHA: '394720a6a7fd7ee3c9be1dba78d051682758306f'
+          REFERENCE_BRANCH: 'investigate-ast-compiler'
+          REFERENCE_SHA: 'eb47a0680091334edabee8f566db6dd0c6c0beb0'
           GIT_TERMINAL_PROMPT: '0'
           GCM_INTERACTIVE: 'Never'
         run: |
@@ -31,6 +33,7 @@ jobs:
           git -C "$reference" init
           git -C "$reference" fetch --no-tags --depth=1 https://github.com/xpagedeveloper/XPscript.git "$REFERENCE_SHA"
           git -C "$reference" checkout --detach FETCH_HEAD
+          printf 'Reference branch: %s; pinned commit: %s\n' "$REFERENCE_BRANCH" "$REFERENCE_SHA"
           test "$(git -C "$reference" rev-parse HEAD)" = "$REFERENCE_SHA"
           dotnet build "$reference/src/XPScript.Compiler/XPScript.Compiler.csproj" -c Release
           dll="$reference/src/XPScript.Compiler/bin/Release/net10.0/xpscriptc.dll"

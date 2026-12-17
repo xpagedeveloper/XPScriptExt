@@ -1,6 +1,6 @@
 # Compiler implementation TODO
 
-Reference only: [XPscript](https://github.com/xpagedeveloper/XPscript/tree/394720a6a7fd7ee3c9be1dba78d051682758306f). Never write to that repository. Reference CLI: docs/cli-reference.md and src/XPScript.Compiler/XPScriptCompilerCommandLine.cs; grammar: docs/language.md, docs/language-reference.md and samples/byval-copy-semantics.xps.
+Reference only: [XPscript](https://github.com/xpagedeveloper/XPscript/tree/eb47a0680091334edabee8f566db6dd0c6c0beb0). Never write to that repository. Reference CLI: docs/cli-reference.md and src/XPScript.Compiler/XPScriptCompilerCommandLine.cs; grammar: docs/language.md, docs/language-reference.md and samples/byval-copy-semantics.xps.
 
 Each item requires positive and negative tests; unsupported features must fail explicitly. Do not mark parity complete until tested against the reference.
 
@@ -199,12 +199,28 @@ See docs/constants.md. Calls, Variant constants, Null/Empty and full reference p
 - [x] 17a: Named Type declarations with scalar fields, typed member access, value assignment, local/module/static storage, typed parameters and returns. Linux CI run 49850125354 passed; merged in PR #48.
 - [x] 17b: Nested Type fields, forward type resolution, cycle detection, recursive value copies and full-path ByRef aliases. Linux CI run 49864269192 passed; merged in PR #49.
 - [x] 17c: Fixed and dynamic scalar array fields, checked constant bounds, ReDim/Preserve/Erase, indexed ByRef arguments, detached whole-Type copies and pinned fixtures. Linux CI run 49874200054 passed; merged in PR #50.
-- [ ] 17d: Collection elements and Variant/object integration where reference semantics permit.
+- [x] 17d: Collection elements and Variant/object integration where reference semantics permit.
   - [x] 17d.1: Typed lists of Type values, value snapshots, deep ByVal list copies, indexed ByRef and ForAll member aliases. Native extension; Linux CI run 49880426923 passed; merged in PR #51.
-  - [ ] 17d.2: Direct indexed member paths and typed arrays of Type values; bound aggregate allocations and verify reference behavior.
+  - [x] 17d.2: Direct indexed member paths and typed arrays of Type values; bound aggregate allocations and verify reference behavior.
     - [x] 17d.2a: Direct Type list indexed member reads/writes, nested scalar array elements and ByRef/ByVal arguments. Linux CI run 49887941668 passed; merged in PR #52.
     - [x] 17d.2b: Typed arrays of Type, indexed array member paths, bounded eager default expansion, typed ForAll and indexed field ReDim/Erase. Native extension; Linux CI run 49909258189 passed; merged in PR #53. Type arrays inside Type fields and dynamic aggregate memory accounting remain deferred.
-  - [ ] 17d.3: Variant/object integration; keep unsupported reference semantics explicit.
+  - [x] 17d.3: Variant/object integration; keep unsupported reference semantics explicit.
     - [x] 17d.3a: Verify scalar Variant fields, descriptor bounds, rejected scalar writes and direct Type/Variant diagnostics in Linux CI. Passed run 49923737706, PR #54.
-    - [ ] 17d.3b: IsObject classification for Type values, scalars and arrays. Reference run 50011548511 identified two owner-approved differences for default Type-array elements (including Variant descriptor access). Exact per-implementation regression expectations added; updated Linux CI pending.
-- [ ] 17e: Pinned reference fixtures and executable differential verification.
+    - [x] 17d.3b: IsObject classification for Type values, scalars and arrays. Reference run 50011548511 identified two owner-approved differences for default Type-array elements (including Variant descriptor access). Exact per-implementation regression expectations added; Linux compiler run 50012361739 and reference run 50012361727 passed; merged in PR #56.
+- [x] 17e: Pin nine Type fixtures and verify separate native and AST outcomes. See [Type parity](docs/reference-type-parity.md).
+
+## Deferred Task 17f: Recursive Types and object model design
+
+- [ ] 17f.1: Resolve recursive type graph components and nullable recursive fields.
+- [ ] 17f.2: Typed nullable record storage, explicit initialization and Null reset.
+- [ ] 17f.3: Bounded deep value copies, transactional assignment and self-copy.
+- [ ] 17f.4: Member paths, ByRef aliases, ByVal deduplication and typed Null errors.
+- [ ] 17f.5: Integrate arrays, lists, module and static slots.
+- [ ] 17f.6: Bound depth, allocations, copy and destruction; preserve safe Rust.
+- [ ] 17f.7: Reference comparisons, documentation and regression tests.
+
+Deferred by owner. Do not implement as part of 17e. See [recursive Type and Class design](docs/recursive-type-class-design.md).
+
+## AST reference migration
+
+- [x] Compare Type and List fixtures against XPscript investigate-ast-compiler at eb47a0680091334edabee8f566db6dd0c6c0beb0. Retain independent native checks and documented AST differences.
