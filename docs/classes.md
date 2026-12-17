@@ -65,12 +65,8 @@ The [AST comparison](https://github.com/xpagedeveloper/XPScriptExt/actions/runs/
 
 IsScalar, IsArray, IsNull, IsEmpty, IsUnknown, IsNumeric and IsDate return False for these variables in either state.
 
-## Reference-field implementation gate (Task 18b.2d)
+## Class reference fields
 
-Class declarations may contain fields typed as another Class, including self-references and mutual references. These declarations are metadata only. Instantiating a Class containing any reference field currently fails at compile time with `cannot instantiate Class with reference fields yet`. This is intentional until object-graph ownership is implemented.
+A Class field declared with a Class type starts as Nothing. Use Set to assign New, Nothing, or a reference of the declared Class. Public fields support chained access. Dereferencing Nothing raises error 91.
 
-The current `Rc<Vec<Slot>>` object representation supports shared identity for scalar fields, but storing strong `Rc` handles in reference fields would leak cycles. Substituting `Weak` for script-visible references would change lifetime semantics when the last external variable is cleared. Neither behavior is acceptable.
-
-The next implementation must preserve shared object identity, Nothing defaults and error 91 for dereferencing Nothing, including self- and mutually referencing objects. It must reclaim unreachable cycles without invalidating reachable references. Evaluate an owned object arena with stable, generation-checked handles and graph reachability collection before changing the emitted runtime. Define collection roots for local, nested, module and static variables, and for active error-handler/GoSub continuations. Test reassignment, self-cycles, mutual cycles, cleared roots and live aliases in normal and debug compilation. Do not merge an implementation that only supports acyclic references while silently leaking cycles.
-
-Methods, object parameters, lifecycle hooks, deep ByVal graph copying and recursive Type values remain separate milestones. See [recursive Type and Class design](recursive-type-class-design.md).
+The native runtime traces field edges from live object handles during allocation. This keeps reachable cycles alive and reclaims unreachable cycles at collection time.

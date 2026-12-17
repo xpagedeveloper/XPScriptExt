@@ -4,6 +4,7 @@ use std::process::Command;
 fn shared_identity_and_nothing(){
     for debug in [false,true]{
         for (file,expected,code) in [("class-inspection","True\nOBJECT\n9\nTrue\nCOUNTER\n34\nTrue\nOBJECT\n9\n",0),
+            ("class-reference-graph","42\n42\n",0),
             ("class-reference-declarations","True\nOBJECT\nTrue\nOBJECT\n",0),
             ("class-inspection-storage","True\nOBJECT\n9\nCOUNTER\n34\nOBJECT\n9\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\n",0),
             ("class-instances","42\n42\n0\n",0),("class-nothing","",1),
@@ -37,25 +38,11 @@ fn reject_invalid_set_and_private_access(){
         ("a.secret = 1","private Class field"),
         ("Print a.missing","unknown Class field"),
         ("Dim a As Long","duplicate variable"),
-        ("Set a = New A\nSet b = New B","reference fields"),
+        ("Set b.child = New B","incompatible Class"),
     ]{
         let source=format!("Class A\nPrivate secret As Long\nEnd Class\nClass B\nPublic child As A\nEnd Class\nSub Main()\nDim a As A\nDim b As B\n{statement}\nEnd Sub\n");
         let err=xpscriptext::compile(&source).unwrap_err();
         assert!(err.contains(expected),"{err}");
-    }
-}
-
-#[test]
-fn reject_instantiation_of_reference_graphs_until_cycle_ownership_is_defined(){
-    for declarations in [
-        "Class Node\nPublic NextNode As Node\nEnd Class",
-        "Class First\nPublic NextNode As Second\nEnd Class\nClass Second\nPublic NextNode As First\nEnd Class",
-    ]{
-        let source=format!("{declarations}\nSub Main()\nDim root As {}\nSet root = New {}\nEnd Sub\n",
-            if declarations.starts_with("Class Node"){"Node"}else{"First"},
-            if declarations.starts_with("Class Node"){"Node"}else{"First"});
-        let err=xpscriptext::compile(&source).unwrap_err();
-        assert!(err.contains("cannot instantiate Class with reference fields yet"),"{err}");
     }
 }
 

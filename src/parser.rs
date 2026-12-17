@@ -375,14 +375,14 @@ impl Parser {
         } else if matches!(self.peek(),Kind::Word(s) if s=="set") &&
             matches!(self.tokens.get(self.pos+1).map(|t|&t.kind),Some(Kind::Word(_))){
             self.take();
-            let target=self.name()?;
+            let target=self.member_path()?.join(".");
             self.need_sym('=')?;
             let source=if self.word("nothing"){ObjectSource::Nothing}
                 else if self.word("new"){
                     let class=self.name()?;
                     if self.sym('('){self.need_sym(')')?;}
                     ObjectSource::New(class)
-                }else{ObjectSource::Variable(self.name()?)};
+                }else{ObjectSource::Variable(self.member_path()?.join("."))};
             Stmt::SetObject(target,source)
         } else if self.word("redim") {
             let preserve=self.word("preserve");
