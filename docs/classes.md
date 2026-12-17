@@ -50,7 +50,7 @@ Procedure-level Class variables retain their handles across GoTo, GoSub, Return 
 
 Module Class variables are shared across procedures. Local declarations can shadow a module name. Static variables and Dim in Static procedures retain their references across calls. Set to Nothing clears only the assigned slot.
 
-Object parameters, methods and instantiation of classes containing reference fields remain unsupported. Reference counting releases the last handle. Object graphs need a cycle ownership policy before reference fields can hold instances. See [design](recursive-type-class-design.md).
+Object parameters and methods remain unsupported. See [design](recursive-type-class-design.md).
 
 ## Inspecting a typed Class variable
 
