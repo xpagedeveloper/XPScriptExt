@@ -207,4 +207,16 @@ See docs/constants.md. Calls, Variant constants, Null/Empty and full reference p
   - [x] 17d.3: Variant/object integration; keep unsupported reference semantics explicit.
     - [x] 17d.3a: Verify scalar Variant fields, descriptor bounds, rejected scalar writes and direct Type/Variant diagnostics in Linux CI. Passed run 49923737706, PR #54.
     - [x] 17d.3b: IsObject classification for Type values, scalars and arrays. Reference run 50011548511 identified two owner-approved differences for default Type-array elements (including Variant descriptor access). Exact per-implementation regression expectations added; Linux compiler run 50012361739 and reference run 50012361727 passed; merged in PR #56.
-- [ ] 17e: Pinned reference fixtures and executable differential verification. Six unchanged positive reference fixtures, IsObject extension fixture and two invalid declaration fixtures; Linux CI pending.
+- [ ] 17e: Pinned reference fixtures and executable differential verification. Six unchanged positive reference fixtures, IsObject extension fixture and two invalid declaration fixtures. Linux compiler run 50015776598 passed; reference run 50015776743 confirmed compile acceptance of a cyclic Type. Retain native rejection and verify the reference compile-only difference; updated CI pending.
+
+## Deferred Task 17f: Recursive Types and object model design
+
+- [ ] 17f.1: Resolve recursive type graph components and nullable recursive fields.
+- [ ] 17f.2: Typed nullable record storage, explicit initialization and Null reset.
+- [ ] 17f.3: Bounded deep value copies, transactional assignment and self-copy.
+- [ ] 17f.4: Member paths, ByRef aliases, ByVal deduplication and typed Null errors.
+- [ ] 17f.5: Integrate arrays, lists, module and static slots.
+- [ ] 17f.6: Bound depth, allocations, copy and destruction; preserve safe Rust.
+- [ ] 17f.7: Reference comparisons, documentation and regression tests.
+
+Deferred by owner. Do not implement as part of 17e. See [recursive Type and Class design](docs/recursive-type-class-design.md).

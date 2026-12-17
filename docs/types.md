@@ -146,3 +146,5 @@ A Variant can hold the descriptor of a Type array. Bounds remain accessible. Wri
 [IsObject](functions/isobject.md) classifies a Type value as an object for inspection. Assignment still copies the record. The interpretation follows [Type declaration lowering](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/src/XPScript.Compiler/TypeDeclarationPreprocessor.cs) and the [runtime predicate](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/src/XPScript.Compiler/XPScriptRuntimeSource.cs). Reference CI run 50011548511 confirmed the intentional difference for default initialized Type-array elements, including Variant descriptor access. See the IsObject function page for the owner-approved contract.
 
 See [Type reference parity](reference-type-parity.md) for executable comparison scope and remaining differences.
+
+Recursive Type support and Class reference semantics are deferred. See [recursive Type and Class design](recursive-type-class-design.md). Current cyclic Type rejection remains in force.

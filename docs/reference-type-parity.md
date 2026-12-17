@@ -13,7 +13,7 @@ Reference revision: [394720a6](https://github.com/xpagedeveloper/XPscript/tree/3
 - Invalid declarations: type-cycle-error and type-array-nonconstant-bound-error.
 - IsObject: native extension fixture with the two owner-approved default Type-array element differences from PR #56.
 
-Positive cases check exact stdout and exit code 0 for each compiler, with native normal and debug modes. Negative cases require rejected declarations, no reference executable, and native diagnostic categories. Diagnostic text need not match across compilers. New expanded comparison CI is pending; the earlier IsObject comparison passed in run 50012361727.
+Positive cases check exact stdout and exit code 0 for each compiler, with native normal and debug modes. Negative cases require native rejection with specific diagnostic categories. For nonconstant bounds, reference rejection without an executable is expected but remains unverified. Run 50015776743 confirmed reference compile success for the cyclic Type fixture; the test now asserts that compile-only outcome without executing the reference binary. Native cycle rejection remains required until the deferred recursive Type design is implemented. No claim is made about reference execution of cyclic values. Diagnostic text need not match across compilers. Linux compiler run 50015776598 passed; reference run 50015776743 failed on the cycle compile expectation. Updated comparison CI is pending; the earlier IsObject comparison passed in run 50012361727.
 
 ## Intentional differences and open boundaries
 

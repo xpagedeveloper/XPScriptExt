@@ -85,15 +85,23 @@ fn differential_reference_types(){
         let reference=Command::new("dotnet").arg(&dll).arg(&source).arg("-o")
             .arg(&executable).arg("--runtime=false").current_dir(&case).output().unwrap();
         println!("{name}: reference compile exit {:?}: {} {}",reference.status.code(),stdout(&reference),stderr(&reference));
-        assert!(reference.status.code().is_some_and(|code|code!=0),"{name}: reference must reject invalid Type declaration");
-        assert!(!executable.exists(),"{name}: reference produced an executable");
+        // The pinned reference accepts the cycle at compile time. Do not execute it.
+        if name=="type-cycle-error"{
+            if reference.status.code()!=Some(0)||!executable.is_file(){
+                differences.push(format!("{name}: expected reference compile success and executable, got {:?}: {}",reference.status.code(),stderr(&reference)));
+            }
+        }else if !reference.status.code().is_some_and(|code|code!=0)||executable.exists(){
+            differences.push(format!("{name}: expected reference rejection without executable, got {:?}: {}",reference.status.code(),stderr(&reference)));
+        }
         for debug in [false,true]{
             let mut cmd=Command::new(env!("CARGO_BIN_EXE_xpscriptext"));
             cmd.arg("validate").arg(&source);
             if debug{cmd.arg("--debug");}
             let actual=cmd.output().unwrap();
-            assert!(actual.status.code().is_some_and(|code|code!=0),"{name}: native validation unexpectedly succeeded");
-            assert!(stderr(&actual).contains(diagnostic)||stdout(&actual).contains(diagnostic),"{name}: {}",stderr(&actual));
+            if !actual.status.code().is_some_and(|code|code!=0)||
+                !(stderr(&actual).contains(diagnostic)||stdout(&actual).contains(diagnostic)){
+                differences.push(format!("{name}, debug={debug}: expected native rejection containing {diagnostic:?}, got {:?}: {} {}",actual.status.code(),stdout(&actual),stderr(&actual)));
+            }
         }
     }
     assert!(differences.is_empty(),"{}",differences.join("\n"));
