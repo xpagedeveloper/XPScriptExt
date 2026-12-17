@@ -1,0 +1,40 @@
+name: Linux IsObject reference comparison
+on:
+  push:
+    branches:
+      - feature/isobject-reference-parity
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare-isobject:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Fetch and build pinned reference in temporary checkout
+        shell: bash
+        env:
+          REFERENCE_SHA: '394720a6a7fd7ee3c9be1dba78d051682758306f'
+          GIT_TERMINAL_PROMPT: '0'
+          GCM_INTERACTIVE: 'Never'
+        run: |
+          set -euo pipefail
+          reference="$(mktemp -d "$RUNNER_TEMP/xpscript-reference.XXXXXXXX")"
+          git -C "$reference" init
+          git -C "$reference" fetch --no-tags --depth=1 https://github.com/xpagedeveloper/XPscript.git "$REFERENCE_SHA"
+          git -C "$reference" checkout --detach FETCH_HEAD
+          test "$(git -C "$reference" rev-parse HEAD)" = "$REFERENCE_SHA"
+          dotnet build "$reference/src/XPScript.Compiler/XPScript.Compiler.csproj" -c Release
+          dll="$reference/src/XPScript.Compiler/bin/Release/net10.0/xpscriptc.dll"
+          test -f "$dll"
+          printf 'XPSCRIPT_REFERENCE_COMPILER=%s\n' "$dll" >> "$GITHUB_ENV"
+      - name: Compare reference and native executions
+        run: cargo +stable test --locked --test reference_isobject -- --ignored --nocapture
