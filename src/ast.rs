@@ -20,7 +20,7 @@ pub enum Expr {
 pub enum ObjectSource { New(String), Variable(String), Nothing }
 #[derive(Clone, Debug)]
 pub enum Stmt {
-    DimObject(String,usize),
+    DimObject(String,usize), StaticObject(String,usize),
     SetObject(String,ObjectSource),
     IndexedMemberAssign(Expr, Expr),
     IndexedMemberReDim { target:Expr, ty:Option<Ty>, bounds:Vec<(Expr,Expr)>, preserve:bool },
@@ -77,4 +77,4 @@ pub struct ClassField { pub name:String, pub public:bool, pub ty:ClassFieldType 
 #[derive(Clone, Debug)]
 pub struct ClassDecl { pub name:String, pub public:Option<bool>, pub fields:Vec<ClassField> }
 #[derive(Clone, Debug)]
-pub struct Program { pub classes:Vec<ClassDecl>, pub records:Vec<RecordDecl>, pub module_variables: Vec<(usize, String, Ty, Option<Vec<(Expr,Expr)>>, bool)>, pub constants: Vec<(usize, String, Option<Ty>, Expr)>, pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset, pub compare_no_case: bool }
+pub struct Program { pub module_objects:Vec<(usize,String,usize)>, pub classes:Vec<ClassDecl>, pub records:Vec<RecordDecl>, pub module_variables: Vec<(usize, String, Ty, Option<Vec<(Expr,Expr)>>, bool)>, pub constants: Vec<(usize, String, Option<Ty>, Expr)>, pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset, pub compare_no_case: bool }

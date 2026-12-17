@@ -1,0 +1,38 @@
+Class Counter
+    Public Amount As Long
+End Class
+Dim sharedCounter As Counter
+
+Sub Keep(ByVal initialize As Boolean)
+    Static saved As Counter
+    If initialize Then
+        Set saved = sharedCounter
+    End If
+    saved.Amount = saved.Amount + 1
+    Print saved.Amount
+End Sub
+
+Static Sub Remember(ByVal initialize As Boolean)
+    Dim saved As Counter
+    If initialize Then
+        Set saved = sharedCounter
+    End If
+    Print saved.Amount
+End Sub
+
+Sub Shadow()
+    Dim sharedCounter As Counter
+    Set sharedCounter = New Counter
+    Print sharedCounter.Amount
+End Sub
+
+Sub Main()
+    Set sharedCounter = New Counter
+    sharedCounter.Amount = 40
+    Call Keep(True)
+    Call Remember(True)
+    Call Shadow()
+    Set sharedCounter = Nothing
+    Call Keep(False)
+    Call Remember(False)
+End Sub

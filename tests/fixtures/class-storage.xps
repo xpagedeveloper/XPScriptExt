@@ -1,0 +1,16 @@
+Option Declare
+Class Counter
+    Public Amount As Long
+End Class
+Dim sharedCounter As Counter
+
+Sub UpdateCounter()
+    sharedCounter.Amount = sharedCounter.Amount + 1
+End Sub
+
+Sub Main()
+    Set sharedCounter = New Counter
+    sharedCounter.Amount = 41
+    Call UpdateCounter()
+    Print sharedCounter.Amount
+End Sub

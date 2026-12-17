@@ -8,6 +8,8 @@ use std::fmt::Write;
 struct Scope {
     classes:std::rc::Rc<Vec<ClassDecl>>,
     objects:HashMap<String,usize>,
+    persistent:HashMap<String,String>,
+    nested_objects:HashMap<String,usize>,
     records:std::rc::Rc<Vec<RecordDecl>>,
     types:HashMap<String,Ty>,
     constants:HashMap<String,constant::Value>,
@@ -22,12 +24,14 @@ impl Scope {
     fn contains_key(&self,n:&str)->bool{self.types.contains_key(n)||self.constants.contains_key(n)}
     fn procedure_scope(&self)->Self{
         let mut scope=self.clone();
-        scope.module_names=self.types.keys().chain(self.constants.keys()).cloned().collect();
+        scope.module_names=self.types.keys().chain(self.constants.keys()).chain(self.objects.keys()).cloned().collect();
         scope
     }
-    fn has_local(&self,n:&str)->bool{self.objects.contains_key(n)||(self.contains_key(n)&&!self.module_names.contains(n))}
+    fn has_local(&self,n:&str)->bool{(self.objects.contains_key(n)||self.contains_key(n))&&!self.module_names.contains(n)}
     fn hide_module(&mut self,n:&str){
         if self.module_names.remove(n){
+            self.objects.remove(n);
+            self.persistent.remove(n);
             self.types.remove(n);
             self.constants.remove(n);
             self.arrays.remove(n);
@@ -47,9 +51,23 @@ impl Scope {
         if self.insert(n.to_owned(),ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate variable {n}")));}
         self.lists.insert(n.to_owned());Ok(())
     }
+    fn persistent_object(&mut self,name:&str,id:usize,prefix:&str,out:&mut String){
+        self.hide_module(name);
+        let key=format!("{prefix}_obj_{name}");
+        writeln!(out,"std::thread_local! {{ static {key}: RefCell<Option<Rc<Vec<Slot>>>> = const {{ RefCell::new(None) }}; }}").unwrap();
+        self.objects.insert(name.into(),id);
+        self.persistent.insert(name.into(),key);
+    }
+    fn object_place(&self,name:&str)->String{
+        if let Some(index)=self.nested_objects.get(name){format!("__nested_objects[{index}]")}else{format!("obj_{name}")}
+    }
+    fn object_read(&self,name:&str)->String{
+        if let Some(key)=self.persistent.get(name){format!("{key}.with_borrow(Clone::clone)")}
+        else{format!("{}.clone()",self.object_place(name))}
+    }
     fn field_slot(&self,name:&str,indices:&[usize])->String{
         if self.objects.contains_key(name){
-            format!("obj_{name}.as_ref().unwrap_or_else(||script_error(91,\"Object variable not set\"))[{}].clone()",indices[0])
+            format!("{}.as_ref().unwrap_or_else(||script_error(91,\"Object variable not set\"))[{}].clone()",self.object_read(name),indices[0])
         }else{format!("record_field(&v_{name},&{indices:?})")}
     }
     fn member(&self,name:&str,path:&[String])->Result<(Vec<usize>,Ty,bool),String>{
@@ -156,8 +174,14 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     emit_record_defaults(&mut out,&module_scope)?;
     // Each generated program owns one slot per module declaration.
     let mut initialize_modules=String::new();
+    for (line,name,id) in &program.module_objects{
+        if procs.contains_key(name.as_str())||module_scope.has_local(name){
+            return Err(crate::debug::diagnostic(format!("line {line}: duplicate module declaration {name}")));
+        }
+        module_scope.persistent_object(name,*id,"module",&mut out);
+    }
     for (line,name,ty,bounds,list) in &program.module_variables {
-        if procs.contains_key(name.as_str()) || module_scope.contains_key(name){
+        if procs.contains_key(name.as_str()) || module_scope.has_local(name){
             return Err(crate::debug::diagnostic(format!("line {line}: duplicate module declaration {name}")));
         }
         let initial=if *list{
@@ -228,8 +252,8 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
 fn discover_static_names(body:&Block,static_locals:bool,names:&mut std::collections::HashSet<String>){
     for (_,stmt) in body{
         match stmt{
-            Stmt::Static(name,..)|Stmt::StaticList(name,..)=>{names.insert(name.clone());}
-            Stmt::Dim(name,_)|Stmt::DimArray{name,..}|Stmt::DimList(name,_) if static_locals=>{names.insert(name.clone());}
+            Stmt::StaticObject(name,_)|Stmt::Static(name,..)|Stmt::StaticList(name,..)=>{names.insert(name.clone());}
+            Stmt::DimObject(name,_)|Stmt::Dim(name,_)|Stmt::DimArray{name,..}|Stmt::DimList(name,_) if static_locals=>{names.insert(name.clone());}
             Stmt::If{branches,otherwise}=>{
                 for (_,_,block) in branches{discover_static_names(block,static_locals,names);}
                 discover_static_names(otherwise,static_locals,names);
@@ -248,6 +272,18 @@ fn discover_static_names(body:&Block,static_locals:bool,names:&mut std::collecti
 // The reference transpiler discovers them across the entire procedure body.
 fn collect_static_slots(body:&Block,static_locals:bool,scope:&mut Scope,bound_scope:&mut Scope,out:&mut String)->Result<(),String>{
     for (line,stmt) in body {
+        if let Stmt::StaticObject(name,id)|Stmt::DimObject(name,id)=stmt{
+            if scope.has_local(name)||bound_scope.has_local(name){
+                return Err(crate::debug::diagnostic(format!("line {line}: duplicate variable {name}")));
+            }
+            if static_locals||matches!(stmt,Stmt::StaticObject(..)){
+                scope.persistent_object(name,*id,"static",out);
+            }else{
+                bound_scope.hide_module(name);
+                bound_scope.objects.insert(name.clone(),*id);
+            }
+            continue;
+        }
         let declaration=match stmt {
             Stmt::Static(name,ty,bounds)=>Some((name,*ty,bounds.as_deref(),false)),
             Stmt::StaticList(name,ty)=>Some((name,*ty,None,true)),
@@ -417,7 +453,7 @@ fn declare_constant(scope:&mut Scope,name:&str,ty:Option<Ty>,value:&Expr)->Resul
 }
 fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: &Procs<'_>, loops: &[LoopKind]) -> Result<String, String> {
     Ok(match stmt {
-        Stmt::Static(..)|Stmt::StaticList(..)=>String::new(),
+        Stmt::StaticObject(..)|Stmt::Static(..)|Stmt::StaticList(..)=>String::new(),
         Stmt::Const(n,ty,value)=>{declare_constant(scope,n,*ty,value)?;String::new()}
         Stmt::DimList(name,ty)=>{
             if p.static_locals{return Ok(String::new());}
@@ -425,7 +461,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             format!("let v_{name}=slot(list_new(T::{ty:?}));")
         }
         Stmt::DimObject(n,id)=>{
-            if p.static_locals{return Err(crate::debug::diagnostic("Static Class locals are not supported yet"));}
+            if p.static_locals{return Ok(String::new());}
             if scope.has_local(n){return Err(crate::debug::diagnostic(format!("duplicate variable {n}")));}
             scope.hide_module(n);
             scope.objects.insert(n.clone(),*id);
@@ -436,7 +472,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             let class=&scope.classes[id];
             let value=match source{
                 ObjectSource::Nothing=>"None".to_owned(),
-                ObjectSource::Variable(other) if scope.objects.get(other)==Some(&id)=>format!("obj_{other}.clone()"),
+                ObjectSource::Variable(other) if scope.objects.get(other)==Some(&id)=>scope.object_read(other),
                 ObjectSource::New(name) if name==&class.name=>{
                     let mut fields=Vec::new();
                     for field in &class.fields{
@@ -447,7 +483,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                 }
                 _=>return Err(crate::debug::diagnostic("incompatible Class assignment")),
             };
-            format!("obj_{n}={value};")
+            if let Some(key)=scope.persistent.get(n){format!("{key}.set({value});")}else{format!("{}={value};",scope.object_place(n))}
         }
         Stmt::Dim(n, ty) => {
             if p.static_locals{return Ok(String::new());}

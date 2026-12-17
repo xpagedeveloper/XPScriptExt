@@ -1,0 +1,28 @@
+Class Counter
+    Public Amount As Long
+End Class
+Dim saved As Counter
+Sub Main()
+    Set saved = New Counter
+    On Error GoTo Recover
+    If True Then
+        Dim inner As Counter
+        Set inner = saved
+        GoSub Change
+        Print inner.Amount
+        Error 5
+        Print inner.Amount
+    End If
+    If True Then
+        Dim inner As Counter
+        Set inner = New Counter
+        Print inner.Amount
+    End If
+    Exit Sub
+Change:
+    saved.Amount = 42
+    Return
+Recover:
+    saved.Amount = 43
+    Resume Next
+End Sub

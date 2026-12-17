@@ -111,6 +111,13 @@ impl Parser {
         let terminal=if self.peek()==&Kind::Sym('('){Some(self.args()?)}else{None};
         Ok(Expr::IndexedMember(name,indices,path,terminal))
     }
+    fn class_type(&mut self)->Option<usize>{
+        if !matches!(self.peek(),Kind::Word(s) if s=="as"){return None;}
+        let Kind::Word(name)=&self.tokens.get(self.pos+1)?.kind else{return None;};
+        let id=self.class_names.iter().position(|s|s==name)?;
+        self.pos+=2;
+        Some(id)
+    }
     fn ty(&mut self) -> Res<Ty> {
         self.need_word("as")?;
         match self.take() {
@@ -182,6 +189,7 @@ impl Parser {
         }
         let mut classes=Vec::new();
         let mut records=Vec::new();
+        let mut module_objects=Vec::new();
         let mut module_variables = Vec::new();
         let mut constants = Vec::new();
         let mut procedures = Vec::new();
@@ -222,6 +230,7 @@ impl Parser {
             }else if self.word("dim") || self.word("public") || self.word("private") {
                 let line=self.line();
                 let name=self.name()?;
+                if let Some(id)=self.class_type(){module_objects.push((line,name,id));self.eol()?;continue;}
                 let list=self.word("list");
                 let bounds=if !list&&self.peek()==&Kind::Sym('('){Some(self.array_bounds()?)}else{None};
                 let ty=self.ty()?;
@@ -231,7 +240,7 @@ impl Parser {
         }
         if records.len()!=self.record_names.len(){return self.err("Type declarations require module scope");}
         validate_records(&records)?;
-        Ok(Program { classes,records,module_variables, constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
+        Ok(Program { module_objects,classes,records,module_variables, constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
     }
     fn constant(&mut self)->Res<(String,Option<Ty>,Expr)>{
         let name=self.name()?;
@@ -350,7 +359,7 @@ impl Parser {
         } else if self.word("static") {
             if inline{return self.err("Static requires a procedure-level declaration");}
             let name=self.name()?;
-            if self.word("list"){Stmt::StaticList(name,self.ty()?)}else{
+            if let Some(id)=self.class_type(){Stmt::StaticObject(name,id)}else if self.word("list"){Stmt::StaticList(name,self.ty()?)}else{
                 let bounds=if self.peek()==&Kind::Sym('('){Some(self.array_bounds()?)}else{None};
                 Stmt::Static(name,self.ty()?,bounds)
             }
@@ -361,11 +370,7 @@ impl Parser {
             }else if self.peek()==&Kind::Sym('('){
                 let bounds=self.array_bounds()?;
                 Stmt::DimArray{name,ty:self.ty()?,bounds}
-            }else if matches!(self.peek(),Kind::Word(s) if s=="as") &&
-                matches!(self.tokens.get(self.pos+1).map(|t|&t.kind),Some(Kind::Word(s)) if self.class_names.contains(s)){
-                self.need_word("as")?;
-                let class=self.name()?;
-                Stmt::DimObject(name,self.class_names.iter().position(|s|s==&class).unwrap())
+            }else if let Some(id)=self.class_type(){Stmt::DimObject(name,id)
             }else{Stmt::Dim(name,self.ty()?)}
         } else if matches!(self.peek(),Kind::Word(s) if s=="set") &&
             matches!(self.tokens.get(self.pos+1).map(|t|&t.kind),Some(Kind::Word(_))){

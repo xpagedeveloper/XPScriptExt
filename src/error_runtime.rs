@@ -95,12 +95,14 @@ impl ErrorContext {
 }
 
 enum HandlerAction { Jump(usize), Next, Propagate }
-type GoSubFrame=(usize,Vec<Option<ForRange>>,Vec<(usize,V)>);
+type NestedObjects=Vec<Option<Rc<Vec<Slot>>>>;
+type GoSubFrame=(usize,Vec<Option<ForRange>>,Vec<(usize,V)>,NestedObjects);
 struct ResumeFrame {
     current:usize,
     after:usize,
     ranges:Vec<Option<ForRange>>,
     locals:Vec<(usize,V)>,
+    objects:NestedObjects,
     gosub:Vec<GoSubFrame>,
 }
 
