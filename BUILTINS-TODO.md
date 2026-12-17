@@ -590,7 +590,7 @@ These unqualified function entries are not in the lists above. Verify each again
 - [ ] `MaxLength` — docs/api-reference.md
 - [ ] `Me` — docs/language-reference.md
 - [ ] `Not` — docs/language-reference.md
-- [ ] `Nothing` — [local Class references](docs/classes.md), partial
+- [ ] `Nothing` — [local Class references](docs/classes.md), including procedure-level control flow
 - [ ] `OpenFileDialog` — docs/desktop-ui-reference.md
 - [ ] `Optional` — docs/commands.md
 - [ ] `Or` — docs/language-reference.md
@@ -610,7 +610,7 @@ These unqualified function entries are not in the lists above. Verify each again
 - [ ] `Route` — docs/api-reference.md
 - [ ] `Runtime` — docs/native-interop-reference.md
 - [ ] `SaveFileDialog` — docs/desktop-ui-reference.md
-- [ ] `Set` — [local Class references](docs/classes.md), partial
+- [ ] `Set` — [local Class references](docs/classes.md), including procedure-level control flow
 - [ ] `SetFileAttr` — docs/file-io-reference.md
 - [ ] `ShowDialog` — docs/desktop-ui-reference.md
 - [ ] `Sleep` — docs/commands.md

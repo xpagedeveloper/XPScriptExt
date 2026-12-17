@@ -1,0 +1,28 @@
+Class Counter
+    Public Amount As Long
+End Class
+
+Sub Main()
+    Dim first As Counter
+    Dim second As Counter
+    Set first = New Counter
+    Set second = first
+    GoSub Increment
+    Print first.Amount
+    Set first = Nothing
+    On Error GoTo Recover
+    Print first.Amount
+    On Error Resume Next
+    Set first = Nothing
+    first.Amount = 99
+    Print Err
+    Print second.Amount
+    Exit Sub
+Increment:
+    second.Amount = 42
+    Return
+Recover:
+    Print Err
+    Set first = second
+    Resume
+End Sub
