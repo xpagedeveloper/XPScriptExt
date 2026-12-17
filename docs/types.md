@@ -34,7 +34,7 @@ FIRST=Changed:99
 SECOND=Alice:40
 ```
 
-Scalar, nested Type and scalar array fields are supported. Variant fields accept scalar values, not collection or Type values. Type array fields containing Type elements, Type values stored in Variant, Type inspection, classes, Set and object lifecycle are not implemented. Unsupported declarations and member paths fail explicitly. The source fixture above is copied from the pinned reference; the expected output is source-derived. Reference execution parity and native Windows/macOS tests remain pending.
+Scalar, nested Type and scalar array fields are supported. Variant fields accept scalar values, not collection or Type values. Type array fields containing Type elements, Type values stored in Variant, TypeName and DataType for records, classes, Set and object lifecycle are not implemented. Unsupported declarations and member paths fail explicitly. The source fixture above is copied from the pinned reference; the expected output is source-derived. Reference execution parity and native Windows/macOS tests remain pending.
 
 ## Nested Type values
 
@@ -140,3 +140,7 @@ The native allocation limit is 2,097,152 eagerly initialized record/field/array-
 ## Variant boundaries
 
 A Variant can hold the descriptor of a Type array. Bounds remain accessible. Writing a scalar through that descriptor raises error 13 and leaves the original record intact. A Variant field can hold a scalar. Direct conversion between a record and a declared Variant is rejected at compile time, including procedure arguments. The pinned [source validator](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/src/XPScript.Compiler/SourceTypeValidator.cs) permits Variant targets in its general type check. That check alone does not establish copy or alias behavior. Native object identity and record boxing remain open.
+
+## Object classification
+
+[IsObject](functions/isobject.md) classifies a Type value as an object for inspection. Assignment still copies the record. The interpretation follows [Type declaration lowering](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/src/XPScript.Compiler/TypeDeclarationPreprocessor.cs) and the [runtime predicate](https://github.com/xpagedeveloper/XPscript/blob/394720a6a7fd7ee3c9be1dba78d051682758306f/src/XPScript.Compiler/XPScriptRuntimeSource.cs). Reference execution remains pending.

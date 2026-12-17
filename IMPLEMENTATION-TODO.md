@@ -205,5 +205,6 @@ See docs/constants.md. Calls, Variant constants, Null/Empty and full reference p
     - [x] 17d.2a: Direct Type list indexed member reads/writes, nested scalar array elements and ByRef/ByVal arguments. Linux CI run 49887941668 passed; merged in PR #52.
     - [x] 17d.2b: Typed arrays of Type, indexed array member paths, bounded eager default expansion, typed ForAll and indexed field ReDim/Erase. Native extension; Linux CI run 49909258189 passed; merged in PR #53. Type arrays inside Type fields and dynamic aggregate memory accounting remain deferred.
   - [ ] 17d.3: Variant/object integration; keep unsupported reference semantics explicit.
-    - [ ] 17d.3a: Verify scalar Variant fields, descriptor bounds, rejected scalar writes and direct Type/Variant diagnostics in Linux CI.
+    - [x] 17d.3a: Verify scalar Variant fields, descriptor bounds, rejected scalar writes and direct Type/Variant diagnostics in Linux CI. Passed run 49923737706, PR #54.
+    - [ ] 17d.3b: IsObject classification for Type values, scalars and arrays. Differential verification pending.
 - [ ] 17e: Pinned reference fixtures and executable differential verification.

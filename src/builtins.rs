@@ -75,6 +75,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "TypeName", min: 1, max: 1, parameters: "value", returns: "String", description: "Return the uppercase XPscript runtime type name.", section: "conversion", conversion: None },
     Builtin { name: "DataType", min: 1, max: 1, parameters: "value", returns: "Integer", description: "Return the XPscript runtime type code.", section: "conversion", conversion: None },
     Builtin { name: "IsNumeric", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test whether a scalar is numeric or contains numeric text.", section: "conversion", conversion: None },
+    Builtin { name: "IsObject", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test whether a value is an object.", section: "conversion", conversion: None },
     Builtin { name: "IsScalar", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test whether a value is a scalar.", section: "conversion", conversion: None },
     Builtin { name: "Rnd", min: 0, max: 1, parameters: "[number]", returns: "Double", description: "Return a non-cryptographic pseudorandom number from zero inclusive to one exclusive.", section: "numeric", conversion: None },
     Builtin { name: "Randomize", min: 0, max: 1, parameters: "[seed]", returns: "Void", description: "Reseed the non-cryptographic pseudorandom number generator.", section: "numeric", conversion: None },

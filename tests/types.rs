@@ -3,6 +3,7 @@ use std::{path::Path,process::Command};
 #[test]
 fn scalar_type_values_native(){
     for (name,expected) in [
+        ("examples/isobject.xps","True\nFalse\nTrue\nFalse\nTrue\nFalse\nFalse\nFalse\nFalse\n"),
         ("tests/fixtures/reference-types/type-value-copy.xps","FIRST=Changed:99\nSECOND=Alice:40\n"),
         ("examples/type-values.xps","0\n0\nTrue\nalpha\n2\n1\nTrue\n99\n2\nresult\n7\n1\n2\n"),
         ("tests/fixtures/reference-types/type-nested-value-copy-scalar-only.xps","NAME=Fredrik\nCITY=Linkoping\nCODE=A\n"),
@@ -156,5 +157,12 @@ fn rejects_direct_type_variant_conversion(){
         let source=format!("Type Info\nPayload As Variant\nEnd Type\nSub Accept(ByVal x As Variant)\nEnd Sub\nSub Main()\nDim item As Info\nDim items(1) As Info\nDim v As Variant\n{statement}\nEnd Sub\n");
         let err=xpscriptext::compile(&source).unwrap_err();
         assert!(err.contains("direct conversion between Type and Variant"),"{statement}: {err}");
+    }
+}
+
+#[test]
+fn isobject_requires_one_argument(){
+    for args in ["","1,2"]{
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint IsObject({args})\nEnd Sub")).is_err());
     }
 }

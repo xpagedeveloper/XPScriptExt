@@ -23,6 +23,7 @@ Current implemented functions and statements, with complete runnable programs an
 | [IsEmpty](isempty.md) | `IsEmpty(value)` | Boolean | Test for an uninitialized or explicit Empty Variant. |
 | [IsNull](isnull.md) | `IsNull(value)` | Boolean | Test for the explicit Null value. |
 | [IsNumeric](isnumeric.md) | `IsNumeric(value)` | Boolean | Test whether a scalar is numeric or contains numeric text. |
+| [IsObject](isobject.md) | `IsObject(value)` | Boolean | Test whether a value is an object. |
 | [IsScalar](isscalar.md) | `IsScalar(value)` | Boolean | Test whether a value is a scalar. |
 | [IsUnknown](isunknown.md) | `IsUnknown(value)` | Boolean | XPscript alias for IsEmpty. |
 | [TypeName](typename.md) | `TypeName(value)` | String | Return the uppercase XPscript runtime type name. |
