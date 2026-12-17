@@ -14,7 +14,7 @@ IsObject(value)
 
 ## Behavior
 
-Returns True for Type values, including indexed records. Scalars, Empty, Null and arrays return False. The pinned XPscript compiler lowers Type declarations to classes. Its runtime excludes arrays and strings from object classification. This source-derived interpretation awaits differential testing. The predicate does not change value-copy rules or enable Set.
+Returns True for Type values, including indexed records. Scalars, Empty, Null and arrays return False. The pinned XPscript compiler lowers Type declarations to classes. Its runtime excludes arrays and strings from object classification. Pinned reference CI run 50011548511 confirmed that default indexed Type-array elements return False in XPscript, but True in XPScriptExt, including reads through a Variant array descriptor. This is an intentional, owner-approved difference: native Type arrays initialize record instances eagerly. Arrays themselves remain non-objects. IsObject tests the actual value, not whether its declared type could contain an object. The differential regression checks separate exact expected outputs. The predicate does not change value-copy rules or enable Set.
 
 ## Example
 
