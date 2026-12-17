@@ -1,13 +1,14 @@
-name: Linux IsObject reference comparison
+name: Linux Type reference comparison
 on:
   push:
     branches:
       - feature/isobject-reference-parity
+      - feature/type-reference-parity
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  compare-isobject:
+  compare-types:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

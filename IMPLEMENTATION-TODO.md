@@ -199,12 +199,12 @@ See docs/constants.md. Calls, Variant constants, Null/Empty and full reference p
 - [x] 17a: Named Type declarations with scalar fields, typed member access, value assignment, local/module/static storage, typed parameters and returns. Linux CI run 49850125354 passed; merged in PR #48.
 - [x] 17b: Nested Type fields, forward type resolution, cycle detection, recursive value copies and full-path ByRef aliases. Linux CI run 49864269192 passed; merged in PR #49.
 - [x] 17c: Fixed and dynamic scalar array fields, checked constant bounds, ReDim/Preserve/Erase, indexed ByRef arguments, detached whole-Type copies and pinned fixtures. Linux CI run 49874200054 passed; merged in PR #50.
-- [ ] 17d: Collection elements and Variant/object integration where reference semantics permit.
+- [x] 17d: Collection elements and Variant/object integration where reference semantics permit.
   - [x] 17d.1: Typed lists of Type values, value snapshots, deep ByVal list copies, indexed ByRef and ForAll member aliases. Native extension; Linux CI run 49880426923 passed; merged in PR #51.
-  - [ ] 17d.2: Direct indexed member paths and typed arrays of Type values; bound aggregate allocations and verify reference behavior.
+  - [x] 17d.2: Direct indexed member paths and typed arrays of Type values; bound aggregate allocations and verify reference behavior.
     - [x] 17d.2a: Direct Type list indexed member reads/writes, nested scalar array elements and ByRef/ByVal arguments. Linux CI run 49887941668 passed; merged in PR #52.
     - [x] 17d.2b: Typed arrays of Type, indexed array member paths, bounded eager default expansion, typed ForAll and indexed field ReDim/Erase. Native extension; Linux CI run 49909258189 passed; merged in PR #53. Type arrays inside Type fields and dynamic aggregate memory accounting remain deferred.
-  - [ ] 17d.3: Variant/object integration; keep unsupported reference semantics explicit.
+  - [x] 17d.3: Variant/object integration; keep unsupported reference semantics explicit.
     - [x] 17d.3a: Verify scalar Variant fields, descriptor bounds, rejected scalar writes and direct Type/Variant diagnostics in Linux CI. Passed run 49923737706, PR #54.
-    - [ ] 17d.3b: IsObject classification for Type values, scalars and arrays. Reference run 50011548511 identified two owner-approved differences for default Type-array elements (including Variant descriptor access). Exact per-implementation regression expectations added; updated Linux CI pending.
-- [ ] 17e: Pinned reference fixtures and executable differential verification.
+    - [x] 17d.3b: IsObject classification for Type values, scalars and arrays. Reference run 50011548511 identified two owner-approved differences for default Type-array elements (including Variant descriptor access). Exact per-implementation regression expectations added; Linux compiler run 50012361739 and reference run 50012361727 passed; merged in PR #56.
+- [ ] 17e: Pinned reference fixtures and executable differential verification. Six unchanged positive reference fixtures, IsObject extension fixture and two invalid declaration fixtures; Linux CI pending.
