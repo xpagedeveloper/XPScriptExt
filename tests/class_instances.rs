@@ -57,3 +57,15 @@ fn reject_instantiation_of_reference_graphs_until_cycle_ownership_is_defined(){
         assert!(err.contains("cannot instantiate Class with reference fields yet"),"{err}");
     }
 }
+
+#[test]
+fn allow_reference_graph_declarations_without_allocating_objects(){
+    for declarations in [
+        "Class Node\nPublic NextNode As Node\nEnd Class",
+        "Class First\nPublic NextNode As Second\nEnd Class\nClass Second\nPublic NextNode As First\nEnd Class",
+    ]{
+        let class=if declarations.starts_with("Class Node"){"Node"}else{"First"};
+        let source=format!("{declarations}\nSub Main()\nDim root As {class}\nSet root = Nothing\nPrint IsObject(root)\nEnd Sub\n");
+        assert!(xpscriptext::compile(&source).is_ok(),"reference graph declaration must not allocate a cycle");
+    }
+}
