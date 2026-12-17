@@ -272,7 +272,7 @@ These unqualified function entries are not in the lists above. Verify each again
 - [ ] `ByRef` — docs/commands.md
 - [ ] `ByVal` — docs/commands.md
 - [ ] `Case` — docs/language-reference.md
-- [ ] `Class` — [declarations and fields](docs/classes.md) implemented, object runtime pending
+- [ ] `Class` — [declarations and fields](docs/classes.md) and local instances implemented, methods pending
 - [ ] `comparisons` — docs/language-reference.md
 - [ ] `Cors` — docs/api-reference.md
 - [ ] `DefInt` — docs/commands.md
@@ -553,7 +553,7 @@ These unqualified function entries are not in the lists above. Verify each again
 - [ ] `ByRef` — docs/commands.md
 - [ ] `ByVal` — docs/commands.md
 - [ ] `Case` — docs/language-reference.md
-- [ ] `Class` — [declarations and fields](docs/classes.md) implemented, object runtime pending
+- [ ] `Class` — [declarations and fields](docs/classes.md) and local instances implemented, methods pending
 - [ ] `comparisons` — docs/language-reference.md
 - [ ] `Cors` — docs/api-reference.md
 - [ ] `DefInt` — docs/commands.md
@@ -590,7 +590,7 @@ These unqualified function entries are not in the lists above. Verify each again
 - [ ] `MaxLength` — docs/api-reference.md
 - [ ] `Me` — docs/language-reference.md
 - [ ] `Not` — docs/language-reference.md
-- [ ] `Nothing` — docs/commands.md
+- [ ] `Nothing` — [local Class references](docs/classes.md), partial
 - [ ] `OpenFileDialog` — docs/desktop-ui-reference.md
 - [ ] `Optional` — docs/commands.md
 - [ ] `Or` — docs/language-reference.md
@@ -610,7 +610,7 @@ These unqualified function entries are not in the lists above. Verify each again
 - [ ] `Route` — docs/api-reference.md
 - [ ] `Runtime` — docs/native-interop-reference.md
 - [ ] `SaveFileDialog` — docs/desktop-ui-reference.md
-- [ ] `Set` — docs/commands.md
+- [ ] `Set` — [local Class references](docs/classes.md), partial
 - [ ] `SetFileAttr` — docs/file-io-reference.md
 - [ ] `ShowDialog` — docs/desktop-ui-reference.md
 - [ ] `Sleep` — docs/commands.md

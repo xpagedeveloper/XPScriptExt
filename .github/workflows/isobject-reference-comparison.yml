@@ -5,6 +5,7 @@ on:
       - feature/isobject-reference-parity
       - feature/type-reference-parity
       - feature/class-declarations
+      - feature/class-instances
   workflow_dispatch:
 permissions:
   contents: read
@@ -49,6 +50,17 @@ jobs:
           output="$(mktemp -d)"
           dotnet "$XPSCRIPT_REFERENCE_COMPILER" ast-compile "$source" -o "$output"
           printf 'OK\n' > "$output/expected"
+          dotnet "$output/Generated.dll" > "$output/ast"
+          cargo +stable run --locked --bin xpscriptext -- run "$source" > "$output/native"
+          diff -u "$output/expected" "$output/ast"
+          diff -u "$output/expected" "$output/native"
+      - name: Verify shared Class identity fixture with AST and native compilers
+        run: |
+          set -euo pipefail
+          source=tests/fixtures/class-instances.xps
+          output="$(mktemp -d)"
+          dotnet "$XPSCRIPT_REFERENCE_COMPILER" ast-compile "$source" -o "$output"
+          printf '42\n42\n0\n' > "$output/expected"
           dotnet "$output/Generated.dll" > "$output/ast"
           cargo +stable run --locked --bin xpscriptext -- run "$source" > "$output/native"
           diff -u "$output/expected" "$output/ast"

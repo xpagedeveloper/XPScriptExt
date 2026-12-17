@@ -131,6 +131,7 @@ impl Graph {
                 if !top{scope.nested.push(index);}
                 self.set(id,line,scope,format!("put(&__locals[{index}],T::Variant,array_new(T::{ty:?},{},{code}));",bounds.is_empty()),Edge::Next(next));
             }
+            Stmt::DimObject(..)=>return Err(crate::debug::diagnostic("Class locals in control-flow procedures are not supported yet")),
             Stmt::Dim(name,ty)=>{
                 if p.static_locals{self.connect(id,line,scope,next);return Ok(());}
                 if scope.types.insert(name.clone(),*ty).is_some(){return Err(crate::debug::diagnostic(format!("duplicate variable {name}")));}

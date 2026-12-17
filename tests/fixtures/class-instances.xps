@@ -1,0 +1,18 @@
+Option Declare
+Class Counter
+    Public Amount As Long
+    Private Hidden As String
+End Class
+Sub Main()
+    Dim first As Counter
+    Dim second As Counter
+    Set first = New Counter
+    first.Amount = 7
+    Set second = first
+    second.Amount = 42
+    Print first.Amount
+    Set first = Nothing
+    Print second.Amount
+    Set first = New Counter
+    Print first.Amount
+End Sub
