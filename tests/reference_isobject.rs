@@ -51,7 +51,7 @@ fn differential_reference_types(){
         SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos())));
     fs::create_dir(&dir.0).unwrap();
     let mut differences=Vec::new();
-    for &(name,expected) in POSITIVE{
+    for &(name,expected,reference_expected) in POSITIVE{
         let case=dir.0.join(name);
         fs::create_dir(&case).unwrap();
         let source=case.join(format!("{name}.xps"));
