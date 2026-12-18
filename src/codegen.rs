@@ -353,6 +353,13 @@ fn class_method_body(body:&Block,class:&ClassDecl)->Result<Block,String> {
             },
             Stmt::MemberAssign(root,path,value) =>
                 Stmt::MemberAssign(root.clone(),path.clone(),class_method_expr(value,class)),
+            Stmt::CallMethod(root,path,args) if class.fields.iter().any(|f|f.name==*root) => {
+                let mut fields=vec![root.clone()];
+                fields.extend(path.iter().cloned());
+                Stmt::CallMethod("__self".into(),fields,args.iter().map(|arg|class_method_expr(arg,class)).collect())
+            },
+            Stmt::CallMethod(root,path,args) =>
+                Stmt::CallMethod(root.clone(),path.clone(),args.iter().map(|arg|class_method_expr(arg,class)).collect()),
             Stmt::Print(value)=>Stmt::Print(class_method_expr(value,class)),
             Stmt::Call(name,args) if class.methods.iter().any(|method|method.procedure.name==*name) =>
                 Stmt::CallMethod("__self".into(),vec![name.clone()],args.iter().map(|arg|class_method_expr(arg,class)).collect()),
