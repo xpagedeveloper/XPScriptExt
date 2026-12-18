@@ -325,6 +325,8 @@ fn class_method_body(body:&Block,class:&ClassDecl)->Result<Block,String> {
                 Stmt::MemberAssign("__self".into(),vec![name.clone()],class_method_expr(value,class)),
             Stmt::Assign(name,value)=>Stmt::Assign(name.clone(),class_method_expr(value,class)),
             Stmt::Print(value)=>Stmt::Print(class_method_expr(value,class)),
+            Stmt::Call(name,args) if class.methods.iter().any(|method|method.procedure.name==*name) =>
+                Stmt::CallMethod("__self".into(),vec![name.clone()],args.iter().map(|arg|class_method_expr(arg,class)).collect()),
             Stmt::Call(name,args)=>Stmt::Call(name.clone(),args.iter().map(|arg|class_method_expr(arg,class)).collect()),
             Stmt::If{branches,otherwise}=>Stmt::If{
                 branches:branches.iter().map(|(line,condition,body)|
@@ -736,7 +738,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             let name=path.last().unwrap();
             let method=scope.classes[class].methods.iter().find(|method|method.procedure.name==*name)
                 .ok_or_else(||crate::debug::diagnostic(format!("unknown Class method {name}")))?;
-            if !method.public {return Err(crate::debug::diagnostic(format!("private Class method {name}")));}
+            if !method.public && scope.method_class!=Some(class) {return Err(crate::debug::diagnostic(format!("private Class method {name}")));}
             if args.len()!=method.procedure.params.len() {return Err(crate::debug::diagnostic(format!("wrong argument count for {name}")));}
             let mut method_args=Vec::new();
             for (param,arg) in method.procedure.params.iter().zip(args) {
