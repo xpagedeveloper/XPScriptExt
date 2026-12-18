@@ -401,7 +401,7 @@ fn class_method_body(body:&Block,class:&ClassDecl)->Result<Block,String> {
                 otherwise:class_method_body(otherwise,class)?,
             },
             Stmt::ExitLoop(kind)=>Stmt::ExitLoop(*kind),
-            Stmt::Dim(..)|Stmt::Exit=>stmt.clone(),
+            Stmt::Dim(..)|Stmt::DimObject(..)|Stmt::Exit=>stmt.clone(),
             _=>return Err(crate::debug::diagnostic("unsupported statement in Class method")),
         };
         rewritten.push((*line,stmt));
