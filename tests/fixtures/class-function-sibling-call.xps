@@ -1,0 +1,16 @@
+Option Declare
+Class Counter
+    Private Value As Long
+    Private Function Read() As Long
+        Read = Value + 2
+    End Function
+    Public Sub Show()
+        Value = 5
+        Print Read()
+    End Sub
+End Class
+Sub Main()
+    Dim counter As Counter
+    Set counter = New Counter
+    counter.Show()
+End Sub

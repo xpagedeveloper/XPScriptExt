@@ -272,9 +272,6 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     for (class_id,class) in program.classes.iter().enumerate() {
         for method in &class.methods {
             let p=&method.procedure;
-            if p.returns.is_some() {
-                return Err(crate::debug::diagnostic("Class Function code generation is not supported yet"));
-            }
             let mut scope=module_scope.procedure_scope();
             scope.objects.insert("__self".into(),class_id);
             scope.method_class=Some(class_id);
@@ -286,17 +283,25 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
             let rewritten=class_method_body(&p.body,class)?;
             let method_p=Procedure { body:rewritten, ..p.clone() };
             let params=p.params.iter().map(|param|format!(", v_{}: Slot",param.name)).collect::<String>();
-            writeln!(out,"fn class_{class_id}_{}(obj___self:Option<Rc<Vec<Slot>>>{params}) {{",p.name).unwrap();
+            let ret=if p.returns.is_some() {" -> V"} else {""};
+            writeln!(out,"fn class_{class_id}_{}(obj___self:Option<Rc<Vec<Slot>>>{params}){ret} {{",p.name).unwrap();
             writeln!(out,"let __source_frame=SourceFrame::enter({:?});",p.spelling).unwrap();
             for (_,name,_,_,_) in &program.module_variables {
                 if scope.module_names.contains(name) {
                     writeln!(out,"let v_{name}=m_{name}.with(Clone::clone);").unwrap();
                 }
             }
+            if let Some(ty)=p.returns {
+                if scope.insert(p.name.clone(),ty).is_some() {
+                    return Err(crate::debug::diagnostic("Class Function result conflicts with parameter"));
+                }
+                writeln!(out,"let v_{}=slot(default_value(T::{ty:?}));",p.name).unwrap();
+            }
             if flow::required(&method_p.body) {
                 return Err(crate::debug::diagnostic("Class methods with control flow are not supported yet"));
             }
             out.push_str(&emit_block(&method_p.body,&method_p,&mut scope,&procs,&[])?);
+            if p.returns.is_some() { writeln!(out,"get(&v_{})",p.name).unwrap(); }
             out.push_str("}\n");
         }
     }
@@ -986,7 +991,19 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
             let (indices,_)=scope.array_member(name,path)?;
             format!("array_get(get(&record_field(&v_{name},&{indices:?})),{})",indices_code(subscripts,scope,procs)?)
         },
-        Expr::Call(n, args) => call(n, args, scope, procs, true)?,
+        Expr::Call(n, args) => {
+            if let Some(class_id)=scope.method_class {
+                if let Some(method)=scope.classes[class_id].methods.iter().find(|m|m.procedure.name==*n) {
+                    if method.procedure.returns.is_none() {
+                        return Err(crate::debug::diagnostic(format!("Sub {n} cannot return a value")));
+                    }
+                    if !args.is_empty() || !method.procedure.params.is_empty() {
+                        return Err(crate::debug::diagnostic("Class Function expression arguments are not supported yet"));
+                    }
+                    format!("class_{class_id}_{n}(obj___self.clone())")
+                } else {call(n,args,scope,procs,true)?}
+            } else {call(n,args,scope,procs,true)?}
+        },
         Expr::Unary(op, e) => format!("{}({op:?}, {})", if variant {"variant_unary"} else {"unary"}, expr_mode(e, scope, procs,variant)?),
         Expr::Binary(op, a, b) => format!("{}({op:?}, {}, {})", if variant {"variant_binary"} else {"binary"}, expr_mode(a, scope, procs,variant)?, expr_mode(b, scope, procs,variant)?),
     })

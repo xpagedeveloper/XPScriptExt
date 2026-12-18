@@ -61,7 +61,6 @@ fn allow_reference_graph_declarations_without_allocating_objects(){
 #[test]
 fn unsupported_class_methods_and_properties_have_explicit_diagnostics() {
     for (declaration, expected) in [
-        ("Private Function GetValue() As Long\nGetValue = 1\nEnd Function", "Class Function code generation is not supported yet"),
         ("Public Property Value As Long", "Class methods and properties are not supported yet"),
     ] {
         let source = format!("Class Counter\n{declaration}\nEnd Class\nSub Main()\nEnd Sub\n");
@@ -189,4 +188,13 @@ fn class_method_private_self_field_byref_aliases_storage() {
         .output().unwrap();
     assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"5\n");
+}
+
+#[test]
+fn class_function_private_sibling_returns_value() {
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext"))
+        .args(["run","tests/fixtures/class-function-sibling-call.xps"])
+        .output().unwrap();
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"7\n");
 }
