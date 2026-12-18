@@ -1,0 +1,16 @@
+Option Declare
+Class Counter
+    Public Value As Long
+    Public Sub Increment()
+        Value = Value + 1
+    End Sub
+End Class
+Sub Main()
+    Dim first As Counter
+    Dim aliasCounter As Counter
+    Set first = New Counter
+    Set aliasCounter = first
+    first.Increment()
+    aliasCounter.Increment()
+    Print first.Value
+End Sub
