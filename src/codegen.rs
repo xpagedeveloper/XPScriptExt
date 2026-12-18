@@ -636,6 +636,20 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
         }
         Stmt::Print(e) => format!("println!(\"{{}}\", text(&{}));", expr(e, scope, procs)?),
         Stmt::Call(n, args) => format!("let _ = {};", call(n, args, scope, procs, false)?),
+        Stmt::CallMethod(root,path,args) => {
+            let (mut class,_) = scope.reference_path(root)?;
+            for field in &path[..path.len()-1] {
+                let (_,ty)=scope.class_field(class,field)?;
+                let ClassFieldType::Reference(next)=ty else {return Err(crate::debug::diagnostic("method receiver requires a Class reference"));};
+                class=*next;
+            }
+            let name=path.last().unwrap();
+            let method=scope.classes[class].methods.iter().find(|method|method.procedure.name==*name)
+                .ok_or_else(||crate::debug::diagnostic(format!("unknown Class method {name}")))?;
+            if !method.public {return Err(crate::debug::diagnostic(format!("private Class method {name}")));}
+            if !args.is_empty() {return Err(crate::debug::diagnostic(format!("wrong argument count for {name}")));}
+            return Err(crate::debug::diagnostic("Class instance method dispatch is not supported yet"));
+        },
         Stmt::If{branches,otherwise} => {
             let mut code=String::new();
             for (i,(line,cond,body)) in branches.iter().enumerate() {
