@@ -18,5 +18,5 @@ Sub Main()
     Dim root As Node
     Set root = New Node
     root.Store()
-    root.Store()
+    root.Show()
 End Sub
