@@ -693,7 +693,8 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                 .ok_or_else(||crate::debug::diagnostic(format!("unknown Class method {name}")))?;
             if !method.public {return Err(crate::debug::diagnostic(format!("private Class method {name}")));}
             if !args.is_empty() {return Err(crate::debug::diagnostic(format!("wrong argument count for {name}")));}
-            let (_,receiver)=scope.reference_path(&format!("{}.{}",root,path[..path.len()-1].join(".")))?;
+            let receiver_path=if path.len()==1 {root.clone()} else {format!("{}.{}",root,path[..path.len()-1].join("."))};
+            let (_,receiver)=scope.reference_path(&receiver_path)?;
             format!("class_{class}_{name}({receiver});")
         },
         Stmt::If{branches,otherwise} => {
