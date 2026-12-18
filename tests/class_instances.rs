@@ -81,3 +81,16 @@ fn class_instance_method_mutates_shared_receiver() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8(output.stdout).unwrap().replace("\r\n", "\n"), "2\n");
 }
+
+#[test]
+fn class_method_declarations_reject_unsupported_signatures_and_duplicates() {
+    for (members, expected) in [
+        ("Public Sub Reset(ByVal value As Long)\nEnd Sub", "Class method parameters and Static methods are not supported yet"),
+        ("Public Sub Reset()\nEnd Sub\nPublic Sub Reset()\nEnd Sub", "duplicate Class member"),
+        ("Public Value As Long\nPublic Sub Value()\nEnd Sub", "duplicate Class member"),
+    ] {
+        let source = format!("Class Counter\n{members}\nEnd Class\nSub Main()\nEnd Sub\n");
+        let err = xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected), "{err}");
+    }
+}
