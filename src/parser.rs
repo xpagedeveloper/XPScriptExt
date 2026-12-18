@@ -155,7 +155,7 @@ impl Parser {
                 return self.err("Class methods and properties are not supported yet");
             }
             let field=self.name()?;
-            if !names.insert(field.clone()){return self.err("duplicate Class member");}
+            if !names.insert(field.clone()){return self.err(if methods.iter().any(|method: &ClassMethod| method.procedure.name==field) {"duplicate Class member"} else {"duplicate Class field"});}
             self.need_word("as")?;
             let ty=match self.take(){
                 Kind::Word(s)=>{
