@@ -1,0 +1,20 @@
+Option Declare
+Class Counter
+    Private Value As Long
+    Private Sub Increase(ByRef amount As Long)
+        amount = amount + 1
+        Value = Value + amount
+    End Sub
+    Public Sub Run()
+        Dim amount As Long
+        amount = 4
+        Increase(amount)
+        Print amount
+        Print Value
+    End Sub
+End Class
+Sub Main()
+    Dim counter As Counter
+    Set counter = New Counter
+    counter.Run()
+End Sub
