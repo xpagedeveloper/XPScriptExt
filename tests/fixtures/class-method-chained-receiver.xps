@@ -1,0 +1,23 @@
+Option Declare
+Class Node
+    Public Link As Node
+    Private Value As Long
+    Public Sub Increment()
+        Value = Value + 1
+    End Sub
+    Public Sub Show()
+        Print Value
+    End Sub
+End Class
+Sub Main()
+    Dim root As Node
+    Dim aliasNode As Node
+    Set root = New Node
+    Set root.Link = New Node
+    Set aliasNode = root.Link
+    root.Link.Increment()
+    aliasNode.Increment()
+    root.Link.Show()
+    Set root.Link = Nothing
+    aliasNode.Show()
+End Sub
