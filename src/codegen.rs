@@ -65,19 +65,47 @@ impl Scope {
         if let Some(key)=self.persistent.get(name){format!("{key}.with_borrow(Clone::clone)")}
         else{format!("{}.clone()",self.object_place(name))}
     }
+    fn class_field(&self,id:usize,name:&str)->Result<(usize,&ClassFieldType),String>{
+        let (index,field)=self.classes[id].fields.iter().enumerate().find(|(_,f)|f.name==name)
+            .ok_or_else(||crate::debug::diagnostic(format!("unknown Class field {name}")))?;
+        if !field.public{return Err(crate::debug::diagnostic(format!("private Class field {name}")));}
+        Ok((index,&field.ty))
+    }
+    fn reference_path(&self,path:&str)->Result<(usize,String),String>{
+        let mut parts=path.split('.');
+        let root=parts.next().unwrap();
+        let mut id=*self.objects.get(root).ok_or_else(||crate::debug::diagnostic(format!("Set requires a Class variable {root}")))?;
+        let mut value=self.object_read(root);
+        for field in parts{
+            let (index,ty)=self.class_field(id,field)?;
+            let ClassFieldType::Reference(next)=ty else{return Err(crate::debug::diagnostic("Set requires a Class reference field"));};
+            id=*next;
+            value=format!("object_child({value},{index})");
+        }
+        Ok((id,value))
+    }
     fn field_slot(&self,name:&str,indices:&[usize])->String{
         if self.objects.contains_key(name){
-            format!("{}.as_ref().unwrap_or_else(||script_error(91,\"Object variable not set\"))[{}].clone()",self.object_read(name),indices[0])
+            let (field,parents)=indices.split_last().unwrap();
+            let mut object=self.object_read(name);
+            for index in parents{object=format!("object_child({object},{index})");}
+            format!("object_required({object})[{field}].clone()")
         }else{format!("record_field(&v_{name},&{indices:?})")}
     }
     fn member(&self,name:&str,path:&[String])->Result<(Vec<usize>,Ty,bool),String>{
         if let Some(&id)=self.objects.get(name){
-            let [field]=path else{return Err(crate::debug::diagnostic("nested Class fields are not supported yet"));};
-            let (index,decl)=self.classes[id].fields.iter().enumerate().find(|(_,f)|&f.name==field)
-                .ok_or_else(||crate::debug::diagnostic(format!("unknown Class field {field}")))?;
-            if !decl.public{return Err(crate::debug::diagnostic(format!("private Class field {field}")));}
-            let ClassFieldType::Value(ty)=&decl.ty else{return Err(crate::debug::diagnostic("Class reference fields are not supported yet"));};
-            return Ok((vec![index],*ty,false));
+            let mut class=id;
+            let mut indices=Vec::new();
+            for (position,field) in path.iter().enumerate(){
+                let (index,ty)=self.class_field(class,field)?;
+                indices.push(index);
+                match ty{
+                    ClassFieldType::Reference(next)=>class=*next,
+                    ClassFieldType::Value(ty) if position+1==path.len()=>return Ok((indices,*ty,false)),
+                    _=>return Err(crate::debug::diagnostic("scalar Class field has no members")),
+                }
+            }
+            return Err(crate::debug::diagnostic("Class reference field requires Set"));
         }
         if self.list_type(name).is_some()||self.array_type(name).is_some(){
             return Err(crate::debug::diagnostic("collection Type members require an element value or ByRef alias"));
@@ -140,6 +168,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     if main.returns.is_some() || !main.params.is_empty() { return Err(crate::debug::diagnostic(format!("entry point must be Sub {}()",main.spelling))); }
     let mut out = String::from("#![allow(dead_code, unused_variables, unreachable_code)]\n");
     out.push_str(include_str!("runtime_source.rs"));
+    out.push_str(include_str!("object_runtime.rs"));
     out.push_str(include_str!("array_runtime.rs"));
     out.push_str(include_str!("list_runtime.rs"));
     out.push_str(include_str!("error_runtime.rs"));
@@ -468,22 +497,28 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             format!("let mut obj_{n}:Option<Rc<Vec<Slot>>>=None;")
         }
         Stmt::SetObject(n,source)=>{
-            let id=*scope.objects.get(n).ok_or_else(||crate::debug::diagnostic(format!("Set requires a Class variable {n}")))?;
-            let class=&scope.classes[id];
+            let (id,_)=scope.reference_path(n)?;
             let value=match source{
                 ObjectSource::Nothing=>"None".to_owned(),
-                ObjectSource::Variable(other) if scope.objects.get(other)==Some(&id)=>scope.object_read(other),
-                ObjectSource::New(name) if name==&class.name=>{
-                    let mut fields=Vec::new();
-                    for field in &class.fields{
-                        let ClassFieldType::Value(ty)=&field.ty else{return Err(crate::debug::diagnostic("cannot instantiate Class with reference fields yet"));};
-                        fields.push(format!("slot(default_value(T::{ty:?}))"));
-                    }
-                    format!("Some(Rc::new(vec![{}]))",fields.join(","))
+                ObjectSource::Variable(other)=>{
+                    let (source_id,value)=scope.reference_path(other)?;
+                    if source_id!=id{return Err(crate::debug::diagnostic("incompatible Class assignment"));}
+                    value
+                }
+                ObjectSource::New(name) if name==&scope.classes[id].name=>{
+                    let fields=scope.classes[id].fields.iter().map(|field|match &field.ty{
+                        ClassFieldType::Value(ty)=>format!("slot(default_value(T::{ty:?}))"),
+                        ClassFieldType::Reference(_)=>"slot(V::Empty)".to_owned(),
+                    }).collect::<Vec<_>>();
+                    format!("Some(object_new(vec![{}]))",fields.join(","))
                 }
                 _=>return Err(crate::debug::diagnostic("incompatible Class assignment")),
             };
-            if let Some(key)=scope.persistent.get(n){format!("{key}.set({value});")}else{format!("{}={value};",scope.object_place(n))}
+            if let Some((parent,field))=n.rsplit_once('.'){
+                let (class,parent)=scope.reference_path(parent)?;
+                let (index,_)=scope.class_field(class,field)?;
+                format!("object_set_child({parent},{index},{value});")
+            }else if let Some(key)=scope.persistent.get(n){format!("{key}.set({value});")}else{format!("{}={value};",scope.object_place(n))}
         }
         Stmt::Dim(n, ty) => {
             if p.static_locals{return Ok(String::new());}

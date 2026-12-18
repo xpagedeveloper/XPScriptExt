@@ -1,0 +1,25 @@
+Option Declare
+Class Node
+    Public Link As Node
+    Public Value As Long
+End Class
+Sub Main()
+    Dim root As Node
+    Dim aliasNode As Node
+    Dim temp As Node
+    Dim i As Long
+    Set root = New Node
+    Set root.Link = New Node
+    Set root.Link.Link = root
+    root.Value = 42
+    Set aliasNode = root.Link
+    Set root = Nothing
+    For i = 1 To 200
+        Set temp = New Node
+        Set temp.Link = temp
+    Next
+    Print aliasNode.Link.Value
+    Set temp = aliasNode.Link
+    Set aliasNode.Link = Nothing
+    Print temp.Value
+End Sub
