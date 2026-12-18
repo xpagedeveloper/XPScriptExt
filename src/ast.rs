@@ -38,7 +38,7 @@ pub enum Stmt {
     EraseElement(String, Vec<Expr>),
     Const(String, Option<Ty>, Expr),
     Static(String, Ty, Option<Vec<(Expr,Expr)>>),
-    Dim(String, Ty), Assign(String, Expr), Print(Expr), Call(String, Vec<Expr>), Exit,
+    Dim(String, Ty), Assign(String, Expr), Print(Expr), Call(String, Vec<Expr>), CallMethod(String, Vec<String>, Vec<Expr>), Exit,
     If { branches: Vec<(usize, Expr, Block)>, otherwise: Block },
     Select { selector: Expr, cases: Vec<CaseArm>, otherwise: Block },
     ForAll { variable:String, collection:Expr, body:Block },

@@ -159,9 +159,6 @@ pub fn generate(program: &Program) -> Result<String, String> {
     generate_with_sources(program,&[])
 }
 pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::SourceFile])->Result<String,String> {
-    if program.classes.iter().any(|class| !class.methods.is_empty()) {
-        return Err(crate::debug::diagnostic("Class instance method dispatch is not supported yet"));
-    }
     let mut procs = Procs::new();
     for p in &program.procedures {
         if procs.insert(&p.name, p).is_some() { return Err(crate::debug::diagnostic(format!("duplicate procedure {}", p.name))); }
@@ -271,6 +268,27 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         if p.returns.is_some() { writeln!(out, "get(&v_{})", p.name).unwrap(); }
         out.push_str("}\n");
     }
+    for (class_id,class) in program.classes.iter().enumerate() {
+        for method in &class.methods {
+            let p=&method.procedure;
+            let mut scope=module_scope.procedure_scope();
+            scope.objects.insert("__self".into(),class_id);
+            let rewritten=class_method_body(&p.body,class)?;
+            let method_p=Procedure { body:rewritten, ..p.clone() };
+            writeln!(out,"fn class_{class_id}_{}(obj___self:Option<Rc<Vec<Slot>>>) {{",p.name).unwrap();
+            writeln!(out,"let __source_frame=SourceFrame::enter({:?});",p.spelling).unwrap();
+            for (_,name,_,_,_) in &program.module_variables {
+                if scope.module_names.contains(name) {
+                    writeln!(out,"let v_{name}=m_{name}.with(Clone::clone);").unwrap();
+                }
+            }
+            if flow::required(&method_p.body) {
+                return Err(crate::debug::diagnostic("Class methods with control flow are not supported yet"));
+            }
+            out.push_str(&emit_block(&method_p.body,&method_p,&mut scope,&procs,&[])?);
+            out.push_str("}\n");
+        }
+    }
     let entry=if program.module_variables.is_empty(){format!("p_{}",main.name)}else{format!("|| {{ initialize_modules(); p_{}(); }}",main.name)};
     if crate::debug::enabled(){
         out.push_str(include_str!("native_debug_runtime.rs"));
@@ -279,6 +297,33 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         writeln!(out,"fn main() {{ run_program({entry}); }}").unwrap();
     }
     Ok(out)
+}
+
+fn class_method_expr(expr:&Expr,class:&ClassDecl)->Expr {
+    match expr {
+        Expr::Var(name) if class.fields.iter().any(|f|f.name==*name) =>
+            Expr::Member("__self".into(),vec![name.clone()]),
+        Expr::Binary(op,a,b)=>Expr::Binary(op.clone(),Box::new(class_method_expr(a,class)),Box::new(class_method_expr(b,class))),
+        Expr::Unary(op,a)=>Expr::Unary(op.clone(),Box::new(class_method_expr(a,class))),
+        Expr::Call(name,args)=>Expr::Call(name.clone(),args.iter().map(|arg|class_method_expr(arg,class)).collect()),
+        _=>expr.clone(),
+    }
+}
+fn class_method_body(body:&Block,class:&ClassDecl)->Result<Block,String> {
+    let mut rewritten=Vec::new();
+    for (line,stmt) in body {
+        let stmt=match stmt {
+            Stmt::Assign(name,value) if class.fields.iter().any(|f|f.name==*name) =>
+                Stmt::MemberAssign("__self".into(),vec![name.clone()],class_method_expr(value,class)),
+            Stmt::Assign(name,value)=>Stmt::Assign(name.clone(),class_method_expr(value,class)),
+            Stmt::Print(value)=>Stmt::Print(class_method_expr(value,class)),
+            Stmt::Call(name,args)=>Stmt::Call(name.clone(),args.iter().map(|arg|class_method_expr(arg,class)).collect()),
+            Stmt::Dim(..)|Stmt::Exit=>stmt.clone(),
+            _=>return Err(crate::debug::diagnostic("unsupported statement in Class method")),
+        };
+        rewritten.push((*line,stmt));
+    }
+    Ok(rewritten)
 }
 
 fn discover_static_names(body:&Block,static_locals:bool,names:&mut std::collections::HashSet<String>){
@@ -636,6 +681,22 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
         }
         Stmt::Print(e) => format!("println!(\"{{}}\", text(&{}));", expr(e, scope, procs)?),
         Stmt::Call(n, args) => format!("let _ = {};", call(n, args, scope, procs, false)?),
+        Stmt::CallMethod(root,path,args) => {
+            let (mut class,_) = scope.reference_path(root)?;
+            for field in &path[..path.len()-1] {
+                let (_,ty)=scope.class_field(class,field)?;
+                let ClassFieldType::Reference(next)=ty else {return Err(crate::debug::diagnostic("method receiver requires a Class reference"));};
+                class=*next;
+            }
+            let name=path.last().unwrap();
+            let method=scope.classes[class].methods.iter().find(|method|method.procedure.name==*name)
+                .ok_or_else(||crate::debug::diagnostic(format!("unknown Class method {name}")))?;
+            if !method.public {return Err(crate::debug::diagnostic(format!("private Class method {name}")));}
+            if !args.is_empty() {return Err(crate::debug::diagnostic(format!("wrong argument count for {name}")));}
+            let receiver_path=if path.len()==1 {root.clone()} else {format!("{}.{}",root,path[..path.len()-1].join("."))};
+            let (_,receiver)=scope.reference_path(&receiver_path)?;
+            format!("class_{class}_{name}({receiver});")
+        },
         Stmt::If{branches,otherwise} => {
             let mut code=String::new();
             for (i,(line,cond,body)) in branches.iter().enumerate() {
