@@ -141,6 +141,9 @@ impl Parser {
             if self.peek()==&Kind::Eof{return self.err("expected End Class");}
             let public=self.word("public");
             if !public && !self.word("private"){return self.err("expected Public or Private Class field");}
+            if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function"|"property")) {
+                return self.err("Class methods and properties are not supported yet");
+            }
             let field=self.name()?;
             if !names.insert(field.clone()){return self.err("duplicate Class field");}
             self.need_word("as")?;

@@ -20,3 +20,26 @@ fn collect_cycles_after_the_last_external_handle_drops() {
     CLASS_HEAP.with_borrow_mut(ObjectHeap::collect);
     assert!(observer.upgrade().is_none());
 }
+
+#[test]
+fn replacing_a_reference_edge_reclaims_only_unreachable_children() {
+    let parent = object_new(vec![]);
+    let old_child = object_new(vec![]);
+    let new_child = object_new(vec![]);
+    let old_observer = Rc::downgrade(&old_child);
+    let new_observer = Rc::downgrade(&new_child);
+
+    object_set_child(Some(parent.clone()), 0, Some(old_child.clone()));
+    drop(old_child);
+    object_set_child(Some(parent.clone()), 0, Some(new_child.clone()));
+    drop(new_child);
+    CLASS_HEAP.with_borrow_mut(ObjectHeap::collect);
+
+    assert!(old_observer.upgrade().is_none());
+    assert!(new_observer.upgrade().is_some());
+    assert!(object_child(Some(parent.clone()), 0).is_some());
+
+    object_set_child(Some(parent), 0, None);
+    CLASS_HEAP.with_borrow_mut(ObjectHeap::collect);
+    assert!(new_observer.upgrade().is_none());
+}
