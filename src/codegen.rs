@@ -741,7 +741,27 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             let mut method_args=Vec::new();
             for (param,arg) in method.procedure.params.iter().zip(args) {
                 check_record_assignment(param.ty,arg,scope,procs)?;
-                method_args.push(format!("slot(copy_value({}))",expr(arg,scope,procs)?));
+                if param.by_ref {
+                    let slot=match arg {
+                        Expr::Var(name) if scope.constants.contains_key(name) =>
+                            format!("slot(assign_value(T::{:?}, {}))",param.ty,expr(arg,scope,procs)?),
+                        Expr::Var(name) => {
+                            if scope.get(name)!=Some(&param.ty) || scope.array_type(name).is_some() || scope.list_type(name).is_some() {
+                                return Err(crate::debug::diagnostic(format!("ByRef type mismatch for {name}")));
+                            }
+                            format!("v_{name}.clone()")
+                        },
+                        Expr::Member(root,path) => {
+                            let (indices,ty,array)=scope.member(root,path)?;
+                            if array || ty!=param.ty {return Err(crate::debug::diagnostic("ByRef Class field type mismatch"));}
+                            scope.field_slot(root,&indices)
+                        },
+                        _ => format!("slot(assign_value(T::{:?}, {}))",param.ty,expr(arg,scope,procs)?),
+                    };
+                    method_args.push(slot);
+                } else {
+                    method_args.push(format!("slot(assign_value(T::{:?},copy_value({})))",param.ty,expr(arg,scope,procs)?));
+                }
             }
             let receiver_path=if path.len()==1 {root.clone()} else {format!("{}.{}",root,path[..path.len()-1].join("."))};
             let (_,receiver)=scope.reference_path(&receiver_path)?;
