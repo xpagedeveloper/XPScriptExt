@@ -1,0 +1,19 @@
+Option Declare
+Class Node
+    Public Link As Node
+    Private Value As Long
+    Public Sub Store()
+        Dim local As Node
+        Set local = New Node
+        local.Value = 21
+        Set Link = local
+        Set local = Nothing
+        Print Link.Value
+    End Sub
+End Class
+Sub Main()
+    Dim root As Node
+    Set root = New Node
+    root.Store()
+    Print root.Link.Value
+End Sub
