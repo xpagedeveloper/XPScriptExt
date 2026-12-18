@@ -320,6 +320,23 @@ fn class_method_body(body:&Block,class:&ClassDecl)->Result<Block,String> {
             Stmt::Assign(name,value)=>Stmt::Assign(name.clone(),class_method_expr(value,class)),
             Stmt::Print(value)=>Stmt::Print(class_method_expr(value,class)),
             Stmt::Call(name,args)=>Stmt::Call(name.clone(),args.iter().map(|arg|class_method_expr(arg,class)).collect()),
+            Stmt::If{branches,otherwise}=>Stmt::If{
+                branches:branches.iter().map(|(line,condition,body)|
+                    Ok((*line,class_method_expr(condition,class),class_method_body(body,class)?))
+                ).collect::<Result<Vec<_>,String>>()?,
+                otherwise:class_method_body(otherwise,class)?,
+            },
+            Stmt::While{condition,body}=>Stmt::While{
+                condition:class_method_expr(condition,class),
+                body:class_method_body(body,class)?,
+            },
+            Stmt::Do{before,after,after_line,body}=>Stmt::Do{
+                before:before.as_ref().map(|(until,e)|(*until,class_method_expr(e,class))),
+                after:after.as_ref().map(|(until,e)|(*until,class_method_expr(e,class))),
+                after_line:*after_line,
+                body:class_method_body(body,class)?,
+            },
+            Stmt::ExitLoop(kind)=>Stmt::ExitLoop(*kind),
             Stmt::Dim(..)|Stmt::Exit=>stmt.clone(),
             _=>return Err(crate::debug::diagnostic("unsupported statement in Class method")),
         };
