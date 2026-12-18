@@ -430,7 +430,9 @@ impl Parser {
                 else {vec![self.expr(0)?]};
             Stmt::Call("randomize".into(),args)
         } else if self.word("call") {
-            let n=self.name()?;Stmt::Call(n,self.args()?)
+            let n=self.name()?;
+            if self.sym('.') {let path=self.member_path()?;Stmt::CallMethod(n,path,self.args()?)}
+            else {Stmt::Call(n,self.args()?)}
         } else if self.word("exit") {
             if self.word("forall"){Stmt::ExitLoop(LoopKind::ForAll)}
             else if self.word("for"){Stmt::ExitLoop(LoopKind::For)}
@@ -443,8 +445,8 @@ impl Parser {
                 let fields=self.member_path()?;
                 if self.peek()==&Kind::Sym('('){
                     let indices=self.args()?;
-                    self.need_sym('=')?;
-                    Stmt::MemberArrayAssign(n,fields,indices,self.expr(0)?)
+                    if self.sym('=') {Stmt::MemberArrayAssign(n,fields,indices,self.expr(0)?)}
+                    else {Stmt::CallMethod(n,fields,indices)}
                 }else{self.need_sym('=')?;Stmt::MemberAssign(n,fields,self.expr(0)?)}
             }else if self.peek()==&Kind::Sym('('){
                 let indices=self.args()?;
