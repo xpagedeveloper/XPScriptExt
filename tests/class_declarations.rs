@@ -36,13 +36,12 @@ fn invalid_classes_and_value_cycles_are_rejected(){
 }
 
 #[test]
-fn class_function_signature_is_parsed_but_codegen_is_explicitly_rejected() {
+fn class_function_signature_is_parsed_and_compiled() {
     let source="Class Counter\nPrivate value As Long\nPublic Function Read() As Long\nRead = value\nEnd Function\nEnd Class\nSub Main()\nPrint 1\nEnd Sub\n";
     let program=parser::parse(lexer::lex(source).unwrap()).unwrap();
     let method=&program.classes[0].methods[0];
     assert!(method.public);
     assert_eq!(method.procedure.name,"read");
     assert_eq!(method.procedure.returns,Some(Ty::Long));
-    let error=compile(source).unwrap_err();
-    assert!(error.contains("Class Function code generation is not supported yet"),"{error}");
+    compile(source).unwrap();
 }
