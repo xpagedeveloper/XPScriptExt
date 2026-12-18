@@ -15,5 +15,5 @@ Sub Main()
     Dim root As Node
     Set root = New Node
     root.Store()
-    Print root.Link.Value
+    root.Store()
 End Sub
