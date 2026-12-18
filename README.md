@@ -1,6 +1,7 @@
 # XPScriptExt
 
 A new BASIC-style native compiler written in Rust, using [XPscript](https://github.com/xpagedeveloper/XPscript/tree/394720a6a7fd7ee3c9be1dba78d051682758306f) as a read-only language and CLI reference.
+The target is to be able to write small embedded software and webassembly tools using this.
 
 ## Language reference
 
