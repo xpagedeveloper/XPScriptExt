@@ -136,12 +136,22 @@ impl Parser {
         if self.class_names.get(index)!=Some(&name){return self.err("invalid Class declaration");}
         self.eol()?;
         let mut fields=Vec::new();
+        let mut methods=Vec::new();
         let mut names=std::collections::HashSet::new();
         while !self.word("end"){
             if self.peek()==&Kind::Eof{return self.err("expected End Class");}
             let public=self.word("public");
             if !public && !self.word("private"){return self.err("expected Public or Private Class field");}
-            if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function"|"property")) {
+            if matches!(self.peek(),Kind::Word(s) if s=="sub") {
+                let procedure=self.proc()?;
+                if !procedure.params.is_empty() || procedure.static_locals {
+                    return self.err("Class method parameters and Static methods are not supported yet");
+                }
+                if !names.insert(procedure.name.clone()) {return self.err("duplicate Class member");}
+                methods.push(ClassMethod{public,procedure});
+                continue;
+            }
+            if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"function"|"property")) {
                 return self.err("Class methods and properties are not supported yet");
             }
             let field=self.name()?;
@@ -160,7 +170,7 @@ impl Parser {
         }
         self.need_word("class")?;
         self.eol()?;
-        Ok(ClassDecl{name,public,fields})
+        Ok(ClassDecl{name,public,fields,methods})
     }
     fn program(&mut self) -> Res<Program> {
         self.blanks();
