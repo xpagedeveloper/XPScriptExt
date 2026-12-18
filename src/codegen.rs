@@ -275,9 +275,15 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
             let mut scope=module_scope.procedure_scope();
             scope.objects.insert("__self".into(),class_id);
             scope.method_class=Some(class_id);
+            for param in &p.params {
+                if scope.insert(param.name.clone(),param.ty).is_some() || class.fields.iter().any(|f|f.name==param.name) {
+                    return Err(crate::debug::diagnostic(format!("Class method parameter conflicts with field or variable {}",param.name)));
+                }
+            }
             let rewritten=class_method_body(&p.body,class)?;
             let method_p=Procedure { body:rewritten, ..p.clone() };
-            writeln!(out,"fn class_{class_id}_{}(obj___self:Option<Rc<Vec<Slot>>>) {{",p.name).unwrap();
+            let params=p.params.iter().map(|param|format!(", v_{}: Slot",param.name)).collect::<String>();
+            writeln!(out,"fn class_{class_id}_{}(obj___self:Option<Rc<Vec<Slot>>>{params}) {{",p.name).unwrap();
             writeln!(out,"let __source_frame=SourceFrame::enter({:?});",p.spelling).unwrap();
             for (_,name,_,_,_) in &program.module_variables {
                 if scope.module_names.contains(name) {
@@ -731,10 +737,15 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             let method=scope.classes[class].methods.iter().find(|method|method.procedure.name==*name)
                 .ok_or_else(||crate::debug::diagnostic(format!("unknown Class method {name}")))?;
             if !method.public {return Err(crate::debug::diagnostic(format!("private Class method {name}")));}
-            if !args.is_empty() {return Err(crate::debug::diagnostic(format!("wrong argument count for {name}")));}
+            if args.len()!=method.procedure.params.len() {return Err(crate::debug::diagnostic(format!("wrong argument count for {name}")));}
+            let mut method_args=Vec::new();
+            for (param,arg) in method.procedure.params.iter().zip(args) {
+                check_record_assignment(param.ty,arg,scope,procs)?;
+                method_args.push(format!("slot(copy_value({}))",expr(arg,scope,procs)?));
+            }
             let receiver_path=if path.len()==1 {root.clone()} else {format!("{}.{}",root,path[..path.len()-1].join("."))};
             let (_,receiver)=scope.reference_path(&receiver_path)?;
-            format!("class_{class}_{name}(Some(object_required({receiver})));")
+            format!("class_{class}_{name}(Some(object_required({receiver})){});",method_args.iter().map(|arg|format!(", {arg}")).collect::<String>())
         },
         Stmt::If{branches,otherwise} => {
             let mut code=String::new();
