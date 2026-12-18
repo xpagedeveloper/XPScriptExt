@@ -336,6 +336,26 @@ fn class_method_body(body:&Block,class:&ClassDecl)->Result<Block,String> {
                 after_line:*after_line,
                 body:class_method_body(body,class)?,
             },
+            Stmt::For{variable,start,end,step,body}=>Stmt::For{
+                variable:variable.clone(),
+                start:class_method_expr(start,class),
+                end:class_method_expr(end,class),
+                step:class_method_expr(step,class),
+                body:class_method_body(body,class)?,
+            },
+            Stmt::Select{selector,cases,otherwise}=>Stmt::Select{
+                selector:class_method_expr(selector,class),
+                cases:cases.iter().map(|arm|Ok(CaseArm{
+                    line:arm.line,
+                    conditions:arm.conditions.iter().map(|condition|match condition{
+                        CaseCondition::Equal(e)=>CaseCondition::Equal(class_method_expr(e,class)),
+                        CaseCondition::Range(a,b)=>CaseCondition::Range(class_method_expr(a,class),class_method_expr(b,class)),
+                        CaseCondition::Rel(op,e)=>CaseCondition::Rel(op.clone(),class_method_expr(e,class)),
+                    }).collect(),
+                    body:class_method_body(&arm.body,class)?,
+                })).collect::<Result<Vec<_>,String>>()?,
+                otherwise:class_method_body(otherwise,class)?,
+            },
             Stmt::ExitLoop(kind)=>Stmt::ExitLoop(*kind),
             Stmt::Dim(..)|Stmt::Exit=>stmt.clone(),
             _=>return Err(crate::debug::diagnostic("unsupported statement in Class method")),

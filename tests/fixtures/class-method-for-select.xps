@@ -1,0 +1,21 @@
+Option Declare
+Class Counter
+    Private Value As Long
+    Public Sub Sum()
+        Dim i As Long
+        For i = 1 To 4
+            Select Case i
+                Case 1 To 2
+                    Value = Value + i
+                Case Is > 2
+                    Value = Value + i
+            End Select
+        Next
+        Print Value
+    End Sub
+End Class
+Sub Main()
+    Dim counter As Counter
+    Set counter = New Counter
+    counter.Sum()
+End Sub
