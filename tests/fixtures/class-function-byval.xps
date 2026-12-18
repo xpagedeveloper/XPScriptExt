@@ -1,0 +1,17 @@
+Option Declare
+Class Counter
+    Private Value As Long
+    Private Function Add(ByVal amount As Long) As Long
+        Add = Value + amount
+    End Function
+    Public Sub Show()
+        Value = 5
+        Print Add(7)
+        Print Value
+    End Sub
+End Class
+Sub Main()
+    Dim counter As Counter
+    Set counter = New Counter
+    counter.Show()
+End Sub

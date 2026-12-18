@@ -997,10 +997,19 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
                     if method.procedure.returns.is_none() {
                         return Err(crate::debug::diagnostic(format!("Sub {n} cannot return a value")));
                     }
-                    if !args.is_empty() || !method.procedure.params.is_empty() {
-                        return Err(crate::debug::diagnostic("Class Function expression arguments are not supported yet"));
+                    if args.len()!=method.procedure.params.len() {
+                        return Err(crate::debug::diagnostic(format!("wrong argument count for {n}")));
                     }
-                    format!("class_{class_id}_{n}(obj___self.clone())")
+                    let mut generated=String::new();
+                    for (param,arg) in method.procedure.params.iter().zip(args) {
+                        if param.by_ref {
+                            return Err(crate::debug::diagnostic("Class Function ByRef expression arguments are not supported yet"));
+                        }
+                        check_record_assignment(param.ty,arg,scope,procs)?;
+                        let value=expr(arg,scope,procs)?;
+                        generated.push_str(&format!(", slot(assign_value(T::{:?},copy_value({value})))",param.ty));
+                    }
+                    format!("class_{class_id}_{n}(obj___self.clone(){generated})")
                 } else {call(n,args,scope,procs,true)?}
             } else {call(n,args,scope,procs,true)?}
         },
