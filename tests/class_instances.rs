@@ -60,19 +60,19 @@ fn allow_reference_graph_declarations_without_allocating_objects(){
 
 #[test]
 fn unsupported_class_methods_and_properties_have_explicit_diagnostics() {
-    for declaration in [
-        "Public Sub Reset()",
-        "Private Function GetValue() As Long",
-        "Public Property Value As Long",
+    for (declaration, expected) in [
+        ("Public Sub Reset()\nEnd Sub", "Class instance method dispatch is not supported yet"),
+        ("Private Function GetValue() As Long", "Class methods and properties are not supported yet"),
+        ("Public Property Value As Long", "Class methods and properties are not supported yet"),
     ] {
         let source = format!("Class Counter\n{declaration}\nEnd Class\nSub Main()\nEnd Sub\n");
         let err = xpscriptext::compile(&source).unwrap_err();
-        assert!(err.contains("Class methods and properties are not supported yet"), "{err}");
+        assert!(err.contains(expected), "{err}");
     }
 }
 
 #[test]
-#[ignore = "Task 18c instance-method parsing and dispatch are not implemented yet"]
+#[ignore = "Task 18c instance-method receiver dispatch is not implemented yet"]
 fn class_instance_method_mutates_shared_receiver() {
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_xpscriptext"))
         .args(["run", "tests/fixtures/class-method-basic.xps"])
