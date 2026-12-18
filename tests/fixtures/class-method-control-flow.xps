@@ -1,0 +1,19 @@
+Option Declare
+Class Counter
+    Private Value As Long
+    Public Sub IncrementToThree()
+        Do While Value < 3
+            If Value < 2 Then
+                Value = Value + 1
+            Else
+                Value = Value + 1
+            End If
+        Loop
+        Print Value
+    End Sub
+End Class
+Sub Main()
+    Dim counter As Counter
+    Set counter = New Counter
+    counter.IncrementToThree()
+End Sub
