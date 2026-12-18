@@ -991,7 +991,19 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
             let (indices,_)=scope.array_member(name,path)?;
             format!("array_get(get(&record_field(&v_{name},&{indices:?})),{})",indices_code(subscripts,scope,procs)?)
         },
-        Expr::Call(n, args) => call(n, args, scope, procs, true)?,
+        Expr::Call(n, args) => {
+            if let Some(class_id)=scope.method_class {
+                if let Some(method)=scope.classes[class_id].methods.iter().find(|m|m.procedure.name==*n) {
+                    if method.procedure.returns.is_none() {
+                        return Err(crate::debug::diagnostic(format!("Sub {n} cannot return a value")));
+                    }
+                    if !args.is_empty() || !method.procedure.params.is_empty() {
+                        return Err(crate::debug::diagnostic("Class Function expression arguments are not supported yet"));
+                    }
+                    format!("class_{class_id}_{n}(obj___self.clone())")
+                } else {call(n,args,scope,procs,true)?}
+            } else {call(n,args,scope,procs,true)?}
+        },
         Expr::Unary(op, e) => format!("{}({op:?}, {})", if variant {"variant_unary"} else {"unary"}, expr_mode(e, scope, procs,variant)?),
         Expr::Binary(op, a, b) => format!("{}({op:?}, {}, {})", if variant {"variant_binary"} else {"binary"}, expr_mode(a, scope, procs,variant)?, expr_mode(b, scope, procs,variant)?),
     })
