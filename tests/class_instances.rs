@@ -83,7 +83,7 @@ fn class_instance_method_mutates_shared_receiver() {
 #[test]
 fn class_method_declarations_reject_unsupported_signatures_and_duplicates() {
     for (members, expected) in [
-        ("Public Sub Reset(ByVal value As Long)\nEnd Sub", "Class method parameters and Static methods are not supported yet"),
+        ("Public Sub Reset(ByRef value As Long)\nEnd Sub", "Class methods currently support scalar ByVal parameters only"),
         ("Public Sub Reset()\nEnd Sub\nPublic Sub Reset()\nEnd Sub", "duplicate Class member"),
         ("Public Value As Long\nPublic Sub Value()\nEnd Sub", "duplicate Class member"),
     ] {
@@ -135,4 +135,13 @@ fn class_method_for_and_select_case() {
         .output().unwrap();
     assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"10\n");
+}
+
+#[test]
+fn class_method_scalar_byval_arguments() {
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext"))
+        .args(["run","tests/fixtures/class-method-byval.xps"])
+        .output().unwrap();
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"8\n5\n");
 }

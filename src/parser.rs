@@ -144,8 +144,8 @@ impl Parser {
             if !public && !self.word("private"){return self.err("expected Public or Private Class field");}
             if matches!(self.peek(),Kind::Word(s) if s=="sub") {
                 let procedure=self.proc()?;
-                if !procedure.params.is_empty() || procedure.static_locals {
-                    return self.err("Class method parameters and Static methods are not supported yet");
+                if procedure.static_locals || procedure.params.iter().any(|p|p.by_ref || p.array || p.list) {
+                    return self.err("Class methods currently support scalar ByVal parameters only");
                 }
                 if !names.insert(procedure.name.clone()) {return self.err("duplicate Class member");}
                 methods.push(ClassMethod{public,procedure});
