@@ -70,3 +70,14 @@ fn unsupported_class_methods_and_properties_have_explicit_diagnostics() {
         assert!(err.contains("Class methods and properties are not supported yet"), "{err}");
     }
 }
+
+#[test]
+#[ignore = "Task 18c instance-method parsing and dispatch are not implemented yet"]
+fn class_instance_method_mutates_shared_receiver() {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_xpscriptext"))
+        .args(["run", "tests/fixtures/class-method-basic.xps"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8(output.stdout).unwrap().replace("\r\n", "\n"), "2\n");
+}
