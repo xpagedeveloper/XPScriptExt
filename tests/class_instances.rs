@@ -198,3 +198,12 @@ fn class_function_private_sibling_returns_value() {
     assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"7\n");
 }
+
+#[test]
+fn class_function_sibling_byval_argument_preserves_receiver_field() {
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext"))
+        .args(["run","tests/fixtures/class-function-byval.xps"])
+        .output().unwrap();
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"12\n5\n");
+}
