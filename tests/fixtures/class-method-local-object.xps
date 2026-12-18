@@ -2,7 +2,7 @@ Option Declare
 Class Node
     Public Link As Node
     Private Value As Long
-    Public Sub Store()
+    Public Sub Show()\n        Print Link.Value\n    End Sub\n    Public Sub Store()
         Dim local As Node
         Set local = New Node
         local.Value = 21
