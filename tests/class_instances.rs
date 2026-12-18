@@ -170,5 +170,5 @@ fn class_method_reference_field_allocation_and_access() {
         .args(["run","tests/fixtures/class-method-reference-fields.xps"])
         .output().unwrap();
     assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
-    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"7\n");
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"8\n12\n");
 }
