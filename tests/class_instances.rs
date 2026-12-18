@@ -92,3 +92,20 @@ fn class_method_declarations_reject_unsupported_signatures_and_duplicates() {
         assert!(err.contains(expected), "{err}");
     }
 }
+
+#[test]
+fn class_method_private_field_and_nothing_receiver() {
+    for (name,body,expected_code,expected_output) in [
+        ("private-field", "Class Counter\nPrivate Value As Long\nPublic Sub Increment()\nValue = Value + 1\nEnd Sub\nEnd Class\nSub Main()\nDim counter As Counter\nSet counter = New Counter\ncounter.Increment()\nEnd Sub\n", 0, ""),
+        ("nothing-receiver", "Class Counter\nPublic Sub Reset()\nEnd Sub\nEnd Class\nSub Main()\nDim counter As Counter\ncounter.Reset()\nEnd Sub\n", 1, ""),
+    ] {
+        let path=std::env::temp_dir().join(format!("xpscriptext-class-method-{name}-{}.xps",std::process::id()));
+        std::fs::write(&path,body).unwrap();
+        let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+        let _=std::fs::remove_file(&path);
+        let stderr=String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(),Some(expected_code),"{name}: {stderr}");
+        assert_eq!(String::from_utf8_lossy(&output.stdout),expected_output);
+        if expected_code==1 {assert!(stderr.contains("Object variable not set"),"{stderr}");}
+    }
+}
