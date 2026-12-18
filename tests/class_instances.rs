@@ -109,3 +109,12 @@ fn class_method_private_field_and_nothing_receiver() {
         if expected_code==1 {assert!(stderr.contains("Object variable not set"),"{stderr}");}
     }
 }
+
+#[test]
+fn class_method_nested_control_flow() {
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext"))
+        .args(["run","tests/fixtures/class-method-control-flow.xps"])
+        .output().unwrap();
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"3\n");
+}
