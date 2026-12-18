@@ -1,0 +1,18 @@
+Option Declare
+Class Counter
+    Private Value As Long
+    Private Function Increase(ByRef amount As Long) As Long
+        amount = amount + 4
+        Increase = amount
+    End Function
+    Public Sub Show()
+        Value = 3
+        Print Increase(Value)
+        Print Value
+    End Sub
+End Class
+Sub Main()
+    Dim counter As Counter
+    Set counter = New Counter
+    counter.Show()
+End Sub
