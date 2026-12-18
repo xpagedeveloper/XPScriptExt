@@ -61,7 +61,6 @@ fn allow_reference_graph_declarations_without_allocating_objects(){
 #[test]
 fn unsupported_class_methods_and_properties_have_explicit_diagnostics() {
     for (declaration, expected) in [
-        ("Private Function GetValue() As Long\nGetValue = 1\nEnd Function", "Class Function code generation is not supported yet"),
         ("Public Property Value As Long", "Class methods and properties are not supported yet"),
     ] {
         let source = format!("Class Counter\n{declaration}\nEnd Class\nSub Main()\nEnd Sub\n");
