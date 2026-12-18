@@ -311,6 +311,11 @@ fn class_method_expr(expr:&Expr,class:&ClassDecl)->Expr {
     match expr {
         Expr::Var(name) if class.fields.iter().any(|f|f.name==*name) =>
             Expr::Member("__self".into(),vec![name.clone()]),
+        Expr::Member(name,path) if class.fields.iter().any(|f|f.name==*name) => {
+            let mut fields=vec![name.clone()];
+            fields.extend(path.iter().cloned());
+            Expr::Member("__self".into(),fields)
+        },
         Expr::Binary(op,a,b)=>Expr::Binary(op.clone(),Box::new(class_method_expr(a,class)),Box::new(class_method_expr(b,class))),
         Expr::Unary(op,a)=>Expr::Unary(op.clone(),Box::new(class_method_expr(a,class))),
         Expr::Call(name,args)=>Expr::Call(name.clone(),args.iter().map(|arg|class_method_expr(arg,class)).collect()),
@@ -324,6 +329,37 @@ fn class_method_body(body:&Block,class:&ClassDecl)->Result<Block,String> {
             Stmt::Assign(name,value) if class.fields.iter().any(|f|f.name==*name) =>
                 Stmt::MemberAssign("__self".into(),vec![name.clone()],class_method_expr(value,class)),
             Stmt::Assign(name,value)=>Stmt::Assign(name.clone(),class_method_expr(value,class)),
+            Stmt::SetObject(target,source)=>{
+                let target=if class.fields.iter().any(|f|f.name==*target) {
+                    format!("__self.{target}")
+                } else if let Some((root,path))=target.split_once('.') {
+                    if class.fields.iter().any(|f|f.name==root) {
+                        format!("__self.{root}.{path}")
+                    } else {target.clone()}
+                } else {target.clone()};
+                let source=match source {
+                    ObjectSource::Variable(name) if class.fields.iter().any(|f|f.name==*name) =>
+                        ObjectSource::Variable(format!("__self.{name}")),
+                    ObjectSource::Variable(name) if name.split_once('.').is_some_and(|(root,_)|class.fields.iter().any(|f|f.name==root)) =>
+                        ObjectSource::Variable(format!("__self.{name}")),
+                    _=>source.clone(),
+                };
+                Stmt::SetObject(target,source)
+            },
+            Stmt::MemberAssign(root,path,value) if class.fields.iter().any(|f|f.name==*root) => {
+                let mut fields=vec![root.clone()];
+                fields.extend(path.iter().cloned());
+                Stmt::MemberAssign("__self".into(),fields,class_method_expr(value,class))
+            },
+            Stmt::MemberAssign(root,path,value) =>
+                Stmt::MemberAssign(root.clone(),path.clone(),class_method_expr(value,class)),
+            Stmt::CallMethod(root,path,args) if class.fields.iter().any(|f|f.name==*root) => {
+                let mut fields=vec![root.clone()];
+                fields.extend(path.iter().cloned());
+                Stmt::CallMethod("__self".into(),fields,args.iter().map(|arg|class_method_expr(arg,class)).collect())
+            },
+            Stmt::CallMethod(root,path,args) =>
+                Stmt::CallMethod(root.clone(),path.clone(),args.iter().map(|arg|class_method_expr(arg,class)).collect()),
             Stmt::Print(value)=>Stmt::Print(class_method_expr(value,class)),
             Stmt::Call(name,args) if class.methods.iter().any(|method|method.procedure.name==*name) =>
                 Stmt::CallMethod("__self".into(),vec![name.clone()],args.iter().map(|arg|class_method_expr(arg,class)).collect()),

@@ -1,0 +1,26 @@
+Option Declare
+Class Node
+    Public Link As Node
+    Private Value As Long
+    Public Sub Increment()
+        Value = Value + 1
+    End Sub
+    Public Sub Build()
+        Set Link = New Node
+        Link.Value = 7
+        Link.Increment()
+    End Sub
+    Public Sub Show()
+        Print Link.Value
+        Set Link.Link = New Node
+        Link.Link.Value = 12
+        Print Link.Link.Value
+        Set Link = Nothing
+    End Sub
+End Class
+Sub Main()
+    Dim root As Node
+    Set root = New Node
+    root.Build()
+    root.Show()
+End Sub
