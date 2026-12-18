@@ -57,3 +57,16 @@ fn allow_reference_graph_declarations_without_allocating_objects(){
         assert!(xpscriptext::compile(&source).is_ok(),"reference graph declaration must not allocate a cycle");
     }
 }
+
+#[test]
+fn unsupported_class_methods_and_properties_have_explicit_diagnostics() {
+    for declaration in [
+        "Public Sub Reset()",
+        "Private Function GetValue() As Long",
+        "Public Property Value As Long",
+    ] {
+        let source = format!("Class Counter\n{declaration}\nEnd Class\nSub Main()\nEnd Sub\n");
+        let err = xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains("Class methods and properties are not supported yet"), "{err}");
+    }
+}
