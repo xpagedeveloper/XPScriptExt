@@ -272,6 +272,9 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     for (class_id,class) in program.classes.iter().enumerate() {
         for method in &class.methods {
             let p=&method.procedure;
+            if p.returns.is_some() {
+                return Err(crate::debug::diagnostic("Class Function code generation is not supported yet"));
+            }
             let mut scope=module_scope.procedure_scope();
             scope.objects.insert("__self".into(),class_id);
             scope.method_class=Some(class_id);

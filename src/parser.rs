@@ -142,7 +142,7 @@ impl Parser {
             if self.peek()==&Kind::Eof{return self.err("expected End Class");}
             let public=self.word("public");
             if !public && !self.word("private"){return self.err("expected Public or Private Class field");}
-            if matches!(self.peek(),Kind::Word(s) if s=="sub") {
+            if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function")) {
                 let procedure=self.proc()?;
                 if procedure.static_locals || procedure.params.iter().any(|p|p.array || p.list) {
                     return self.err("Class methods currently support scalar parameters only");
@@ -151,7 +151,7 @@ impl Parser {
                 methods.push(ClassMethod{public,procedure});
                 continue;
             }
-            if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"function"|"property")) {
+            if matches!(self.peek(),Kind::Word(s) if s=="property") {
                 return self.err("Class methods and properties are not supported yet");
             }
             let field=self.name()?;
