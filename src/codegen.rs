@@ -8,6 +8,7 @@ use std::fmt::Write;
 struct Scope {
     classes:std::rc::Rc<Vec<ClassDecl>>,
     objects:HashMap<String,usize>,
+    method_class:Option<usize>,
     persistent:HashMap<String,String>,
     nested_objects:HashMap<String,usize>,
     records:std::rc::Rc<Vec<RecordDecl>>,
@@ -68,7 +69,7 @@ impl Scope {
     fn class_field(&self,id:usize,name:&str)->Result<(usize,&ClassFieldType),String>{
         let (index,field)=self.classes[id].fields.iter().enumerate().find(|(_,f)|f.name==name)
             .ok_or_else(||crate::debug::diagnostic(format!("unknown Class field {name}")))?;
-        if !field.public{return Err(crate::debug::diagnostic(format!("private Class field {name}")));}
+        if !field.public && self.method_class!=Some(id){return Err(crate::debug::diagnostic(format!("private Class field {name}")));}
         Ok((index,&field.ty))
     }
     fn reference_path(&self,path:&str)->Result<(usize,String),String>{
@@ -273,6 +274,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
             let p=&method.procedure;
             let mut scope=module_scope.procedure_scope();
             scope.objects.insert("__self".into(),class_id);
+            scope.method_class=Some(class_id);
             let rewritten=class_method_body(&p.body,class)?;
             let method_p=Procedure { body:rewritten, ..p.clone() };
             writeln!(out,"fn class_{class_id}_{}(obj___self:Option<Rc<Vec<Slot>>>) {{",p.name).unwrap();
@@ -695,7 +697,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             if !args.is_empty() {return Err(crate::debug::diagnostic(format!("wrong argument count for {name}")));}
             let receiver_path=if path.len()==1 {root.clone()} else {format!("{}.{}",root,path[..path.len()-1].join("."))};
             let (_,receiver)=scope.reference_path(&receiver_path)?;
-            format!("class_{class}_{name}({receiver});")
+            format!("class_{class}_{name}(Some(object_required({receiver})));")
         },
         Stmt::If{branches,otherwise} => {
             let mut code=String::new();
