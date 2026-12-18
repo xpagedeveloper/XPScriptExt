@@ -603,5 +603,13 @@ mod tests {
         assert!(p.procedures[0].params[0].by_ref);
         assert!(matches!(&p.procedures[0].body[0].1, Stmt::Assign(_, Expr::Binary(op, _, _)) if op == "+"));
     }
+    #[test] fn parses_dotted_class_method_calls() {
+        let source = "Sub Main()\nCall counter.Reset()\ncounter.Reset()\nEnd Sub\n";
+        let program = parse(lex(source).unwrap()).unwrap();
+        for (_,stmt) in &program.procedures[0].body {
+            assert!(matches!(stmt, Stmt::CallMethod(root,path,args)
+                if root=="counter" && path==&["reset"] && args.is_empty()));
+        }
+    }
     #[test] fn missing_end() { assert!(parse(lex("Sub Main()\n").unwrap()).is_err()); }
 }
