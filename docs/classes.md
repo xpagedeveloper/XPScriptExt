@@ -50,7 +50,7 @@ Procedure-level Class variables retain their handles across GoTo, GoSub, Return 
 
 Module Class variables are shared across procedures. Local declarations can shadow a module name. Static variables and Dim in Static procedures retain their references across calls. Set to Nothing clears only the assigned slot.
 
-Object parameters and methods remain unsupported. See [design](recursive-type-class-design.md).
+Object parameters remain unsupported. Scalar ByVal and ByRef parameters are supported in Class Sub methods. See [design](recursive-type-class-design.md).
 
 ## Inspecting a typed Class variable
 
@@ -78,3 +78,9 @@ The first method milestone should support a declared instance Sub with no parame
 Before extending the generated runtime, define how method bodies resolve receiver fields and local variables, how nested method calls propagate script errors, and how static/module object roots remain alive during invocation. Add positive native fixtures for field mutation through an alias and repeated calls, and negative fixtures for missing, private and Nothing receivers. Verify normal and debug compilation.
 
 Lifecycle hooks, Property Get/Let/Set, inheritance, ByRef object slots and graph-aware ByVal cloning are separate increments. ByVal must preserve sharing and cycles within the copy without sharing mutable state with the source graph. Destructor and collection semantics require explicit ownership and error-handling decisions before implementation.
+
+## Implemented instance Sub methods
+
+Class Sub methods support scalar ByVal and ByRef arguments, access to private fields, direct and chained receiver calls, and calls to private methods on the same instance. Supported structured control flow includes If, While, Do, For and Select Case. ByRef aliases the caller's scalar Slot. ByVal copies the scalar value. Class reference fields may be allocated, cleared, accessed and used as method receivers from instance methods. Calling a method through Nothing raises script error 91.
+
+Class Function return values, Property Get/Let/Set, lifecycle hooks, inheritance, Class-typed parameters and graph-aware ByVal cloning are not implemented. Class method control flow requiring CFG lowering (GoTo, GoSub, Resume and error handlers) remains unsupported. These are pending Task 18c work and must not be marked complete until native positive and negative tests pass.
