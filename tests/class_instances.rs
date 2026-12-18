@@ -127,3 +127,12 @@ fn class_method_chained_receiver_preserves_alias_identity() {
     assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"2\n2\n");
 }
+
+#[test]
+fn class_method_for_and_select_case() {
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext"))
+        .args(["run","tests/fixtures/class-method-for-select.xps"])
+        .output().unwrap();
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"10\n");
+}
