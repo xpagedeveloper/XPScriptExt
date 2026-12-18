@@ -70,3 +70,11 @@ IsScalar, IsArray, IsNull, IsEmpty, IsUnknown, IsNumeric and IsDate return False
 A Class field declared with a Class type starts as Nothing. Use Set to assign New, Nothing, or a reference of the declared Class. Public fields support chained access. Dereferencing Nothing raises error 91.
 
 The native runtime traces field edges from live object handles during allocation. This keeps reachable cycles alive and reclaims unreachable cycles at collection time.
+
+## Task 18c: Method and lifecycle implementation contract
+
+The first method milestone should support a declared instance Sub with no parameters, invoked through an allocated Class variable. Method lookup must use the declared Class type, respect Public and Private visibility, and preserve the receiver's shared object identity. Calling a method through Nothing must raise script error 91. Reject unsupported return types, object parameters and inherited members explicitly rather than silently accepting them.
+
+Before extending the generated runtime, define how method bodies resolve receiver fields and local variables, how nested method calls propagate script errors, and how static/module object roots remain alive during invocation. Add positive native fixtures for field mutation through an alias and repeated calls, and negative fixtures for missing, private and Nothing receivers. Verify normal and debug compilation.
+
+Lifecycle hooks, Property Get/Let/Set, inheritance, ByRef object slots and graph-aware ByVal cloning are separate increments. ByVal must preserve sharing and cycles within the copy without sharing mutable state with the source graph. Destructor and collection semantics require explicit ownership and error-handling decisions before implementation.

@@ -159,6 +159,9 @@ pub fn generate(program: &Program) -> Result<String, String> {
     generate_with_sources(program,&[])
 }
 pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::SourceFile])->Result<String,String> {
+    if program.classes.iter().any(|class| !class.methods.is_empty()) {
+        return Err(crate::debug::diagnostic("Class instance method dispatch is not supported yet"));
+    }
     let mut procs = Procs::new();
     for p in &program.procedures {
         if procs.insert(&p.name, p).is_some() { return Err(crate::debug::diagnostic(format!("duplicate procedure {}", p.name))); }
