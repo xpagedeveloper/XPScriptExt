@@ -516,31 +516,32 @@ impl Parser {
             else if self.word("do"){Stmt::ExitLoop(LoopKind::Do)}
             else {self.need_word(if function {"function"} else {"sub"})?;Stmt::Exit}
         } else {
-            let n=self.name()?;
-            if self.sym('.'){
-                if n=="parent" {
-                    let method=self.name()?;
-                    Stmt::ParentCall(method,self.args()?)
-                }else {
+            if self.word("parent") {
+                self.need_sym('.')?;
+                let method=self.name()?;
+                Stmt::ParentCall(method,self.args()?)
+            } else {
+                let n=self.name()?;
+                if self.sym('.'){
                 let fields=self.member_path()?;
                 if self.peek()==&Kind::Sym('('){
                     let indices=self.args()?;
                     if self.sym('=') {Stmt::MemberArrayAssign(n,fields,indices,self.expr(0)?)}
                     else {Stmt::CallMethod(n,fields,indices)}
                 }else{self.need_sym('=')?;Stmt::MemberAssign(n,fields,self.expr(0)?)}
+                }else if self.peek()==&Kind::Sym('('){
+                    let indices=self.args()?;
+                    if indices.is_empty(){return self.err("array assignment requires subscripts");}
+                    if self.sym('.'){
+                        let target=self.indexed_member(n,indices)?;
+                        self.need_sym('=')?;
+                        Stmt::IndexedMemberAssign(target,self.expr(0)?)
+                    }else{
+                        self.need_sym('=')?;
+                        Stmt::ArrayAssign{name:n,indices,value:self.expr(0)?}
+                    }
+                }else{self.need_sym('=')?;Stmt::Assign(n,self.expr(0)?)}
                 }
-            }else if self.peek()==&Kind::Sym('('){
-                let indices=self.args()?;
-                if indices.is_empty(){return self.err("array assignment requires subscripts");}
-                if self.sym('.'){
-                    let target=self.indexed_member(n,indices)?;
-                    self.need_sym('=')?;
-                    Stmt::IndexedMemberAssign(target,self.expr(0)?)
-                }else{
-                    self.need_sym('=')?;
-                    Stmt::ArrayAssign{name:n,indices,value:self.expr(0)?}
-                }
-            }else{self.need_sym('=')?;Stmt::Assign(n,self.expr(0)?)}
         })
     }
     fn select_statement(&mut self,function:bool)->Res<Stmt>{
