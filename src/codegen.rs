@@ -88,6 +88,31 @@ impl Scope {
         }
         fields
     }
+    fn class_member_accessible(&self, owner:usize, public:bool, protected:bool)->bool {
+        public || self.method_class.is_some_and(|caller|caller==owner || (protected && self.class_assignable(owner,caller)))
+    }
+    fn class_method_owner(&self, mut id:usize, name:&str)->Option<usize>{
+        loop {
+            let class=&self.classes[id];
+            if class.methods.iter().any(|method|method.procedure.name==name){return Some(id);}
+            id=class.base?;
+        }
+    }
+    fn class_method(&self, mut id:usize, name:&str)->Result<(usize,&ClassMethod),String>{
+        loop {
+            let class=&self.classes[id];
+            if let Some(method)=class.methods.iter().find(|method|method.procedure.name==name){
+                if !self.class_member_accessible(id,method.public,method.protected){
+                    return Err(crate::debug::diagnostic(format!("{} Class method {name}",if method.protected{"protected"}else{"private"})));
+                }
+                return Ok((id,method));
+            }
+            match class.base {
+                Some(base)=>id=base,
+                None=>return Err(crate::debug::diagnostic(format!("unknown Class method {name}"))),
+            }
+        }
+    }
     fn class_field_count(&self, mut id:usize)->usize {
         let mut count=0;
         loop {
@@ -101,7 +126,7 @@ impl Scope {
         loop {
             let class=&self.classes[owner];
             if let Some((index,field))=class.fields.iter().enumerate().find(|(_,f)|f.name==name){
-                if !field.public && self.method_class!=Some(owner){return Err(crate::debug::diagnostic(format!("private Class field {name}")));}
+                if !self.class_member_accessible(owner,field.public,field.protected){return Err(crate::debug::diagnostic(format!("{} Class field {name}",if field.protected{"protected"}else{"private"})));}
                 let offset=class.base.map_or(0,|base|self.class_field_count(base));
                 return Ok((offset+index,&field.ty));
             }
@@ -321,6 +346,15 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         out.push_str("}\n");
     }
     for (class_id,class) in program.classes.iter().enumerate() {
+        // Resolve inherited names during rewriting; visibility is checked by member lookup.
+        let mut visible_names=class.clone();
+        let mut ancestor=class.base;
+        while let Some(id)=ancestor {
+            let base=&program.classes[id];
+            visible_names.fields.extend(base.fields.iter().cloned());
+            visible_names.methods.extend(base.methods.iter().cloned());
+            ancestor=base.base;
+        }
         for method in &class.methods {
             let p=&method.procedure;
             let mut scope=module_scope.procedure_scope();
@@ -332,11 +366,11 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
                 } else {
                     scope.objects.contains_key(&param.name) || scope.insert(param.name.clone(),param.ty).is_some()
                 };
-                if conflict || class.fields.iter().any(|f|f.name==param.name) {
+                if conflict || visible_names.fields.iter().any(|f|f.name==param.name) {
                     return Err(crate::debug::diagnostic(format!("Class method parameter conflicts with field or variable {}",param.name)));
                 }
             }
-            let rewritten=class_method_body(&p.body,class)?;
+            let rewritten=class_method_body(&p.body,&visible_names)?;
             let method_p=Procedure { body:rewritten, ..p.clone() };
             let params=p.params.iter().map(|param| {
                 if param.class_id.is_some() {
@@ -843,9 +877,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                 class=*next;
             }
             let name=path.last().unwrap();
-            let method=scope.classes[class].methods.iter().find(|method|method.procedure.name==*name)
-                .ok_or_else(||crate::debug::diagnostic(format!("unknown Class method {name}")))?;
-            if !method.public && scope.method_class!=Some(class) {return Err(crate::debug::diagnostic(format!("private Class method {name}")));}
+            let (owner,method)=scope.class_method(class,name)?;
             if args.len()!=method.procedure.params.len() {return Err(crate::debug::diagnostic(format!("wrong argument count for {name}")));}
             let mut method_args=Vec::new();
             for (param,arg) in method.procedure.params.iter().zip(args) {
@@ -878,7 +910,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             }
             let receiver_path=if path.len()==1 {root.clone()} else {format!("{}.{}",root,path[..path.len()-1].join("."))};
             let (_,receiver)=scope.reference_path(&receiver_path)?;
-            format!("class_{class}_{name}(Some(object_required({receiver})){});",method_args.iter().map(|arg|format!(", {arg}")).collect::<String>())
+            format!("class_{owner}_{name}(Some(object_required({receiver})){});",method_args.iter().map(|arg|format!(", {arg}")).collect::<String>())
         },
         Stmt::If{branches,otherwise} => {
             let mut code=String::new();
@@ -1060,7 +1092,8 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
         },
         Expr::Call(n, args) => {
             if let Some(class_id)=scope.method_class {
-                if let Some(method)=scope.classes[class_id].methods.iter().find(|m|m.procedure.name==*n) {
+                if let Some(owner)=scope.class_method_owner(class_id,n) {
+                    let (_,method)=scope.class_method(owner,n)?;
                     if method.procedure.returns.is_none() {
                         return Err(crate::debug::diagnostic(format!("Sub {n} cannot return a value")));
                     }
@@ -1098,7 +1131,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
                         };
                         generated.push_str(&format!(", {slot}"));
                     }
-                    format!("class_{class_id}_{n}(obj___self.clone(){generated})")
+                    format!("class_{owner}_{n}(obj___self.clone(){generated})")
                 } else {call(n,args,scope,procs,true)?}
             } else {call(n,args,scope,procs,true)?}
         },

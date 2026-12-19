@@ -27,7 +27,7 @@ fn invalid_classes_and_value_cycles_are_rejected(){
         ("Class A\nPublic x As Long\nPrivate X As String\nEnd Class","duplicate Class field"),
         ("Class A\nPrivate x As Missing\nEnd Class","unsupported Class field type"),
         ("Class A\nEnd Type","expected class"),
-        ("Class A\nSub Run()\nEnd Sub\nEnd Class","expected Public or Private"),
+        ("Class A\nSub Run()\nEnd Sub\nEnd Class","expected Public, Protected or Private"),
         ("Type A\nchild As A\nEnd Type","cyclic Type"),
     ]{
         let message=compile(&format!("{declaration}\nSub Main()\nPrint 1\nEnd Sub\n")).unwrap_err();

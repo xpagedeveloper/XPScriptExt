@@ -67,3 +67,5 @@ ForAll, End ForAll and Exit ForAll are language keywords linked to [arrays.md](a
 Class-typed explicit ByVal parameters in instance methods use graph-aware copying, including sibling Function calls. This is language syntax, not a new callable builtin; docs/api.json and the registered builtin count remain unchanged. See classes.md for the copy contract and XPscript compatibility deviation. Linux native regression CI run 50488174367 passed.
 
 Single Class inheritance uses the Extend declaration keyword and existing Set, New and TypeName semantics. TypeName reports concrete allocated Class identity. No callable builtin or catalog entry is added; docs/api.json remains unchanged. Linux CI run 50518646460 passed. See classes.md for restrictions.
+
+Inherited Sub and Function resolution and Protected member visibility add no callable builtin or catalog entry. Linux CI run 50532903396 passed. See classes.md for static dispatch and visibility semantics.

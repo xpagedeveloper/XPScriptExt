@@ -235,8 +235,8 @@ Deferred by owner. Do not implement as part of 17e. See [recursive Type and Clas
 - [ ] 18c: Methods, lifecycle, properties and inheritance. Verify ByRef and graph-aware ByVal separately.
   - Graph-aware ByVal Class method parameters: Linux CI run 50485239686 passed for graph identity, cycles, deep chains, collection, mutation isolation, incompatible arguments and sibling Function calls. Additional Nothing/rebinding regression verified in merged PR #82. Reference AST execution and non-Linux platforms remain unverified.
   - [ ] Inheritance follow-up (separate feature branch after graph-aware ByVal): use XPscript main AST as reference; verify `Class Child Extend Base` and `Parent.New()` with executable probes.
-    - [x] Single inheritance, transitive upcasts, inherited fields and cycle rejection. Linux CI run 50518646460 passed, including negative assignment/visibility tests and inherited reference aliases. Inherited methods remain restricted.
-    - [ ] Inherited methods and proposed Protected visibility.
+    - [x] Single inheritance, transitive upcasts, inherited fields and cycle rejection. Linux CI run 50518646460 passed, including negative assignment/visibility tests and inherited reference aliases.
+    - [x] Inherited methods and Protected visibility. Linux CI run 50532903396 passed native transitive inheritance and access rejection tests.
     - [ ] Proposed Virtual/Override/Final modifiers, signature checks and concrete-type dispatch.
     - [ ] Explicit Parent method calls before, after or between subclass statements; bypass virtual dispatch for the selected parent implementation.
     - [ ] Preserve concrete runtime class, inherited fields, sharing and cycles in graph-aware ByVal copies. Document divergence from XPscript reference-snapshot ByVal.
