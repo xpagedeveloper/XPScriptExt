@@ -72,6 +72,18 @@ impl Scope {
         if !field.public && self.method_class!=Some(id){return Err(crate::debug::diagnostic(format!("private Class field {name}")));}
         Ok((index,&field.ty))
     }
+    fn class_byval_argument(&self, expected: usize, arg: &Expr) -> Result<String, String> {
+        let path = match arg {
+            Expr::Var(name) => name.clone(),
+            Expr::Member(root, fields) => format!("{}.{}", root, fields.join(".")),
+            _ => return Err(crate::debug::diagnostic("ByVal Class parameter requires a Class reference")),
+        };
+        let (actual, value) = self.reference_path(&path)?;
+        if actual != expected {
+            return Err(crate::debug::diagnostic("incompatible Class parameter type"));
+        }
+        Ok(format!("object_copy({value})"))
+    }
     fn reference_path(&self,path:&str)->Result<(usize,String),String>{
         let mut parts=path.split('.');
         let root=parts.next().unwrap();
@@ -786,6 +798,10 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             if args.len()!=method.procedure.params.len() {return Err(crate::debug::diagnostic(format!("wrong argument count for {name}")));}
             let mut method_args=Vec::new();
             for (param,arg) in method.procedure.params.iter().zip(args) {
+                if let Some(id) = param.class_id {
+                    method_args.push(scope.class_byval_argument(id, arg)?);
+                    continue;
+                }
                 check_record_assignment(param.ty,arg,scope,procs)?;
                 if param.by_ref {
                     let slot=match arg {
@@ -1002,6 +1018,10 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
                     }
                     let mut generated=String::new();
                     for (param,arg) in method.procedure.params.iter().zip(args) {
+                        if let Some(id) = param.class_id {
+                            generated.push_str(&format!(", {}", scope.class_byval_argument(id, arg)?));
+                            continue;
+                        }
                         check_record_assignment(param.ty,arg,scope,procs)?;
                         let slot=if param.by_ref {
                             match arg {
