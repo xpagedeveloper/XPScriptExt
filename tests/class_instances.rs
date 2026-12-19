@@ -382,3 +382,15 @@ fn inheritance_rejects_invalid_access_and_assignments() {
     let source="Class Base\nPublic Value As Long\nEnd Class\nClass Middle Extend Base\nEnd Class\nClass Leaf Extend Middle\nPublic Value As Long\nEnd Class\nSub Main()\nEnd Sub\n";
     assert!(xpscriptext::compile(source).unwrap_err().contains("duplicate inherited Class member"));
 }
+
+
+#[test]
+fn inherited_reference_fields_preserve_polymorphic_identity() {
+    let source="Class Base\nPublic Value As Long\nPublic Link As Base\nEnd Class\nClass Child Extend Base\nPublic Extra As Long\nEnd Class\nSub Main()\nDim a As Child\nDim b As Child\nDim alias As Base\nSet a = New Child\nSet b = New Child\nb.Value = 42\nSet a.Link = b\nSet alias = a.Link\nPrint TypeName(alias)\nPrint alias.Value\nalias.Value = 43\nPrint b.Value\nSet a.Link = Nothing\nPrint TypeName(alias)\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-inherited-reference-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"CHILD\n42\n43\nCHILD\n");
+}
