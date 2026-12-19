@@ -216,3 +216,15 @@ fn class_function_sibling_byref_aliases_private_field() {
     assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"7\n7\n");
 }
+
+#[test]
+fn class_function_sibling_byref_rejects_incompatible_storage() {
+    for (declaration, argument, expected) in [
+        ("Dim other As String", "other", "ByRef type mismatch"),
+        ("", "TextValue", "ByRef Class field type mismatch"),
+    ] {
+        let source = format!("Option Declare\nClass Counter\nPrivate TextValue As String\nPrivate Function Increase(ByRef amount As Long) As Long\nIncrease = amount\nEnd Function\nPublic Sub Show()\n{declaration}\nPrint Increase({argument})\nEnd Sub\nEnd Class\nSub Main()\nDim counter As Counter\nSet counter = New Counter\ncounter.Show()\nEnd Sub\n");
+        let err = xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected), "{err}");
+    }
+}
