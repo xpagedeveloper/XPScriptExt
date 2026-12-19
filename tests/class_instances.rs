@@ -83,6 +83,8 @@ fn class_instance_method_mutates_shared_receiver() {
 fn class_method_declarations_reject_unsupported_signatures_and_duplicates() {
     for (members, expected) in [
         ("Public Sub Reset(ByVal value() As Long)\nEnd Sub", "Class methods currently support scalar parameters only"),
+        ("Public Sub Reset(ByVal value As Counter)\nEnd Sub", "Class parameters are not supported yet"),
+        ("Public Sub Reset(ByRef value As Counter)\nEnd Sub", "Class parameters are not supported yet"),
         ("Public Sub Reset()\nEnd Sub\nPublic Sub Reset()\nEnd Sub", "duplicate Class member"),
         ("Public Value As Long\nPublic Sub Value()\nEnd Sub", "duplicate Class member"),
     ] {
