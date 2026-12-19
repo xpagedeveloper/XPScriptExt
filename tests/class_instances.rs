@@ -207,3 +207,35 @@ fn class_function_sibling_byval_argument_preserves_receiver_field() {
     assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"12\n5\n");
 }
+
+#[test]
+fn class_function_sibling_byref_aliases_private_field() {
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext"))
+        .args(["run","tests/fixtures/class-function-byref.xps"])
+        .output().unwrap();
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"7\n7\n");
+}
+
+#[test]
+fn class_function_sibling_byref_rejects_incompatible_storage() {
+    for (declaration, argument, expected) in [
+        ("Dim other As String", "other", "ByRef type mismatch"),
+        ("", "TextValue", "ByRef Class field type mismatch"),
+    ] {
+        let source = format!("Option Declare\nClass Counter\nPrivate TextValue As String\nPrivate Function Increase(ByRef amount As Long) As Long\nIncrease = amount\nEnd Function\nPublic Sub Show()\n{declaration}\nPrint Increase({argument})\nEnd Sub\nEnd Class\nSub Main()\nDim counter As Counter\nSet counter = New Counter\ncounter.Show()\nEnd Sub\n");
+        let err = xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected), "{err}");
+    }
+}
+
+#[test]
+fn class_function_sibling_byref_repeated_alias_and_default_parameter() {
+    let source = "Option Declare\nClass Counter\nPrivate Value As Long\nPrivate Function Change(first As Long, ByRef second As Long) As Long\nfirst = first + 2\nsecond = second + 3\nChange = first\nEnd Function\nPublic Sub Show()\nValue = 1\nPrint Change(Value, Value)\nPrint Value\nEnd Sub\nEnd Class\nSub Main()\nDim counter As Counter\nSet counter = New Counter\ncounter.Show()\nEnd Sub\n";
+    let path = std::env::temp_dir().join(format!("xpscriptext-class-function-alias-{}.xps", std::process::id()));
+    std::fs::write(&path, source).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "6\n6\n");
+}

@@ -1002,12 +1002,30 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
                     }
                     let mut generated=String::new();
                     for (param,arg) in method.procedure.params.iter().zip(args) {
-                        if param.by_ref {
-                            return Err(crate::debug::diagnostic("Class Function ByRef expression arguments are not supported yet"));
-                        }
                         check_record_assignment(param.ty,arg,scope,procs)?;
-                        let value=expr(arg,scope,procs)?;
-                        generated.push_str(&format!(", slot(assign_value(T::{:?},copy_value({value})))",param.ty));
+                        let slot=if param.by_ref {
+                            match arg {
+                                Expr::Var(name) if scope.constants.contains_key(name) =>
+                                    format!("slot(assign_value(T::{:?}, {}))",param.ty,expr(arg,scope,procs)?),
+                                Expr::Var(name) => {
+                                    if scope.get(name)!=Some(&param.ty) || scope.array_type(name).is_some() || scope.list_type(name).is_some() {
+                                        return Err(crate::debug::diagnostic(format!("ByRef type mismatch for {name}")));
+                                    }
+                                    format!("v_{name}.clone()")
+                                },
+                                Expr::Member(root,path) => {
+                                    let (indices,ty,array)=scope.member(root,path)?;
+                                    if array || ty!=param.ty {
+                                        return Err(crate::debug::diagnostic("ByRef Class field type mismatch"));
+                                    }
+                                    scope.field_slot(root,&indices)
+                                },
+                                _ => format!("slot(assign_value(T::{:?}, {}))",param.ty,expr(arg,scope,procs)?),
+                            }
+                        } else {
+                            format!("slot(assign_value(T::{:?},copy_value({})))",param.ty,expr(arg,scope,procs)?)
+                        };
+                        generated.push_str(&format!(", {slot}"));
                     }
                     format!("class_{class_id}_{n}(obj___self.clone(){generated})")
                 } else {call(n,args,scope,procs,true)?}
