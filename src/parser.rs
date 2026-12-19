@@ -279,7 +279,7 @@ impl Parser {
                     return self.err("Class parameters are not supported yet");
                 }
                 let ty = self.ty()?;
-                params.push(Param { name, ty, by_ref, array, list });
+                params.push(Param { name, ty, class_id: None, by_ref, array, list });
                 if self.sym(')') { break; }
                 self.need_sym(',')?;
             }
