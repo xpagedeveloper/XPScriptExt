@@ -67,6 +67,14 @@ impl Scope {
         else{format!("{}.clone()",self.object_place(name))}
     }
     // Base fields occupy the same prefix of every derived object layout.
+    fn class_assignable(&self, expected:usize, actual:usize)->bool {
+        let mut current=Some(actual);
+        while let Some(id)=current {
+            if id==expected{return true;}
+            current=self.classes[id].base;
+        }
+        false
+    }
     fn class_layout(&self, id:usize)->Vec<&ClassField>{
         let mut ancestry=Vec::new();
         let mut current=Some(id);
@@ -695,11 +703,12 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                 ObjectSource::Nothing=>"None".to_owned(),
                 ObjectSource::Variable(other)=>{
                     let (source_id,value)=scope.reference_path(other)?;
-                    if source_id!=id{return Err(crate::debug::diagnostic("incompatible Class assignment"));}
+                    if !scope.class_assignable(id,source_id){return Err(crate::debug::diagnostic("incompatible Class assignment"));}
                     value
                 }
-                ObjectSource::New(name) if name==&scope.classes[id].name=>{
-                    let fields=scope.class_layout(id).into_iter().map(|field|match &field.ty{
+                ObjectSource::New(name)=>{
+                    let actual=scope.classes.iter().position(|class|&class.name==name).filter(|&actual|scope.class_assignable(id,actual)).ok_or_else(||crate::debug::diagnostic("incompatible Class assignment"))?;
+                    let fields=scope.class_layout(actual).into_iter().map(|field|match &field.ty{
                         ClassFieldType::Value(ty)=>format!("slot(default_value(T::{ty:?}))"),
                         ClassFieldType::Reference(_)=>"slot(V::Empty)".to_owned(),
                     }).collect::<Vec<_>>();
