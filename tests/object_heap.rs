@@ -1,6 +1,9 @@
 use std::{cell::RefCell, rc::Rc};
 
 type Slot = ();
+fn get(_: &Slot) {}
+fn copy_value(_: ()) {}
+fn slot(_: ()) -> Slot {}
 fn script_error(code: i32, message: &str) -> ! { panic!("{code}: {message}") }
 
 include!("../src/object_runtime.rs");
