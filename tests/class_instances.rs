@@ -239,3 +239,42 @@ fn class_function_sibling_byref_repeated_alias_and_default_parameter() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "6\n6\n");
 }
+
+
+#[test]
+fn object_graph_copy_runtime_preserves_identity_and_isolation() {
+    let source = xpscriptext::compile("Sub Main()\nEnd Sub\n").unwrap();
+    let runtime = r#"
+#[test]
+fn graph_copy_regression() {
+    let root = object_new(vec![slot(V::Long(42)), slot(V::Empty), slot(V::Empty)]);
+    let child = object_new(vec![slot(V::Long(7)), slot(V::Empty)]);
+    object_set_child(Some(root.clone()), 1, Some(child.clone()));
+    object_set_child(Some(root.clone()), 2, Some(child.clone()));
+    object_set_child(Some(child.clone()), 1, Some(root.clone()));
+    let copied = object_copy(Some(root.clone())).unwrap();
+    let first = object_child(Some(copied.clone()), 1).unwrap();
+    let second = object_child(Some(copied.clone()), 2).unwrap();
+    assert!(Rc::ptr_eq(&first, &second));
+    assert!(!Rc::ptr_eq(&first, &child));
+    assert!(Rc::ptr_eq(&object_child(Some(first.clone()), 1).unwrap(), &copied));
+    put(&first[0], T::Long, V::Long(99));
+    assert!(matches!(get(&child[0]), V::Long(7)));
+    assert!(matches!(get(&second[0]), V::Long(99)));
+    object_set_child(Some(root.clone()), 1, Some(root.clone()));
+    let copied = object_copy(Some(root)).unwrap();
+    assert!(Rc::ptr_eq(&object_child(Some(copied.clone()), 1).unwrap(), &copied));
+    assert!(object_copy(None).is_none());
+}
+"#;
+    let dir = std::env::temp_dir().join(format!("xpscriptext-graph-copy-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("graph.rs");
+    let binary = dir.join(format!("graph{}", std::env::consts::EXE_SUFFIX));
+    std::fs::write(&path, format!("{source}\n{runtime}")).unwrap();
+    let build = Command::new("rustc").arg("--edition=2021").arg("--test").arg(&path).arg("-o").arg(&binary).output().unwrap();
+    assert!(build.status.success(), "{}", String::from_utf8_lossy(&build.stderr));
+    let result = Command::new(&binary).arg("graph_copy_regression").output().unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(result.status.success(), "{}\n{}", String::from_utf8_lossy(&result.stdout), String::from_utf8_lossy(&result.stderr));
+}
