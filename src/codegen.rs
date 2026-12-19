@@ -288,13 +288,24 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
             scope.objects.insert("__self".into(),class_id);
             scope.method_class=Some(class_id);
             for param in &p.params {
-                if scope.insert(param.name.clone(),param.ty).is_some() || class.fields.iter().any(|f|f.name==param.name) {
+                let conflict = if let Some(id) = param.class_id {
+                    scope.objects.insert(param.name.clone(), id).is_some()
+                } else {
+                    scope.objects.contains_key(&param.name) || scope.insert(param.name.clone(),param.ty).is_some()
+                };
+                if conflict || class.fields.iter().any(|f|f.name==param.name) {
                     return Err(crate::debug::diagnostic(format!("Class method parameter conflicts with field or variable {}",param.name)));
                 }
             }
             let rewritten=class_method_body(&p.body,class)?;
             let method_p=Procedure { body:rewritten, ..p.clone() };
-            let params=p.params.iter().map(|param|format!(", v_{}: Slot",param.name)).collect::<String>();
+            let params=p.params.iter().map(|param| {
+                if param.class_id.is_some() {
+                    format!(", mut obj_{}: Option<ClassObject>",param.name)
+                } else {
+                    format!(", v_{}: Slot",param.name)
+                }
+            }).collect::<String>();
             let ret=if p.returns.is_some() {" -> V"} else {""};
             writeln!(out,"fn class_{class_id}_{}(obj___self:Option<Rc<Vec<Slot>>>{params}){ret} {{",p.name).unwrap();
             writeln!(out,"let __source_frame=SourceFrame::enter({:?});",p.spelling).unwrap();
