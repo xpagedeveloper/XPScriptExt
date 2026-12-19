@@ -275,6 +275,9 @@ impl Parser {
                 let array=if self.sym('('){self.need_sym(')')?;true}else{false};
                 let list=self.word("list");
                 if array&&list{return self.err("parameter cannot be both an array and a list");}
+                if self.class_type().is_some() {
+                    return self.err("Class parameters are not supported yet");
+                }
                 let ty = self.ty()?;
                 params.push(Param { name, ty, by_ref, array, list });
                 if self.sym(')') { break; }
