@@ -8,7 +8,7 @@ pub fn parse(tokens: Vec<Token>) -> Res<Program> {
     for line in tokens.split(|t|t.kind==Kind::Newline){
         let start=if matches!(line.first().map(|t|&t.kind),Some(Kind::Word(s)) if s=="public"||s=="private"){1}else{0};
         if let [Token{kind:Kind::Word(keyword),..},Token{kind:Kind::Word(name),line:source_line,..},..]=&line[start.min(line.len())..]{
-            if keyword=="class" && name!="as" && matches!(&line[start+2..], [] | [Token{kind:Kind::Eof,..}]) {
+            if keyword=="class" && name!="as" && (matches!(&line[start+2..], [] | [Token{kind:Kind::Eof,..}]) || matches!(&line[start+2..], [Token{kind:Kind::Word(extend),..},Token{kind:Kind::Word(_),..},..] if extend=="extend")) {
                 if Ty::parse(name).is_some() || class_names.contains(name) || record_names.contains(name) || name=="class" {
                     return Err(crate::debug::diagnostic(format!("line {source_line}: duplicate or reserved Class name {name}")));
                 }
