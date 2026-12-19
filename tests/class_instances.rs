@@ -290,3 +290,14 @@ fn class_byval_parameter_isolates_mutation() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "7\n");
 }
+
+
+#[test]
+fn class_byval_rejects_incompatible_arguments() {
+    for argument in ["other", "42"] {
+        let source = format!("Class Counter\nPublic Sub Change(ByVal value As Counter)\nEnd Sub\nEnd Class\nClass Other\nPublic Value As Long\nEnd Class\nSub Main()\nDim a As Counter\nDim other As Other\nSet a = New Counter\na.Change({argument})\nEnd Sub\n");
+        let err = xpscriptext::compile(&source).unwrap_err();
+        let expected = if argument == "other" { "incompatible Class parameter type" } else { "ByVal Class parameter requires a Class reference" };
+        assert!(err.contains(expected), "{err}");
+    }
+}
