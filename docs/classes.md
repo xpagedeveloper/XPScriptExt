@@ -61,7 +61,7 @@ Inspection reads the variable without accessing a field. An unassigned variable 
 | Nothing | True | OBJECT | 9 |
 | Instance | True | COUNTER | 34 |
 
-The [AST comparison](https://github.com/xpagedeveloper/XPScriptExt/actions/runs/50124083313) reported False, EMPTY and 0 for Nothing and True, XPCOUNTER and 9 for an instance. XPScriptExt preserves the declared class name in uppercase and distinguishes a cleared reference from Empty. The comparison checks each compiler independently.
+The [AST comparison](https://github.com/xpagedeveloper/XPScriptExt/actions/runs/50124083313) reported False, EMPTY and 0 for Nothing and True, XPCOUNTER and 9 for an instance. XPScriptExt reports the concrete allocated Class name in uppercase and distinguishes a cleared reference from Empty. The comparison checks each compiler independently.
 
 IsScalar, IsArray, IsNull, IsEmpty, IsUnknown, IsNumeric and IsDate return False for these variables in either state.
 
@@ -83,10 +83,36 @@ Lifecycle hooks, Property Get/Let/Set, inheritance, ByRef object slots and graph
 
 Class Sub methods support scalar ByVal and ByRef arguments, access to private fields, direct and chained receiver calls, and calls to private methods on the same instance. Supported structured control flow includes If, While, Do, For and Select Case. ByRef aliases the caller's scalar Slot. ByVal copies the scalar value. Class reference fields may be allocated, cleared, accessed and used as method receivers from instance methods. Calling a method through Nothing raises script error 91.
 
-Class Functions support scalar return values. Property Get/Let/Set, lifecycle hooks and inheritance remain pending. Graph-aware ByVal Class parameters are implemented on this feature branch and await native regression verification. Class method control flow requiring CFG lowering (GoTo, GoSub, Resume and error handlers) remains unsupported. These are pending Task 18c work and must not be marked complete until native positive and negative tests pass.
+Class Functions support scalar return values. Property Get/Let/Set, lifecycle hooks and inherited methods remain pending. Graph-aware ByVal Class parameters passed Linux native regression verification in PR #82. Class method control flow requiring CFG lowering (GoTo, GoSub, Resume and error handlers) remains unsupported. These are pending Task 18c work and must not be marked complete until native positive and negative tests pass.
 
-## Graph-aware ByVal Class parameters (pending verification)
+## Graph-aware ByVal Class parameters
 
 An explicit ByVal parameter declared as a Class receives an independent copy of the reachable object graph. Shared child references and cycles are preserved within the copy. A typed Nothing argument remains Nothing. Reassigning the parameter or mutating copied fields must not affect the caller. Each argument is copied independently. Class ByRef, collection parameters and module-level Class parameters remain unsupported. Arguments must be references of the declared Class; inheritance is a separate follow-up.
 
-This differs intentionally from the XPscript AST reference-snapshot ByVal behavior, where object mutations remain shared. See Task 18c in the implementation backlog. Linux native regression verification and executable XPscript comparison remain pending.
+This differs intentionally from the XPscript AST reference-snapshot ByVal behavior, where object mutations remain shared. See Task 18c in the implementation backlog. Linux native regression verification passed in PR #82. Executable XPscript comparison remains pending.
+
+## Single inheritance: field-only milestone
+
+Use `Class Child Extend Base` to declare one direct base Class. Forward declarations and transitive ancestry are supported. Unknown bases, inheritance cycles and inherited member name collisions are rejected. Fields are allocated in root-to-leaf order. Public inherited fields are accessible through compatible references; private fields remain inaccessible externally.
+
+```vb
+Class Root
+    Public Amount As Long
+End Class
+Class Leaf Extend Root
+    Public Extra As Long
+End Class
+Sub Main()
+    Dim item As Root
+    Dim child As Leaf
+    Set child = New Leaf
+    child.Amount = 42
+    Set item = child
+    Print item.Amount
+    Print TypeName(item)
+End Sub
+```
+
+Output is 42 and LEAF. Upcasting preserves object identity. Implicit downcasts and sibling conversions are rejected. A base-typed reference exposes only members of its declared type. TypeName reports the concrete allocated type, or OBJECT for Nothing.
+
+This milestone temporarily rejects programs combining inheritance with Class methods. Protected visibility, overriding, Parent calls, lifecycle dispatch and polymorphic ByVal parameters are future work. The initial native inheritance regression passed Linux CI #425; additional negative and reference-field tests passed Linux CI #428. XPscript executable comparison and Windows/macOS verification remain pending.

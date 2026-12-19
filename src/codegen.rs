@@ -66,11 +66,50 @@ impl Scope {
         if let Some(key)=self.persistent.get(name){format!("{key}.with_borrow(Clone::clone)")}
         else{format!("{}.clone()",self.object_place(name))}
     }
+    // Base fields occupy the same prefix of every derived object layout.
+    fn class_assignable(&self, expected:usize, actual:usize)->bool {
+        let mut current=Some(actual);
+        while let Some(id)=current {
+            if id==expected{return true;}
+            current=self.classes[id].base;
+        }
+        false
+    }
+    fn class_layout(&self, id:usize)->Vec<&ClassField>{
+        let mut ancestry=Vec::new();
+        let mut current=Some(id);
+        while let Some(owner)=current {
+            ancestry.push(owner);
+            current=self.classes[owner].base;
+        }
+        let mut fields=Vec::with_capacity(self.class_field_count(id));
+        for owner in ancestry.into_iter().rev(){
+            fields.extend(self.classes[owner].fields.iter());
+        }
+        fields
+    }
+    fn class_field_count(&self, mut id:usize)->usize {
+        let mut count=0;
+        loop {
+            let class=&self.classes[id];
+            count+=class.fields.len();
+            match class.base {Some(base)=>id=base,None=>return count}
+        }
+    }
     fn class_field(&self,id:usize,name:&str)->Result<(usize,&ClassFieldType),String>{
-        let (index,field)=self.classes[id].fields.iter().enumerate().find(|(_,f)|f.name==name)
-            .ok_or_else(||crate::debug::diagnostic(format!("unknown Class field {name}")))?;
-        if !field.public && self.method_class!=Some(id){return Err(crate::debug::diagnostic(format!("private Class field {name}")));}
-        Ok((index,&field.ty))
+        let mut owner=id;
+        loop {
+            let class=&self.classes[owner];
+            if let Some((index,field))=class.fields.iter().enumerate().find(|(_,f)|f.name==name){
+                if !field.public && self.method_class!=Some(owner){return Err(crate::debug::diagnostic(format!("private Class field {name}")));}
+                let offset=class.base.map_or(0,|base|self.class_field_count(base));
+                return Ok((offset+index,&field.ty));
+            }
+            match class.base {
+                Some(base)=>owner=base,
+                None=>return Err(crate::debug::diagnostic(format!("unknown Class field {name}"))),
+            }
+        }
     }
     fn class_byval_argument(&self, expected: usize, arg: &Expr) -> Result<String, String> {
         let path = match arg {
@@ -664,15 +703,16 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                 ObjectSource::Nothing=>"None".to_owned(),
                 ObjectSource::Variable(other)=>{
                     let (source_id,value)=scope.reference_path(other)?;
-                    if source_id!=id{return Err(crate::debug::diagnostic("incompatible Class assignment"));}
+                    if !scope.class_assignable(id,source_id){return Err(crate::debug::diagnostic("incompatible Class assignment"));}
                     value
                 }
-                ObjectSource::New(name) if name==&scope.classes[id].name=>{
-                    let fields=scope.classes[id].fields.iter().map(|field|match &field.ty{
+                ObjectSource::New(name)=>{
+                    let actual=scope.classes.iter().position(|class|&class.name==name).filter(|&actual|scope.class_assignable(id,actual)).ok_or_else(||crate::debug::diagnostic("incompatible Class assignment"))?;
+                    let fields=scope.class_layout(actual).into_iter().map(|field|match &field.ty{
                         ClassFieldType::Value(ty)=>format!("slot(default_value(T::{ty:?}))"),
                         ClassFieldType::Reference(_)=>"slot(V::Empty)".to_owned(),
                     }).collect::<Vec<_>>();
-                    format!("Some(object_new(vec![{}]))",fields.join(","))
+                    format!("Some(object_new_typed({actual},vec![{}]))",fields.join(","))
                 }
                 _=>return Err(crate::debug::diagnostic("incompatible Class assignment")),
             };
@@ -1185,13 +1225,13 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
             return Ok(format!("randomize(vec![{}])", values.join(", ")));
         }
         if let [Expr::Var(name)]=args{
-            if let Some(&id)=scope.objects.get(name){
+            if scope.objects.contains_key(name){
                 // Class references are separate from scalar V values. Inspect without dereferencing.
                 return match n{
                     "isobject"=>Ok("V::Bool(true)".into()),
                     "isscalar"|"isarray"|"isnull"|"isempty"|"isunknown"|"isnumeric"|"isdate"=>Ok("V::Bool(false)".into()),
-                    "typename"=>Ok(format!("V::Str(if {}.is_some(){{{:?}}}else{{\"OBJECT\"}}.to_owned())",
-                        scope.object_read(name),scope.classes[id].name.to_ascii_uppercase())),
+                    "typename"=>Ok(format!("V::Str({}.as_ref().map(|object|[{}][object_class(object)]).unwrap_or(\"OBJECT\").to_owned())",
+                        scope.object_read(name),scope.classes.iter().map(|class|format!("{:?}",class.name.to_ascii_uppercase())).collect::<Vec<_>>().join(","))),
                     "datatype"=>Ok(format!("V::Integer(if {}.is_some(){{34}}else{{9}})",scope.object_read(name))),
                     _=>Err(crate::debug::diagnostic(format!("{} does not accept a Class reference",b.name))),
                 };

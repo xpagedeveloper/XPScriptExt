@@ -75,7 +75,7 @@ pub enum ClassFieldType { Value(Ty), Reference(usize) }
 #[derive(Clone, Debug)]
 pub struct ClassField { pub name:String, pub public:bool, pub ty:ClassFieldType }
 #[derive(Clone, Debug)]
-pub struct ClassDecl { pub name:String, pub public:Option<bool>, pub fields:Vec<ClassField>, pub methods:Vec<ClassMethod> }
+pub struct ClassDecl { pub base:Option<usize>, pub name:String, pub public:Option<bool>, pub fields:Vec<ClassField>, pub methods:Vec<ClassMethod> }
 #[derive(Clone, Debug)]
 pub struct ClassMethod { pub public:bool, pub procedure:Procedure }
 #[derive(Clone, Debug)]

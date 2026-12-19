@@ -337,3 +337,60 @@ fn class_byval_preserves_nothing_and_local_rebinding() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "99\nOBJECT\n99\n7\n");
 }
+
+
+#[test]
+fn class_inheritance_ancestry_diagnostics() {
+    for (declarations, expected) in [
+        ("Class Child Extend Missing\nEnd Class", "unknown base Class"),
+        ("Class Node Extend Node\nEnd Class", "circular Class inheritance"),
+        ("Class First Extend Second\nEnd Class\nClass Second Extend First\nEnd Class", "circular Class inheritance"),
+        ("Class First Extend Second\nEnd Class\nClass Second Extend Third\nEnd Class\nClass Third Extend First\nEnd Class", "circular Class inheritance"),
+        ("Class Child Extend Base\nEnd Class\nClass Base\nPublic Sub Run()\nEnd Sub\nEnd Class", "Class inheritance with methods is not supported yet"),
+    ] {
+        let source = format!("{declarations}\nSub Main()\nEnd Sub\n");
+        let err = xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected), "{err}");
+    }
+}
+
+#[test]
+fn inherited_field_layout_and_upcasts() {
+    let source="Class Base\nPublic Id As Long\nEnd Class\nClass Child Extend Base\nPublic Value As Long\nEnd Class\nClass Leaf Extend Child\nPublic Status As Long\nEnd Class\nSub Main()\nDim item As Base\nDim leaf As Leaf\nSet leaf = New Leaf\nleaf.Id = 42\nleaf.Value = 7\nleaf.Status = 9\nSet item = leaf\nPrint item.Id\nPrint TypeName(item)\nitem.Id = 43\nPrint leaf.Id\nPrint leaf.Value\nPrint leaf.Status\nSet item = New Leaf\nPrint TypeName(item)\nPrint item.Id\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-inheritance-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"42\nLEAF\n43\n7\n9\nLEAF\n0\n");
+}
+
+
+#[test]
+fn inheritance_rejects_invalid_access_and_assignments() {
+    for (statement, expected) in [
+        ("Set child = base", "incompatible Class assignment"),
+        ("Set child = New Base", "incompatible Class assignment"),
+        ("Set child = New Sibling", "incompatible Class assignment"),
+        ("Print child.Secret", "private Class field"),
+        ("Print base.Value", "unknown Class field"),
+    ] {
+        let source=format!("Class Base\nPrivate Secret As Long\nEnd Class\nClass Child Extend Base\nPublic Value As Long\nEnd Class\nClass Sibling Extend Base\nEnd Class\nSub Main()\nDim base As Base\nDim child As Child\n{statement}\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected), "{statement}: {err}");
+    }
+    let source="Class Base\nPublic Value As Long\nEnd Class\nClass Middle Extend Base\nEnd Class\nClass Leaf Extend Middle\nPublic Value As Long\nEnd Class\nSub Main()\nEnd Sub\n";
+    assert!(xpscriptext::compile(source).unwrap_err().contains("duplicate inherited Class member"));
+}
+
+
+#[test]
+fn inherited_reference_fields_preserve_polymorphic_identity() {
+    let source="Class Base\nPublic Value As Long\nPublic Link As Base\nEnd Class\nClass Child Extend Base\nPublic Extra As Long\nEnd Class\nSub Main()\nDim a As Child\nDim b As Child\nDim alias As Base\nSet a = New Child\nSet b = New Child\nb.Value = 42\nSet a.Link = b\nSet alias = a.Link\nPrint TypeName(alias)\nPrint alias.Value\nalias.Value = 43\nPrint b.Value\nSet a.Link = Nothing\nPrint TypeName(alias)\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-inherited-reference-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"CHILD\n42\n43\nCHILD\n");
+}

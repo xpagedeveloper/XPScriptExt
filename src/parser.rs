@@ -8,7 +8,7 @@ pub fn parse(tokens: Vec<Token>) -> Res<Program> {
     for line in tokens.split(|t|t.kind==Kind::Newline){
         let start=if matches!(line.first().map(|t|&t.kind),Some(Kind::Word(s)) if s=="public"||s=="private"){1}else{0};
         if let [Token{kind:Kind::Word(keyword),..},Token{kind:Kind::Word(name),line:source_line,..},..]=&line[start.min(line.len())..]{
-            if keyword=="class" && name!="as" && matches!(&line[start+2..], [] | [Token{kind:Kind::Eof,..}]) {
+            if keyword=="class" && name!="as" && (matches!(&line[start+2..], [] | [Token{kind:Kind::Eof,..}]) || matches!(&line[start+2..], [Token{kind:Kind::Word(extend),..},Token{kind:Kind::Word(_),..},..] if extend=="extend")) {
                 if Ty::parse(name).is_some() || class_names.contains(name) || record_names.contains(name) || name=="class" {
                     return Err(crate::debug::diagnostic(format!("line {source_line}: duplicate or reserved Class name {name}")));
                 }
@@ -134,6 +134,10 @@ impl Parser {
         self.need_word("class")?;
         let name=self.name()?;
         if self.class_names.get(index)!=Some(&name){return self.err("invalid Class declaration");}
+        let base=if self.word("extend"){
+            let parent=self.name()?;
+            Some(self.class_names.iter().position(|n|n==&parent).ok_or_else(||crate::debug::diagnostic(format!("unknown base Class {parent}")))?)
+        }else{None};
         self.eol()?;
         let mut fields=Vec::new();
         let mut methods=Vec::new();
@@ -170,7 +174,7 @@ impl Parser {
         }
         self.need_word("class")?;
         self.eol()?;
-        Ok(ClassDecl{name,public,fields,methods})
+        Ok(ClassDecl{base,name,public,fields,methods})
     }
     fn program(&mut self) -> Res<Program> {
         self.blanks();
@@ -253,6 +257,31 @@ impl Parser {
         }
         if records.len()!=self.record_names.len(){return self.err("Type declarations require module scope");}
         validate_records(&records)?;
+        for start in 0..classes.len(){
+            let mut seen=std::collections::HashSet::new();
+            let mut current=Some(start);
+            while let Some(id)=current{
+                if !seen.insert(id){return self.err("circular Class inheritance");}
+                current=classes[id].base;
+            }
+        }
+        // Until overriding is implemented, inherited member names cannot be redeclared.
+        for class in &classes {
+            let names:std::collections::HashSet<&str>=class.fields.iter().map(|f|f.name.as_str())
+                .chain(class.methods.iter().map(|m|m.procedure.name.as_str())).collect();
+            let mut current=class.base;
+            while let Some(id)=current {
+                let ancestor=&classes[id];
+                if ancestor.fields.iter().any(|f|names.contains(f.name.as_str()))
+                    || ancestor.methods.iter().any(|m|names.contains(m.procedure.name.as_str())){
+                    return self.err("duplicate inherited Class member");
+                }
+                current=ancestor.base;
+            }
+        }
+        if classes.iter().any(|class|class.base.is_some()) && classes.iter().any(|class|!class.methods.is_empty()){
+            return self.err("Class inheritance with methods is not supported yet");
+        }
         Ok(Program { module_objects,classes,records,module_variables, constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
     }
     fn constant(&mut self)->Res<(String,Option<Ty>,Expr)>{

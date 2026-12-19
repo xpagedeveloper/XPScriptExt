@@ -65,3 +65,5 @@ LBound, UBound and IsArray are registered built-ins with individual runnable ref
 ForAll, End ForAll and Exit ForAll are language keywords linked to [arrays.md](arrays.md). The catalog contains 129 symbols and 115 registered built-ins. Array-valued calls use the existing function and procedure model.
 
 Class-typed explicit ByVal parameters in instance methods use graph-aware copying, including sibling Function calls. This is language syntax, not a new callable builtin; docs/api.json and the registered builtin count remain unchanged. See classes.md for the copy contract and XPscript compatibility deviation. Linux native regression CI run 50488174367 passed.
+
+Single Class inheritance uses the Extend declaration keyword and existing Set, New and TypeName semantics. TypeName reports concrete allocated Class identity. No callable builtin or catalog entry is added; docs/api.json remains unchanged. Linux CI run 50518646460 passed. See classes.md for restrictions.
