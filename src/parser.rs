@@ -500,13 +500,15 @@ impl Parser {
                 else {vec![self.expr(0)?]};
             Stmt::Call("randomize".into(),args)
         } else if self.word("call") {
-            let n=self.name()?;
-            if n=="parent" {
+            if self.word("parent") {
                 self.need_sym('.')?;
                 let method=self.name()?;
                 Stmt::ParentCall(method,self.args()?)
-            } else if self.sym('.') {let path=self.member_path()?;Stmt::CallMethod(n,path,self.args()?)}
-            else {Stmt::Call(n,self.args()?)}
+            } else {
+                let n=self.name()?;
+                if self.sym('.') {let path=self.member_path()?;Stmt::CallMethod(n,path,self.args()?)}
+                else {Stmt::Call(n,self.args()?)}
+            }
         } else if self.word("exit") {
             if self.word("forall"){Stmt::ExitLoop(LoopKind::ForAll)}
             else if self.word("for"){Stmt::ExitLoop(LoopKind::For)}

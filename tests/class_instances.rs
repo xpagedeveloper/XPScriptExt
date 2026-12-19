@@ -442,7 +442,7 @@ fn invalid_virtual_overrides_are_rejected() {
 
 #[test]
 fn parent_calls_bypass_overrides_and_keep_order_and_function_results(){
-    let source="Class Base\nPublic Virtual Sub Steps()\nPrint 1\nEnd Sub\nPublic Virtual Function Value() As Long\nValue = 10\nEnd Function\nEnd Class\nClass Child Extend Base\nPublic Override Sub Steps()\nPrint 2\nParent.Steps()\nPrint 3\nEnd Sub\nPublic Override Function Value() As Long\nValue = Parent.Value() + 5\nEnd Function\nEnd Class\nSub Main()\nDim item As Base\nSet item = New Child\nitem.Steps()\nPrint item.Value()\nEnd Sub\n";
+    let source="Class Base\nPublic Virtual Sub Steps()\nPrint 1\nEnd Sub\nPublic Virtual Function Value() As Long\nValue = 10\nEnd Function\nEnd Class\nClass Child Extend Base\nPublic Override Sub Steps()\nPrint 2\nCall Parent.Steps()\nPrint 3\nEnd Sub\nPublic Override Function Value() As Long\nValue = Parent.Value() + 5\nEnd Function\nEnd Class\nSub Main()\nDim item As Base\nSet item = New Child\nitem.Steps()\nPrint item.Value()\nEnd Sub\n";
     let path=std::env::temp_dir().join(format!("xpscriptext-parent-call-{}.xps",std::process::id()));
     std::fs::write(&path,source).unwrap();
     let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
