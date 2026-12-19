@@ -147,13 +147,17 @@ impl Parser {
             let public=self.word("public");
             let protected=!public && self.word("protected");
             if !public && !protected && !self.word("private"){return self.err("expected Public, Protected or Private Class field");}
+            let dispatch=if self.word("virtual"){ClassDispatch::Virtual}else if self.word("override"){ClassDispatch::Override}else{ClassDispatch::Static};
+            if dispatch!=ClassDispatch::Static {
+                return self.err("Virtual and Override dispatch is not supported yet");
+            }
             if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function")) {
                 let procedure=self.proc(true)?;
                 if procedure.static_locals || procedure.params.iter().any(|p|p.array || p.list) {
                     return self.err("Class methods currently support scalar parameters only");
                 }
                 if !names.insert(procedure.name.clone()) {return self.err("duplicate Class member");}
-                methods.push(ClassMethod{public,protected,procedure});
+                methods.push(ClassMethod{public,protected,dispatch,procedure});
                 continue;
             }
             if matches!(self.peek(),Kind::Word(s) if s=="property") {
