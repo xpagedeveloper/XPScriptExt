@@ -280,9 +280,6 @@ impl Parser {
                 current=ancestor.base;
             }
         }
-        if classes.iter().any(|class|class.base.is_some()) && classes.iter().any(|class|!class.methods.is_empty()){
-            return self.err("Class inheritance with methods is not supported yet");
-        }
         Ok(Program { module_objects,classes,records,module_variables, constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
     }
     fn constant(&mut self)->Res<(String,Option<Ty>,Expr)>{

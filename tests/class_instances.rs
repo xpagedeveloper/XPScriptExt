@@ -346,7 +346,6 @@ fn class_inheritance_ancestry_diagnostics() {
         ("Class Node Extend Node\nEnd Class", "circular Class inheritance"),
         ("Class First Extend Second\nEnd Class\nClass Second Extend First\nEnd Class", "circular Class inheritance"),
         ("Class First Extend Second\nEnd Class\nClass Second Extend Third\nEnd Class\nClass Third Extend First\nEnd Class", "circular Class inheritance"),
-        ("Class Child Extend Base\nEnd Class\nClass Base\nPublic Sub Run()\nEnd Sub\nEnd Class", "Class inheritance with methods is not supported yet"),
     ] {
         let source = format!("{declarations}\nSub Main()\nEnd Sub\n");
         let err = xpscriptext::compile(&source).unwrap_err();
@@ -393,4 +392,24 @@ fn inherited_reference_fields_preserve_polymorphic_identity() {
     let _=std::fs::remove_file(&path);
     assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"CHILD\n42\n43\nCHILD\n");
+}
+
+#[test]
+fn inherited_methods_and_protected_members() {
+    let source="Class Base\nProtected Amount As Long\nProtected Sub Increment()\nAmount = Amount + 1\nEnd Sub\nProtected Function Read() As Long\nRead = Amount\nEnd Function\nPublic Sub Show()\nPrint Amount\nEnd Sub\nEnd Class\nClass Middle Extend Base\nEnd Class\nClass Leaf Extend Middle\nPublic Sub Execute()\nAmount = 41\nCall Increment()\nPrint Read()\nEnd Sub\nEnd Class\nSub Main()\nDim item As Leaf\nDim alias As Base\nSet item = New Leaf\nCall item.Execute()\nSet alias = item\nCall alias.Show()\nCall item.Show()\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-inherited-methods-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"42\n42\n42\n");
+}
+
+#[test]
+fn inherited_method_visibility_diagnostics() {
+    for (statement, expected) in [("Print item.Amount","protected Class field"),("Call item.Hidden()","protected Class method"),("Call item.Secret()","private Class method")] {
+        let source=format!("Class Base\nProtected Amount As Long\nProtected Sub Hidden()\nEnd Sub\nPrivate Sub Secret()\nEnd Sub\nEnd Class\nClass Child Extend Base\nEnd Class\nSub Main()\nDim item As Child\n{statement}\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected),"{statement}: {err}");
+    }
 }
