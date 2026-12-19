@@ -364,3 +364,21 @@ fn inherited_field_layout_and_upcasts() {
     assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"42\nLEAF\n43\n7\n9\nLEAF\n0\n");
 }
+
+
+#[test]
+fn inheritance_rejects_invalid_access_and_assignments() {
+    for (statement, expected) in [
+        ("Set child = base", "incompatible Class assignment"),
+        ("Set child = New Base", "incompatible Class assignment"),
+        ("Set child = New Sibling", "incompatible Class assignment"),
+        ("Print child.Secret", "private Class field"),
+        ("Print base.Value", "unknown Class field"),
+    ] {
+        let source=format!("Class Base\nPrivate Secret As Long\nEnd Class\nClass Child Extend Base\nPublic Value As Long\nEnd Class\nClass Sibling Extend Base\nEnd Class\nSub Main()\nDim base As Base\nDim child As Child\n{statement}\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected), "{statement}: {err}");
+    }
+    let source="Class Base\nPublic Value As Long\nEnd Class\nClass Middle Extend Base\nEnd Class\nClass Leaf Extend Middle\nPublic Value As Long\nEnd Class\nSub Main()\nEnd Sub\n";
+    assert!(xpscriptext::compile(source).unwrap_err().contains("duplicate inherited Class member"));
+}
