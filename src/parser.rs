@@ -501,7 +501,11 @@ impl Parser {
             Stmt::Call("randomize".into(),args)
         } else if self.word("call") {
             let n=self.name()?;
-            if self.sym('.') {let path=self.member_path()?;Stmt::CallMethod(n,path,self.args()?)}
+            if n=="parent" {
+                self.need_sym('.')?;
+                let method=self.name()?;
+                Stmt::ParentCall(method,self.args()?)
+            } else if self.sym('.') {let path=self.member_path()?;Stmt::CallMethod(n,path,self.args()?)}
             else {Stmt::Call(n,self.args()?)}
         } else if self.word("exit") {
             if self.word("forall"){Stmt::ExitLoop(LoopKind::ForAll)}
@@ -512,12 +516,17 @@ impl Parser {
         } else {
             let n=self.name()?;
             if self.sym('.'){
+                if n=="parent" {
+                    let method=self.name()?;
+                    Stmt::ParentCall(method,self.args()?)
+                }else {
                 let fields=self.member_path()?;
                 if self.peek()==&Kind::Sym('('){
                     let indices=self.args()?;
                     if self.sym('=') {Stmt::MemberArrayAssign(n,fields,indices,self.expr(0)?)}
                     else {Stmt::CallMethod(n,fields,indices)}
                 }else{self.need_sym('=')?;Stmt::MemberAssign(n,fields,self.expr(0)?)}
+                }
             }else if self.peek()==&Kind::Sym('('){
                 let indices=self.args()?;
                 if indices.is_empty(){return self.err("array assignment requires subscripts");}
@@ -628,7 +637,11 @@ impl Parser {
             Kind::Word(s) if s == "nothing" => return self.err("Nothing requires an object reference"),
             Kind::Word(s) if s == "not" => Expr::Unary(s,Box::new(self.expr(6)?)),
             Kind::Word(s) => {
-                if self.sym('.') {
+                if s=="parent" {
+                    self.need_sym('.')?;
+                    let method=self.name()?;
+                    Expr::ParentCall(method,self.args()?)
+                } else if self.sym('.') {
                     let path=self.member_path()?;
                     if self.peek()==&Kind::Sym('('){Expr::MemberIndex(s,path,self.args()?)}else{Expr::Member(s,path)}
                 }

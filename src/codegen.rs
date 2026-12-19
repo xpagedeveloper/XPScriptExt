@@ -485,6 +485,7 @@ fn class_method_body(body:&Block,class:&ClassDecl)->Result<Block,String> {
             },
             Stmt::CallMethod(root,path,args) =>
                 Stmt::CallMethod(root.clone(),path.clone(),args.iter().map(|arg|class_method_expr(arg,class)).collect()),
+            Stmt::ParentCall(name,args)=>Stmt::ParentCall(name.clone(),args.iter().map(|arg|class_method_expr(arg,class)).collect()),
             Stmt::Print(value)=>Stmt::Print(class_method_expr(value,class)),
             Stmt::Call(name,args) if class.methods.iter().any(|method|method.procedure.name==*name) =>
                 Stmt::CallMethod("__self".into(),vec![name.clone()],args.iter().map(|arg|class_method_expr(arg,class)).collect()),
@@ -890,6 +891,29 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
         }
         Stmt::Print(e) => format!("println!(\"{{}}\", text(&{}));", expr(e, scope, procs)?),
         Stmt::Call(n, args) => format!("let _ = {};", call(n, args, scope, procs, false)?),
+        Stmt::ParentCall(name,args) => {
+            let Some(class_id)=scope.method_class else{return Err(crate::debug::diagnostic("Parent calls are only valid inside Class methods"));};
+            let Some(parent)=scope.classes[class_id].base else{return Err(crate::debug::diagnostic("Parent call requires a base Class"));};
+            let (_,method)=scope.class_method(parent,name)?;
+            if args.len()!=method.procedure.params.len(){return Err(crate::debug::diagnostic(format!("wrong argument count for Parent.{name}")));}
+            let generated=method.procedure.params.iter().zip(args).map(|(param,arg)|{
+                if let Some(id)=param.class_id{return Ok(format!(", {}",scope.class_byval_argument(id,arg)?));}
+                check_record_assignment(param.ty,arg,scope,procs)?;
+                let slot=if param.by_ref {match arg {
+                    Expr::Var(var) if scope.constants.contains_key(var)=>format!("slot(assign_value(T::{:?}, {}))",param.ty,expr(arg,scope,procs)?),
+                    Expr::Var(var) if scope.get(var)==Some(&param.ty)=>format!("v_{var}.clone()"),
+                    Expr::Var(var)=>return Err(crate::debug::diagnostic(format!("ByRef type mismatch for {var}"))),
+                    Expr::Member(root,path)=>{
+                        let (indices,ty,array)=scope.member(root,path)?;
+                        if array||ty!=param.ty{return Err(crate::debug::diagnostic("ByRef Class field type mismatch"));}
+                        scope.field_slot(root,&indices)
+                    },
+                    _=>format!("slot(assign_value(T::{:?}, {}))",param.ty,expr(arg,scope,procs)?),
+                }}else{format!("slot(assign_value(T::{:?},copy_value({})))",param.ty,expr(arg,scope,procs)?)};
+                Ok(format!(", {slot}"))
+            }).collect::<Result<String,String>>()?;
+            format!("class_{parent}_{name}(obj___self.clone(){generated});")
+        },
         Stmt::CallMethod(root,path,args) => {
             let (mut class,_) = scope.reference_path(root)?;
             for field in &path[..path.len()-1] {
@@ -1157,6 +1181,30 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
                     format!("{prefix}_{owner}_{n}(obj___self.clone(){generated})")
                 } else {call(n,args,scope,procs,true)?}
             } else {call(n,args,scope,procs,true)?}
+        },
+        Expr::ParentCall(n,args) => {
+            let Some(class_id)=scope.method_class else{return Err(crate::debug::diagnostic("Parent calls are only valid inside Class methods"));};
+            let Some(parent)=scope.classes[class_id].base else{return Err(crate::debug::diagnostic("Parent call requires a base Class"));};
+            let (_,method)=scope.class_method(parent,n)?;
+            if method.procedure.returns.is_none(){return Err(crate::debug::diagnostic(format!("Sub {n} cannot return a value")));}
+            if args.len()!=method.procedure.params.len(){return Err(crate::debug::diagnostic(format!("wrong argument count for Parent.{n}")));}
+            let generated=method.procedure.params.iter().zip(args).map(|(param,arg)|{
+                if let Some(id)=param.class_id{return Ok(format!(", {}",scope.class_byval_argument(id,arg)?));}
+                check_record_assignment(param.ty,arg,scope,procs)?;
+                let slot=if param.by_ref {match arg {
+                    Expr::Var(var) if scope.constants.contains_key(var)=>format!("slot(assign_value(T::{:?}, {}))",param.ty,expr(arg,scope,procs)?),
+                    Expr::Var(var) if scope.get(var)==Some(&param.ty)=>format!("v_{var}.clone()"),
+                    Expr::Var(var)=>return Err(crate::debug::diagnostic(format!("ByRef type mismatch for {var}"))),
+                    Expr::Member(root,path)=>{
+                        let (indices,ty,array)=scope.member(root,path)?;
+                        if array||ty!=param.ty{return Err(crate::debug::diagnostic("ByRef Class field type mismatch"));}
+                        scope.field_slot(root,&indices)
+                    },
+                    _=>format!("slot(assign_value(T::{:?}, {}))",param.ty,expr(arg,scope,procs)?),
+                }}else{format!("slot(assign_value(T::{:?},copy_value({})))",param.ty,expr(arg,scope,procs)?)};
+                Ok(format!(", {slot}"))
+            }).collect::<Result<String,String>>()?;
+            format!("class_{parent}_{n}(obj___self.clone(){generated})")
         },
         Expr::Unary(op, e) => format!("{}({op:?}, {})", if variant {"variant_unary"} else {"unary"}, expr_mode(e, scope, procs,variant)?),
         Expr::Binary(op, a, b) => format!("{}({op:?}, {}, {})", if variant {"variant_binary"} else {"binary"}, expr_mode(a, scope, procs,variant)?, expr_mode(b, scope, procs,variant)?),

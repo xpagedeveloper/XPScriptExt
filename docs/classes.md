@@ -115,7 +115,7 @@ End Sub
 
 Output is 42 and LEAF. Upcasting preserves object identity. Implicit downcasts and sibling conversions are rejected. A base-typed reference exposes only members of its declared type. TypeName reports the concrete allocated type, or OBJECT for Nothing.
 
-Overriding, Parent calls, lifecycle dispatch and polymorphic ByVal parameters are future work. The initial native inheritance regression passed Linux CI #425; additional negative and reference-field tests passed Linux CI #428. XPscript executable comparison and Windows/macOS verification remain pending.
+Lifecycle dispatch and polymorphic ByVal parameters are future work. The initial native inheritance regression passed Linux CI #425; additional negative and reference-field tests passed Linux CI #428. XPscript executable comparison and Windows/macOS verification remain pending.
 
 ## Inherited methods and Protected visibility
 
@@ -123,4 +123,4 @@ Sub and Function lookup follows the declared receiver Class and its ancestors. C
 
 ### Virtual methods and overriding
 
-Declare a Public or Protected Sub or Function with `Virtual`. A derived class can replace its implementation with `Override`. The compiler requires identical visibility, return type, parameter types and passing modes. Parameter names may differ. Calls through base references and sibling method calls select the nearest override using the concrete object class. Non-virtual methods retain static dispatch. Private virtual methods, implicit overriding and explicit Parent method calls are not supported.
+Declare a Public or Protected Sub or Function with `Virtual`. A derived class can replace its implementation with `Override`. The compiler requires identical visibility, return type, parameter types and passing modes. Parameter names may differ. Calls through base references and sibling method calls select the nearest override using the concrete object class. Non-virtual methods retain static dispatch. `Parent.Method()` invokes the implementation resolved from the direct base class and bypasses virtual dispatch, while retaining the same object identity. Use it before, between or after subclass statements. It works as a Sub statement or as a Function expression. Private virtual methods, implicit overriding, and the `Final` modifier are not supported. XPscript executable comparison and Windows/macOS verification remain pending.
