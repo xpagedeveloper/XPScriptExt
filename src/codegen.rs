@@ -1225,13 +1225,13 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
             return Ok(format!("randomize(vec![{}])", values.join(", ")));
         }
         if let [Expr::Var(name)]=args{
-            if let Some(&id)=scope.objects.get(name){
+            if scope.objects.contains_key(name){
                 // Class references are separate from scalar V values. Inspect without dereferencing.
                 return match n{
                     "isobject"=>Ok("V::Bool(true)".into()),
                     "isscalar"|"isarray"|"isnull"|"isempty"|"isunknown"|"isnumeric"|"isdate"=>Ok("V::Bool(false)".into()),
-                    "typename"=>Ok(format!("V::Str(if {}.is_some(){{{:?}}}else{{\"OBJECT\"}}.to_owned())",
-                        scope.object_read(name),scope.classes[id].name.to_ascii_uppercase())),
+                    "typename"=>Ok(format!("V::Str({}.as_ref().map(|object|[{}][object_class(object)]).unwrap_or(\"OBJECT\").to_owned())",
+                        scope.object_read(name),scope.classes.iter().map(|class|format!("{:?}",class.name.to_ascii_uppercase())).collect::<Vec<_>>().join(","))),
                     "datatype"=>Ok(format!("V::Integer(if {}.is_some(){{34}}else{{9}})",scope.object_read(name))),
                     _=>Err(crate::debug::diagnostic(format!("{} does not accept a Class reference",b.name))),
                 };
