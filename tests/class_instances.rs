@@ -313,3 +313,15 @@ fn class_byval_preserves_shared_edges_and_cycles() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "99\n88\n7\n8\n");
 }
+
+
+#[test]
+fn sibling_function_copies_class_byval_argument() {
+    let source = "Class Counter\nPublic Value As Long\nPrivate Function Change(ByVal other As Counter) As Long\nother.Value = 99\nChange = other.Value\nEnd Function\nPublic Sub Run(ByRef result As Long)\nDim local As Counter\nSet local = New Counter\nlocal.Value = 7\nresult = Change(local)\nPrint local.Value\nEnd Sub\nEnd Class\nSub Main()\nDim a As Counter\nDim result As Long\nSet a = New Counter\na.Run(result)\nPrint result\nEnd Sub\n";
+    let path = std::env::temp_dir().join(format!("xpscriptext-class-byval-sibling-{}.xps", std::process::id()));
+    std::fs::write(&path, source).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "7\n99\n");
+}
