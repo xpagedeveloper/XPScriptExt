@@ -270,18 +270,48 @@ impl Parser {
                 current=classes[id].base;
             }
         }
-        // Until overriding is implemented, inherited member names cannot be redeclared.
         for class in &classes {
-            let names:std::collections::HashSet<&str>=class.fields.iter().map(|f|f.name.as_str())
-                .chain(class.methods.iter().map(|m|m.procedure.name.as_str())).collect();
-            let mut current=class.base;
-            while let Some(id)=current {
-                let ancestor=&classes[id];
-                if ancestor.fields.iter().any(|f|names.contains(f.name.as_str()))
-                    || ancestor.methods.iter().any(|m|names.contains(m.procedure.name.as_str())){
+            for field in &class.fields {
+                let mut current=class.base;
+                while let Some(id)=current {
+                    let ancestor=&classes[id];
+                    if ancestor.fields.iter().any(|f|f.name==field.name)
+                        || ancestor.methods.iter().any(|m|m.procedure.name==field.name){
+                        return self.err("duplicate inherited Class member");
+                    }
+                    current=ancestor.base;
+                }
+            }
+            for method in &class.methods {
+                let name=&method.procedure.name;
+                let mut current=class.base;
+                let mut inherited=None;
+                while let Some(id)=current {
+                    let ancestor=&classes[id];
+                    if ancestor.fields.iter().any(|f|&f.name==name){
+                        return self.err("duplicate inherited Class member");
+                    }
+                    if let Some(parent)=ancestor.methods.iter().find(|m|&m.procedure.name==name){
+                        inherited=Some(parent);
+                        break;
+                    }
+                    current=ancestor.base;
+                }
+                if method.dispatch==ClassDispatch::Override {
+                    let Some(parent)=inherited else{return self.err("Override requires an inherited method");};
+                    if parent.dispatch==ClassDispatch::Static{return self.err("cannot Override a non-virtual Class method");}
+                    if method.public!=parent.public || method.protected!=parent.protected {
+                        return self.err("Override visibility mismatch");
+                    }
+                    let a=&method.procedure;
+                    let b=&parent.procedure;
+                    if a.returns!=b.returns || a.params.len()!=b.params.len()
+                        || a.params.iter().zip(&b.params).any(|(x,y)|x.ty!=y.ty || x.class_id!=y.class_id || x.by_ref!=y.by_ref || x.array!=y.array || x.list!=y.list){
+                        return self.err("Override signature mismatch");
+                    }
+                } else if inherited.is_some(){
                     return self.err("duplicate inherited Class member");
                 }
-                current=ancestor.base;
             }
         }
         Ok(Program { module_objects,classes,records,module_variables, constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
