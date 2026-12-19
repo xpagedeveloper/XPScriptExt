@@ -83,7 +83,6 @@ fn class_instance_method_mutates_shared_receiver() {
 fn class_method_declarations_reject_unsupported_signatures_and_duplicates() {
     for (members, expected) in [
         ("Public Sub Reset(ByVal value() As Long)\nEnd Sub", "Class methods currently support scalar parameters only"),
-        ("Public Sub Reset(ByVal value As Counter)\nEnd Sub", "Class parameters are not supported yet"),
         ("Public Sub Reset(ByRef value As Counter)\nEnd Sub", "Class parameters are not supported yet"),
         ("Public Sub Reset()\nEnd Sub\nPublic Sub Reset()\nEnd Sub", "duplicate Class member"),
         ("Public Value As Long\nPublic Sub Value()\nEnd Sub", "duplicate Class member"),
@@ -279,4 +278,15 @@ fn graph_copy_regression() {
     let result = Command::new(&binary).arg("graph_copy_regression").output().unwrap();
     let _ = std::fs::remove_dir_all(&dir);
     assert!(result.status.success(), "{}\n{}", String::from_utf8_lossy(&result.stdout), String::from_utf8_lossy(&result.stderr));
+}
+
+#[test]
+fn class_byval_parameter_isolates_mutation() {
+    let source = "Class Counter\nPublic Value As Long\nPublic Sub Change(ByVal other As Counter)\nother.Value = 99\nEnd Sub\nEnd Class\nSub Main()\nDim a As Counter\nSet a = New Counter\na.Value = 7\na.Change(a)\nPrint a.Value\nEnd Sub\n";
+    let path = std::env::temp_dir().join(format!("xpscriptext-class-byval-{}.xps", std::process::id()));
+    std::fs::write(&path, source).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "7\n");
 }
