@@ -442,13 +442,13 @@ fn invalid_virtual_overrides_are_rejected() {
 
 #[test]
 fn parent_calls_bypass_overrides_and_keep_order_and_function_results(){
-    let source="Class Base\nPublic Virtual Sub Steps()\nPrint 1\nEnd Sub\nPublic Virtual Function Value() As Long\nValue = 10\nEnd Function\nEnd Class\nClass Child Extend Base\nPublic Override Sub Steps()\nPrint 2\nCall Parent.Steps()\nPrint 3\nEnd Sub\nPublic Override Function Value() As Long\nValue = Parent.Value() + 5\nEnd Function\nPublic Sub ShowValue()\nPrint Value()\nEnd Sub\nEnd Class\nSub Main()\nDim item As Base\nSet item = New Child\nitem.Steps()\nCall item.ShowValue()\nEnd Sub\n";
+    let source="Class Base\nPublic Virtual Sub Steps()\nPrint 1\nEnd Sub\nPublic Virtual Function Value() As Long\nValue = 10\nEnd Function\nEnd Class\nClass Child Extend Base\nPublic Override Sub Steps()\nPrint 2\nCall Parent.Steps()\nPrint 3\nEnd Sub\nPublic Override Function Value() As Long\nValue = Parent.Value() + 5\nEnd Function\nPublic Sub ShowValue()\nPrint Value()\nEnd Sub\nEnd Class\nSub Main()\nDim item As Base\nSet item = New Child\nitem.Steps()\nPrint item.Value()\nDim childItem As Child\nSet childItem = New Child\nCall childItem.ShowValue()\nEnd Sub\n";
     let path=std::env::temp_dir().join(format!("xpscriptext-parent-call-{}.xps",std::process::id()));
     std::fs::write(&path,source).unwrap();
     let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
     let _=std::fs::remove_file(&path);
     assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
-    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"2\n1\n3\n15\n");
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"2\n1\n3\n15\n15\n");
 }
 
 #[test]
