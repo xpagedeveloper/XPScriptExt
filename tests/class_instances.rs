@@ -325,3 +325,15 @@ fn sibling_function_copies_class_byval_argument() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "7\n99\n");
 }
+
+
+#[test]
+fn class_byval_preserves_nothing_and_local_rebinding() {
+    let source = "Class Counter\nPublic Value As Long\nPublic Sub Change(ByVal other As Counter)\nSet other = New Counter\nother.Value = 99\nPrint other.Value\nEnd Sub\nEnd Class\nSub Main()\nDim a As Counter\nDim b As Counter\nSet a = New Counter\na.Value = 7\na.Change(b)\nPrint TypeName(b)\na.Change(a)\nPrint a.Value\nEnd Sub\n";
+    let path = std::env::temp_dir().join(format!("xpscriptext-class-byval-rebind-{}.xps", std::process::id()));
+    std::fs::write(&path, source).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "99\nOBJECT\n99\n7\n");
+}
