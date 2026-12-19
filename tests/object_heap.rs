@@ -46,3 +46,26 @@ fn replacing_a_reference_edge_reclaims_only_unreachable_children() {
     CLASS_HEAP.with_borrow_mut(ObjectHeap::collect);
     assert!(new_observer.upgrade().is_none());
 }
+
+
+#[test]
+fn copied_graph_survives_collection_and_is_reclaimed_independently() {
+    let root = object_new(vec![]);
+    let child = object_new(vec![]);
+    object_set_child(Some(root.clone()), 0, Some(child.clone()));
+    object_set_child(Some(child.clone()), 0, Some(root.clone()));
+    for _ in 0..128 { object_new(vec![]); }
+    let copied = object_copy(Some(root.clone())).unwrap();
+    let copied_child = object_child(Some(copied.clone()), 0).unwrap();
+    let original_observer = Rc::downgrade(&child);
+    let copied_observer = Rc::downgrade(&copied_child);
+    drop(root);
+    drop(child);
+    drop(copied_child);
+    CLASS_HEAP.with_borrow_mut(ObjectHeap::collect);
+    assert!(original_observer.upgrade().is_none());
+    assert!(copied_observer.upgrade().is_some());
+    drop(copied);
+    CLASS_HEAP.with_borrow_mut(ObjectHeap::collect);
+    assert!(copied_observer.upgrade().is_none());
+}
