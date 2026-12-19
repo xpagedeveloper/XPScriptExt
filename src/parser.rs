@@ -134,6 +134,10 @@ impl Parser {
         self.need_word("class")?;
         let name=self.name()?;
         if self.class_names.get(index)!=Some(&name){return self.err("invalid Class declaration");}
+        let base=if self.word("extend"){
+            let parent=self.name()?;
+            Some(self.class_names.iter().position(|n|n==&parent).ok_or_else(||crate::debug::diagnostic(format!("unknown base Class {parent}")))?)
+        }else{None};
         self.eol()?;
         let mut fields=Vec::new();
         let mut methods=Vec::new();
@@ -170,7 +174,7 @@ impl Parser {
         }
         self.need_word("class")?;
         self.eol()?;
-        Ok(ClassDecl{name,public,fields,methods})
+        Ok(ClassDecl{base,name,public,fields,methods})
     }
     fn program(&mut self) -> Res<Program> {
         self.blanks();
@@ -253,6 +257,17 @@ impl Parser {
         }
         if records.len()!=self.record_names.len(){return self.err("Type declarations require module scope");}
         validate_records(&records)?;
+        for start in 0..classes.len(){
+            let mut seen=std::collections::HashSet::new();
+            let mut current=Some(start);
+            while let Some(id)=current{
+                if !seen.insert(id){return self.err("circular Class inheritance");}
+                current=classes[id].base;
+            }
+        }
+        if classes.iter().any(|class|class.base.is_some()){
+            return self.err("Class inheritance runtime is not supported yet");
+        }
         Ok(Program { module_objects,classes,records,module_variables, constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
     }
     fn constant(&mut self)->Res<(String,Option<Ty>,Expr)>{
