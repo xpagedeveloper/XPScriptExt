@@ -69,3 +69,25 @@ fn copied_graph_survives_collection_and_is_reclaimed_independently() {
     CLASS_HEAP.with_borrow_mut(ObjectHeap::collect);
     assert!(copied_observer.upgrade().is_none());
 }
+
+
+#[test]
+fn graph_copy_handles_deep_reference_chains() {
+    let root = object_new(vec![]);
+    let mut tail = root.clone();
+    for _ in 0..4096 {
+        let next = object_new(vec![]);
+        object_set_child(Some(tail), 0, Some(next.clone()));
+        tail = next;
+    }
+    let copied = object_copy(Some(root.clone())).unwrap();
+    let mut source = root;
+    let mut target = copied;
+    for _ in 0..4096 {
+        assert!(!Rc::ptr_eq(&source, &target));
+        source = object_child(Some(source), 0).unwrap();
+        target = object_child(Some(target), 0).unwrap();
+    }
+    assert!(!Rc::ptr_eq(&source, &target));
+    assert!(object_child(Some(target), 0).is_none());
+}
