@@ -228,3 +228,14 @@ fn class_function_sibling_byref_rejects_incompatible_storage() {
         assert!(err.contains(expected), "{err}");
     }
 }
+
+#[test]
+fn class_function_sibling_byref_repeated_alias_and_default_parameter() {
+    let source = "Option Declare\nClass Counter\nPrivate Value As Long\nPrivate Function Change(first As Long, ByRef second As Long) As Long\nfirst = first + 2\nsecond = second + 3\nChange = first\nEnd Function\nPublic Sub Show()\nValue = 1\nPrint Change(Value, Value)\nPrint Value\nEnd Sub\nEnd Class\nSub Main()\nDim counter As Counter\nSet counter = New Counter\ncounter.Show()\nEnd Sub\n";
+    let path = std::env::temp_dir().join(format!("xpscriptext-class-function-alias-{}.xps", std::process::id()));
+    std::fs::write(&path, source).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "6\n6\n");
+}
