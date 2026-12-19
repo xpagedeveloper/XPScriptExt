@@ -72,6 +72,18 @@ impl Scope {
         if !field.public && self.method_class!=Some(id){return Err(crate::debug::diagnostic(format!("private Class field {name}")));}
         Ok((index,&field.ty))
     }
+    fn class_byval_argument(&self, expected: usize, arg: &Expr) -> Result<String, String> {
+        let path = match arg {
+            Expr::Var(name) => name.clone(),
+            Expr::Member(root, fields) => format!("{}.{}", root, fields.join(".")),
+            _ => return Err(crate::debug::diagnostic("ByVal Class parameter requires a Class reference")),
+        };
+        let (actual, value) = self.reference_path(&path)?;
+        if actual != expected {
+            return Err(crate::debug::diagnostic("incompatible Class parameter type"));
+        }
+        Ok(format!("object_copy({value})"))
+    }
     fn reference_path(&self,path:&str)->Result<(usize,String),String>{
         let mut parts=path.split('.');
         let root=parts.next().unwrap();
@@ -276,13 +288,24 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
             scope.objects.insert("__self".into(),class_id);
             scope.method_class=Some(class_id);
             for param in &p.params {
-                if scope.insert(param.name.clone(),param.ty).is_some() || class.fields.iter().any(|f|f.name==param.name) {
+                let conflict = if let Some(id) = param.class_id {
+                    scope.objects.insert(param.name.clone(), id).is_some()
+                } else {
+                    scope.objects.contains_key(&param.name) || scope.insert(param.name.clone(),param.ty).is_some()
+                };
+                if conflict || class.fields.iter().any(|f|f.name==param.name) {
                     return Err(crate::debug::diagnostic(format!("Class method parameter conflicts with field or variable {}",param.name)));
                 }
             }
             let rewritten=class_method_body(&p.body,class)?;
             let method_p=Procedure { body:rewritten, ..p.clone() };
-            let params=p.params.iter().map(|param|format!(", v_{}: Slot",param.name)).collect::<String>();
+            let params=p.params.iter().map(|param| {
+                if param.class_id.is_some() {
+                    format!(", mut obj_{}: Option<ClassObject>",param.name)
+                } else {
+                    format!(", v_{}: Slot",param.name)
+                }
+            }).collect::<String>();
             let ret=if p.returns.is_some() {" -> V"} else {""};
             writeln!(out,"fn class_{class_id}_{}(obj___self:Option<Rc<Vec<Slot>>>{params}){ret} {{",p.name).unwrap();
             writeln!(out,"let __source_frame=SourceFrame::enter({:?});",p.spelling).unwrap();
@@ -786,6 +809,10 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             if args.len()!=method.procedure.params.len() {return Err(crate::debug::diagnostic(format!("wrong argument count for {name}")));}
             let mut method_args=Vec::new();
             for (param,arg) in method.procedure.params.iter().zip(args) {
+                if let Some(id) = param.class_id {
+                    method_args.push(scope.class_byval_argument(id, arg)?);
+                    continue;
+                }
                 check_record_assignment(param.ty,arg,scope,procs)?;
                 if param.by_ref {
                     let slot=match arg {
@@ -1002,6 +1029,10 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
                     }
                     let mut generated=String::new();
                     for (param,arg) in method.procedure.params.iter().zip(args) {
+                        if let Some(id) = param.class_id {
+                            generated.push_str(&format!(", {}", scope.class_byval_argument(id, arg)?));
+                            continue;
+                        }
                         check_record_assignment(param.ty,arg,scope,procs)?;
                         let slot=if param.by_ref {
                             match arg {

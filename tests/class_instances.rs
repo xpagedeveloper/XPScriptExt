@@ -83,6 +83,7 @@ fn class_instance_method_mutates_shared_receiver() {
 fn class_method_declarations_reject_unsupported_signatures_and_duplicates() {
     for (members, expected) in [
         ("Public Sub Reset(ByVal value() As Long)\nEnd Sub", "Class methods currently support scalar parameters only"),
+        ("Public Sub Reset(ByRef value As Counter)\nEnd Sub", "Class parameters are not supported yet"),
         ("Public Sub Reset()\nEnd Sub\nPublic Sub Reset()\nEnd Sub", "duplicate Class member"),
         ("Public Value As Long\nPublic Sub Value()\nEnd Sub", "duplicate Class member"),
     ] {
@@ -238,4 +239,101 @@ fn class_function_sibling_byref_repeated_alias_and_default_parameter() {
     let _ = std::fs::remove_file(&path);
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "6\n6\n");
+}
+
+
+#[test]
+fn object_graph_copy_runtime_preserves_identity_and_isolation() {
+    let source = xpscriptext::compile("Sub Main()\nEnd Sub\n").unwrap();
+    let runtime = r#"
+#[test]
+fn graph_copy_regression() {
+    let root = object_new(vec![slot(V::Long(42)), slot(V::Empty), slot(V::Empty)]);
+    let child = object_new(vec![slot(V::Long(7)), slot(V::Empty)]);
+    object_set_child(Some(root.clone()), 1, Some(child.clone()));
+    object_set_child(Some(root.clone()), 2, Some(child.clone()));
+    object_set_child(Some(child.clone()), 1, Some(root.clone()));
+    let copied = object_copy(Some(root.clone())).unwrap();
+    let first = object_child(Some(copied.clone()), 1).unwrap();
+    let second = object_child(Some(copied.clone()), 2).unwrap();
+    assert!(Rc::ptr_eq(&first, &second));
+    assert!(!Rc::ptr_eq(&first, &child));
+    assert!(Rc::ptr_eq(&object_child(Some(first.clone()), 1).unwrap(), &copied));
+    put(&first[0], T::Long, V::Long(99));
+    assert!(matches!(get(&child[0]), V::Long(7)));
+    assert!(matches!(get(&second[0]), V::Long(99)));
+    object_set_child(Some(root.clone()), 1, Some(root.clone()));
+    let copied = object_copy(Some(root)).unwrap();
+    assert!(Rc::ptr_eq(&object_child(Some(copied.clone()), 1).unwrap(), &copied));
+    assert!(object_copy(None).is_none());
+}
+"#;
+    let dir = std::env::temp_dir().join(format!("xpscriptext-graph-copy-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("graph.rs");
+    let binary = dir.join(format!("graph{}", std::env::consts::EXE_SUFFIX));
+    std::fs::write(&path, format!("{source}\n{runtime}")).unwrap();
+    let build = Command::new("rustc").arg("--edition=2021").arg("--test").arg(&path).arg("-o").arg(&binary).output().unwrap();
+    assert!(build.status.success(), "{}", String::from_utf8_lossy(&build.stderr));
+    let result = Command::new(&binary).arg("graph_copy_regression").output().unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(result.status.success(), "{}\n{}", String::from_utf8_lossy(&result.stdout), String::from_utf8_lossy(&result.stderr));
+}
+
+#[test]
+fn class_byval_parameter_isolates_mutation() {
+    let source = "Class Counter\nPublic Value As Long\nPublic Sub Change(ByVal other As Counter)\nother.Value = 99\nEnd Sub\nEnd Class\nSub Main()\nDim a As Counter\nSet a = New Counter\na.Value = 7\na.Change(a)\nPrint a.Value\nEnd Sub\n";
+    let path = std::env::temp_dir().join(format!("xpscriptext-class-byval-{}.xps", std::process::id()));
+    std::fs::write(&path, source).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "7\n");
+}
+
+
+#[test]
+fn class_byval_rejects_incompatible_arguments() {
+    for argument in ["other", "42"] {
+        let source = format!("Class Counter\nPublic Sub Change(ByVal value As Counter)\nEnd Sub\nEnd Class\nClass Other\nPublic Value As Long\nEnd Class\nSub Main()\nDim a As Counter\nDim other As Other\nSet a = New Counter\na.Change({argument})\nEnd Sub\n");
+        let err = xpscriptext::compile(&source).unwrap_err();
+        let expected = if argument == "other" { "incompatible Class parameter type" } else { "ByVal Class parameter requires a Class reference" };
+        assert!(err.contains(expected), "{err}");
+    }
+}
+
+
+#[test]
+fn class_byval_preserves_shared_edges_and_cycles() {
+    let source = "Class Node\nPublic Value As Long\nPublic LeftNode As Node\nPublic RightNode As Node\nPublic Sub Change(ByVal other As Node)\nother.LeftNode.Value = 99\nPrint other.RightNode.Value\nother.LeftNode.LeftNode.Value = 88\nPrint other.Value\nEnd Sub\nEnd Class\nSub Main()\nDim root As Node\nDim child As Node\nSet root = New Node\nSet child = New Node\nroot.Value = 7\nchild.Value = 8\nSet root.LeftNode = child\nSet root.RightNode = child\nSet child.LeftNode = root\nroot.Change(root)\nPrint root.Value\nPrint child.Value\nEnd Sub\n";
+    let path = std::env::temp_dir().join(format!("xpscriptext-class-byval-graph-{}.xps", std::process::id()));
+    std::fs::write(&path, source).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "99\n88\n7\n8\n");
+}
+
+
+#[test]
+fn sibling_function_copies_class_byval_argument() {
+    let source = "Class Counter\nPublic Value As Long\nPrivate Function Change(ByVal other As Counter) As Long\nother.Value = 99\nChange = other.Value\nEnd Function\nPublic Sub Run(ByRef result As Long)\nDim local As Counter\nSet local = New Counter\nlocal.Value = 7\nresult = Change(local)\nPrint local.Value\nEnd Sub\nEnd Class\nSub Main()\nDim a As Counter\nDim result As Long\nSet a = New Counter\na.Run(result)\nPrint result\nEnd Sub\n";
+    let path = std::env::temp_dir().join(format!("xpscriptext-class-byval-sibling-{}.xps", std::process::id()));
+    std::fs::write(&path, source).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "7\n99\n");
+}
+
+
+#[test]
+fn class_byval_preserves_nothing_and_local_rebinding() {
+    let source = "Class Counter\nPublic Value As Long\nPublic Sub Change(ByVal other As Counter)\nSet other = New Counter\nother.Value = 99\nPrint other.Value\nEnd Sub\nEnd Class\nSub Main()\nDim a As Counter\nDim b As Counter\nSet a = New Counter\na.Value = 7\na.Change(b)\nPrint TypeName(b)\na.Change(a)\nPrint a.Value\nEnd Sub\n";
+    let path = std::env::temp_dir().join(format!("xpscriptext-class-byval-rebind-{}.xps", std::process::id()));
+    std::fs::write(&path, source).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "99\nOBJECT\n99\n7\n");
 }

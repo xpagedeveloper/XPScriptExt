@@ -63,3 +63,5 @@ Select Case, Case, Case Else and End Select are exported as language keywords, s
 LBound, UBound and IsArray are registered built-ins with individual runnable references. Dim, ReDim, ReDim Preserve, Erase and Option Base are language entries linked to [arrays.md](arrays.md). The catalog also documents array-aware type inspection. Function count: 115; full symbol count: 126.
 
 ForAll, End ForAll and Exit ForAll are language keywords linked to [arrays.md](arrays.md). The catalog contains 129 symbols and 115 registered built-ins. Array-valued calls use the existing function and procedure model.
+
+Class-typed explicit ByVal parameters in instance methods use graph-aware copying, including sibling Function calls. This is language syntax, not a new callable builtin; docs/api.json and the registered builtin count remain unchanged. See classes.md for the copy contract and XPscript compatibility deviation. Linux native regression CI run 50488174367 passed.

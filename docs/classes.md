@@ -50,7 +50,7 @@ Procedure-level Class variables retain their handles across GoTo, GoSub, Return 
 
 Module Class variables are shared across procedures. Local declarations can shadow a module name. Static variables and Dim in Static procedures retain their references across calls. Set to Nothing clears only the assigned slot.
 
-Object parameters remain unsupported. Scalar ByVal and ByRef parameters are supported in Class Sub methods. See [design](recursive-type-class-design.md).
+Explicit ByVal Class parameters in instance methods are under development; Class ByRef parameters remain unsupported. Scalar ByVal and ByRef parameters are supported in Class Sub methods. See [design](recursive-type-class-design.md).
 
 ## Inspecting a typed Class variable
 
@@ -83,4 +83,10 @@ Lifecycle hooks, Property Get/Let/Set, inheritance, ByRef object slots and graph
 
 Class Sub methods support scalar ByVal and ByRef arguments, access to private fields, direct and chained receiver calls, and calls to private methods on the same instance. Supported structured control flow includes If, While, Do, For and Select Case. ByRef aliases the caller's scalar Slot. ByVal copies the scalar value. Class reference fields may be allocated, cleared, accessed and used as method receivers from instance methods. Calling a method through Nothing raises script error 91.
 
-Class Function return values, Property Get/Let/Set, lifecycle hooks, inheritance, Class-typed parameters and graph-aware ByVal cloning are not implemented. Class method control flow requiring CFG lowering (GoTo, GoSub, Resume and error handlers) remains unsupported. These are pending Task 18c work and must not be marked complete until native positive and negative tests pass.
+Class Functions support scalar return values. Property Get/Let/Set, lifecycle hooks and inheritance remain pending. Graph-aware ByVal Class parameters are implemented on this feature branch and await native regression verification. Class method control flow requiring CFG lowering (GoTo, GoSub, Resume and error handlers) remains unsupported. These are pending Task 18c work and must not be marked complete until native positive and negative tests pass.
+
+## Graph-aware ByVal Class parameters (pending verification)
+
+An explicit ByVal parameter declared as a Class receives an independent copy of the reachable object graph. Shared child references and cycles are preserved within the copy. A typed Nothing argument remains Nothing. Reassigning the parameter or mutating copied fields must not affect the caller. Each argument is copied independently. Class ByRef, collection parameters and module-level Class parameters remain unsupported. Arguments must be references of the declared Class; inheritance is a separate follow-up.
+
+This differs intentionally from the XPscript AST reference-snapshot ByVal behavior, where object mutations remain shared. See Task 18c in the implementation backlog. Linux native regression verification and executable XPscript comparison remain pending.
