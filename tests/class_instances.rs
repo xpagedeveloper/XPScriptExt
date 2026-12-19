@@ -337,3 +337,19 @@ fn class_byval_preserves_nothing_and_local_rebinding() {
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "99\nOBJECT\n99\n7\n");
 }
+
+
+#[test]
+fn class_inheritance_ancestry_diagnostics() {
+    for (declarations, expected) in [
+        ("Class Child Extend Missing\nEnd Class", "unknown base Class"),
+        ("Class Node Extend Node\nEnd Class", "circular Class inheritance"),
+        ("Class First Extend Second\nEnd Class\nClass Second Extend First\nEnd Class", "circular Class inheritance"),
+        ("Class First Extend Second\nEnd Class\nClass Second Extend Third\nEnd Class\nClass Third Extend First\nEnd Class", "circular Class inheritance"),
+        ("Class Child Extend Base\nEnd Class\nClass Base\nEnd Class", "Class inheritance runtime is not supported yet"),
+    ] {
+        let source = format!("{declarations}\nSub Main()\nEnd Sub\n");
+        let err = xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected), "{err}");
+    }
+}
