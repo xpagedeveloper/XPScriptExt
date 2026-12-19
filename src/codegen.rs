@@ -67,6 +67,19 @@ impl Scope {
         else{format!("{}.clone()",self.object_place(name))}
     }
     // Base fields occupy the same prefix of every derived object layout.
+    fn class_layout(&self, id:usize)->Vec<&ClassField>{
+        let mut ancestry=Vec::new();
+        let mut current=Some(id);
+        while let Some(owner)=current {
+            ancestry.push(owner);
+            current=self.classes[owner].base;
+        }
+        let mut fields=Vec::with_capacity(self.class_field_count(id));
+        for owner in ancestry.into_iter().rev(){
+            fields.extend(self.classes[owner].fields.iter());
+        }
+        fields
+    }
     fn class_field_count(&self, mut id:usize)->usize {
         let mut count=0;
         loop {
@@ -686,7 +699,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                     value
                 }
                 ObjectSource::New(name) if name==&scope.classes[id].name=>{
-                    let fields=scope.classes[id].fields.iter().map(|field|match &field.ty{
+                    let fields=scope.class_layout(id).into_iter().map(|field|match &field.ty{
                         ClassFieldType::Value(ty)=>format!("slot(default_value(T::{ty:?}))"),
                         ClassFieldType::Reference(_)=>"slot(V::Empty)".to_owned(),
                     }).collect::<Vec<_>>();
