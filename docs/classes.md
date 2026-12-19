@@ -120,3 +120,7 @@ Overriding, Parent calls, lifecycle dispatch and polymorphic ByVal parameters ar
 ## Inherited methods and Protected visibility
 
 Sub and Function lookup follows the declared receiver Class and its ancestors. Calls use the declaring Class implementation and preserve the original receiver identity. Unqualified inherited field and sibling method names resolve inside derived method bodies. Public members are accessible externally; Private members are accessible only from their declaring Class; Protected members are accessible from the declaring Class and its descendants. Protected access is based on the lexical caller ancestry, without additional receiver-specific restrictions. Inherited member name collisions remain rejected; dispatch is non-virtual. Linux native positive and negative regression tests passed in CI run 50532903396. XPscript executable comparison and Windows/macOS verification remain pending.
+
+### Virtual methods and overriding
+
+Declare a Public or Protected Sub or Function with `Virtual`. A derived class can replace its implementation with `Override`. The compiler requires identical visibility, return type, parameter types and passing modes. Parameter names may differ. Calls through base references and sibling method calls select the nearest override using the concrete object class. Non-virtual methods retain static dispatch. Private virtual methods, implicit overriding and explicit Parent method calls are not supported.

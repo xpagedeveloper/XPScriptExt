@@ -413,3 +413,29 @@ fn inherited_method_visibility_diagnostics() {
         assert!(err.contains(expected),"{statement}: {err}");
     }
 }
+
+#[test]
+fn virtual_dispatch_uses_concrete_class_and_sibling_hooks() {
+    let source="Class Base\nPublic Virtual Sub Execute()\nPrint 1\nEnd Sub\nProtected Virtual Function Hook() As Long\nHook = 10\nEnd Function\nPublic Sub Run()\nCall Execute()\nPrint Hook()\nEnd Sub\nEnd Class\nClass Child Extend Base\nPublic Override Sub Execute()\nPrint 2\nEnd Sub\nProtected Override Function Hook() As Long\nHook = 20\nEnd Function\nEnd Class\nClass Leaf Extend Child\nEnd Class\nSub Main()\nDim item As Base\nSet item = New Base\nCall item.Run()\nSet item = New Leaf\nCall item.Execute()\nCall item.Run()\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-virtual-dispatch-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"1\n10\n2\n2\n20\n");
+}
+
+#[test]
+fn invalid_virtual_overrides_are_rejected() {
+    for (base,child,expected) in [
+        ("Public Sub Run()\nEnd Sub","Public Override Sub Run()\nEnd Sub","non-virtual"),
+        ("Public Virtual Sub Run()\nEnd Sub","Public Override Sub Missing()\nEnd Sub","requires an inherited method"),
+        ("Public Virtual Sub Run()\nEnd Sub","Protected Override Sub Run()\nEnd Sub","visibility mismatch"),
+        ("Public Virtual Sub Run(ByVal x As Long)\nEnd Sub","Public Override Sub Run(ByRef x As Long)\nEnd Sub","signature mismatch"),
+        ("Public Virtual Sub Run()\nEnd Sub","Public Sub Run()\nEnd Sub","duplicate inherited Class member"),
+    ] {
+        let source=format!("Class Base\n{base}\nEnd Class\nClass Child Extend Base\n{child}\nEnd Class\nSub Main()\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected),"{err}");
+    }
+}

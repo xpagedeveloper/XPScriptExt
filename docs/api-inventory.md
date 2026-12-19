@@ -69,3 +69,5 @@ Class-typed explicit ByVal parameters in instance methods use graph-aware copyin
 Single Class inheritance uses the Extend declaration keyword and existing Set, New and TypeName semantics. TypeName reports concrete allocated Class identity. No callable builtin or catalog entry is added; docs/api.json remains unchanged. Linux CI run 50518646460 passed. See classes.md for restrictions.
 
 Inherited Sub and Function resolution and Protected member visibility add no callable builtin or catalog entry. Linux CI run 50532903396 passed. See classes.md for static dispatch and visibility semantics.
+
+Class Virtual and Override are language modifiers, not additional built-in APIs. Native Linux regression coverage verifies dispatch and override validation.
