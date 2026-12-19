@@ -88,6 +88,13 @@ impl Scope {
         }
         fields
     }
+    fn class_method_owner(&self, mut id:usize, name:&str)->Option<usize>{
+        loop {
+            let class=&self.classes[id];
+            if class.methods.iter().any(|method|method.procedure.name==name){return Some(id);}
+            id=class.base?;
+        }
+    }
     fn class_method(&self, mut id:usize, name:&str)->Result<(usize,&ClassMethod),String>{
         loop {
             let class=&self.classes[id];
@@ -1073,7 +1080,8 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
         },
         Expr::Call(n, args) => {
             if let Some(class_id)=scope.method_class {
-                if let Some(method)=scope.classes[class_id].methods.iter().find(|m|m.procedure.name==*n) {
+                if let Some(owner)=scope.class_method_owner(class_id,n) {
+                    let (_,method)=scope.class_method(owner,n)?;
                     if method.procedure.returns.is_none() {
                         return Err(crate::debug::diagnostic(format!("Sub {n} cannot return a value")));
                     }
@@ -1111,7 +1119,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
                         };
                         generated.push_str(&format!(", {slot}"));
                     }
-                    format!("class_{class_id}_{n}(obj___self.clone(){generated})")
+                    format!("class_{owner}_{n}(obj___self.clone(){generated})")
                 } else {call(n,args,scope,procs,true)?}
             } else {call(n,args,scope,procs,true)?}
         },
