@@ -301,3 +301,15 @@ fn class_byval_rejects_incompatible_arguments() {
         assert!(err.contains(expected), "{err}");
     }
 }
+
+
+#[test]
+fn class_byval_preserves_shared_edges_and_cycles() {
+    let source = "Class Node\nPublic Value As Long\nPublic LeftNode As Node\nPublic RightNode As Node\nPublic Sub Change(ByVal other As Node)\nother.LeftNode.Value = 99\nPrint other.RightNode.Value\nother.LeftNode.LeftNode.Value = 88\nPrint other.Value\nEnd Sub\nEnd Class\nSub Main()\nDim root As Node\nDim child As Node\nSet root = New Node\nSet child = New Node\nroot.Value = 7\nchild.Value = 8\nSet root.LeftNode = child\nSet root.RightNode = child\nSet child.LeftNode = root\nroot.Change(root)\nPrint root.Value\nPrint child.Value\nEnd Sub\n";
+    let path = std::env::temp_dir().join(format!("xpscriptext-class-byval-graph-{}.xps", std::process::id()));
+    std::fs::write(&path, source).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"), "99\n88\n7\n8\n");
+}
