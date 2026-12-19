@@ -712,7 +712,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                         ClassFieldType::Value(ty)=>format!("slot(default_value(T::{ty:?}))"),
                         ClassFieldType::Reference(_)=>"slot(V::Empty)".to_owned(),
                     }).collect::<Vec<_>>();
-                    format!("Some(object_new(vec![{}]))",fields.join(","))
+                    format!("Some(object_new_typed({actual},vec![{}]))",fields.join(","))
                 }
                 _=>return Err(crate::debug::diagnostic("incompatible Class assignment")),
             };
