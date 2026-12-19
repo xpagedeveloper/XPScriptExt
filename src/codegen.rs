@@ -343,6 +343,15 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         out.push_str("}\n");
     }
     for (class_id,class) in program.classes.iter().enumerate() {
+        // Resolve inherited names during rewriting; visibility is checked by member lookup.
+        let mut visible_names=class.clone();
+        let mut ancestor=class.base;
+        while let Some(id)=ancestor {
+            let base=&program.classes[id];
+            visible_names.fields.extend(base.fields.iter().cloned());
+            visible_names.methods.extend(base.methods.iter().cloned());
+            ancestor=base.base;
+        }
         for method in &class.methods {
             let p=&method.procedure;
             let mut scope=module_scope.procedure_scope();
@@ -354,11 +363,11 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
                 } else {
                     scope.objects.contains_key(&param.name) || scope.insert(param.name.clone(),param.ty).is_some()
                 };
-                if conflict || class.fields.iter().any(|f|f.name==param.name) {
+                if conflict || visible_names.fields.iter().any(|f|f.name==param.name) {
                     return Err(crate::debug::diagnostic(format!("Class method parameter conflicts with field or variable {}",param.name)));
                 }
             }
-            let rewritten=class_method_body(&p.body,class)?;
+            let rewritten=class_method_body(&p.body,&visible_names)?;
             let method_p=Procedure { body:rewritten, ..p.clone() };
             let params=p.params.iter().map(|param| {
                 if param.class_id.is_some() {
