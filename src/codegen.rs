@@ -770,7 +770,6 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                     }).collect::<Vec<_>>();
                     format!("Some(object_new_typed({actual},vec![{}]))",fields.join(","))
                 }
-                _=>return Err(crate::debug::diagnostic("incompatible Class assignment")),
             };
             if let Some((parent,field))=n.rsplit_once('.'){
                 let (class,parent)=scope.reference_path(parent)?;
