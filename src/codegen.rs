@@ -88,6 +88,9 @@ impl Scope {
         }
         fields
     }
+    fn class_member_accessible(&self, owner:usize, public:bool, protected:bool)->bool {
+        public || self.method_class.is_some_and(|caller|caller==owner || (protected && self.class_assignable(owner,caller)))
+    }
     fn class_method_owner(&self, mut id:usize, name:&str)->Option<usize>{
         loop {
             let class=&self.classes[id];
@@ -99,8 +102,8 @@ impl Scope {
         loop {
             let class=&self.classes[id];
             if let Some(method)=class.methods.iter().find(|method|method.procedure.name==name){
-                if !method.public && self.method_class!=Some(id){
-                    return Err(crate::debug::diagnostic(format!("private Class method {name}")));
+                if !self.class_member_accessible(id,method.public,method.protected){
+                    return Err(crate::debug::diagnostic(format!("{} Class method {name}",if method.protected{"protected"}else{"private"})));
                 }
                 return Ok((id,method));
             }
@@ -123,7 +126,7 @@ impl Scope {
         loop {
             let class=&self.classes[owner];
             if let Some((index,field))=class.fields.iter().enumerate().find(|(_,f)|f.name==name){
-                if !field.public && self.method_class!=Some(owner){return Err(crate::debug::diagnostic(format!("private Class field {name}")));}
+                if !self.class_member_accessible(owner,field.public,field.protected){return Err(crate::debug::diagnostic(format!("{} Class field {name}",if field.protected{"protected"}else{"private"})));}
                 let offset=class.base.map_or(0,|base|self.class_field_count(base));
                 return Ok((offset+index,&field.ty));
             }

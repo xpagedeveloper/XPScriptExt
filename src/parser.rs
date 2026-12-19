@@ -145,14 +145,15 @@ impl Parser {
         while !self.word("end"){
             if self.peek()==&Kind::Eof{return self.err("expected End Class");}
             let public=self.word("public");
-            if !public && !self.word("private"){return self.err("expected Public or Private Class field");}
+            let protected=!public && self.word("protected");
+            if !public && !protected && !self.word("private"){return self.err("expected Public, Protected or Private Class field");}
             if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function")) {
                 let procedure=self.proc(true)?;
                 if procedure.static_locals || procedure.params.iter().any(|p|p.array || p.list) {
                     return self.err("Class methods currently support scalar parameters only");
                 }
                 if !names.insert(procedure.name.clone()) {return self.err("duplicate Class member");}
-                methods.push(ClassMethod{public,procedure});
+                methods.push(ClassMethod{public,protected,procedure});
                 continue;
             }
             if matches!(self.peek(),Kind::Word(s) if s=="property") {
@@ -169,7 +170,7 @@ impl Parser {
                 }
                 _=>return self.err("expected Class field type"),
             };
-            fields.push(ClassField{name:field,public,ty});
+            fields.push(ClassField{name:field,public,protected,ty});
             self.eol()?;
         }
         self.need_word("class")?;
