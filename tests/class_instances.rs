@@ -462,3 +462,14 @@ fn parent_calls_require_class_method_and_inherited_target(){
         assert!(err.contains(expected),"{err}");
     }
 }
+
+#[test]
+fn parent_calls_resolve_an_inherited_implementation(){
+    let source="Class Root\nPublic Virtual Sub Show()\nPrint 4\nEnd Sub\nEnd Class\nClass Middle Extend Root\nEnd Class\nClass Leaf Extend Middle\nPublic Override Sub Show()\nParent.Show()\nEnd Sub\nEnd Class\nSub Main()\nDim item As Root\nSet item = New Leaf\nitem.Show()\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-parent-inherited-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"4\n");
+}

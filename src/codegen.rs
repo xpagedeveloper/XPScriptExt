@@ -894,7 +894,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
         Stmt::ParentCall(name,args) => {
             let Some(class_id)=scope.method_class else{return Err(crate::debug::diagnostic("Parent calls are only valid inside Class methods"));};
             let Some(parent)=scope.classes[class_id].base else{return Err(crate::debug::diagnostic("Parent call requires a base Class"));};
-            let (_,method)=scope.class_method(parent,name)?;
+            let (owner,method)=scope.class_method(parent,name)?;
             if args.len()!=method.procedure.params.len(){return Err(crate::debug::diagnostic(format!("wrong argument count for Parent.{name}")));}
             let generated=method.procedure.params.iter().zip(args).map(|(param,arg)|{
                 if let Some(id)=param.class_id{return Ok(format!(", {}",scope.class_byval_argument(id,arg)?));}
@@ -912,7 +912,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                 }}else{format!("slot(assign_value(T::{:?},copy_value({})))",param.ty,expr(arg,scope,procs)?)};
                 Ok(format!(", {slot}"))
             }).collect::<Result<String,String>>()?;
-            format!("class_{parent}_{name}(obj___self.clone(){generated});")
+            format!("class_{owner}_{name}(obj___self.clone(){generated});")
         },
         Stmt::CallMethod(root,path,args) => {
             let (mut class,_) = scope.reference_path(root)?;
@@ -1185,7 +1185,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
         Expr::ParentCall(n,args) => {
             let Some(class_id)=scope.method_class else{return Err(crate::debug::diagnostic("Parent calls are only valid inside Class methods"));};
             let Some(parent)=scope.classes[class_id].base else{return Err(crate::debug::diagnostic("Parent call requires a base Class"));};
-            let (_,method)=scope.class_method(parent,n)?;
+            let (owner,method)=scope.class_method(parent,n)?;
             if method.procedure.returns.is_none(){return Err(crate::debug::diagnostic(format!("Sub {n} cannot return a value")));}
             if args.len()!=method.procedure.params.len(){return Err(crate::debug::diagnostic(format!("wrong argument count for Parent.{n}")));}
             let generated=method.procedure.params.iter().zip(args).map(|(param,arg)|{
@@ -1204,7 +1204,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
                 }}else{format!("slot(assign_value(T::{:?},copy_value({})))",param.ty,expr(arg,scope,procs)?)};
                 Ok(format!(", {slot}"))
             }).collect::<Result<String,String>>()?;
-            format!("class_{parent}_{n}(obj___self.clone(){generated})")
+            format!("class_{owner}_{n}(obj___self.clone(){generated})")
         },
         Expr::Unary(op, e) => format!("{}({op:?}, {})", if variant {"variant_unary"} else {"unary"}, expr_mode(e, scope, procs,variant)?),
         Expr::Binary(op, a, b) => format!("{}({op:?}, {}, {})", if variant {"variant_binary"} else {"binary"}, expr_mode(a, scope, procs,variant)?, expr_mode(b, scope, procs,variant)?),
