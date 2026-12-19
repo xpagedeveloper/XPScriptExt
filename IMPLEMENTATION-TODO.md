@@ -233,4 +233,14 @@ Deferred by owner. Do not implement as part of 17e. See [recursive Type and Clas
 - [x] 18b.2c: Inspect typed Class variables before New, after allocation and after Set to Nothing.
 - [x] 18b.2d: Class reference fields, chained Set/member access and tracing heap ownership for self/mutual cycles. Native positive/negative regression fixtures and Linux CI run 50173201144 passed. Methods, lifecycle and graph-aware ByVal remain Task 18c.
 - [ ] 18c: Methods, lifecycle, properties and inheritance. Verify ByRef and graph-aware ByVal separately.
+  - [ ] Inheritance follow-up (separate feature branch after graph-aware ByVal): use XPscript main AST as reference; verify `Class Child Extend Base` and `Parent.New()` with executable probes.
+    - [ ] Single inheritance, transitive upcasts, inherited fields and cycle rejection.
+    - [ ] Inherited methods and proposed Protected visibility.
+    - [ ] Proposed Virtual/Override/Final modifiers, signature checks and concrete-type dispatch.
+    - [ ] Explicit Parent method calls before, after or between subclass statements; bypass virtual dispatch for the selected parent implementation.
+    - [ ] Preserve concrete runtime class, inherited fields, sharing and cycles in graph-aware ByVal copies. Document divergence from XPscript reference-snapshot ByVal.
+    - [ ] Abstract classes/methods and constructor/destructor ordering.
+    - [ ] Verify non-virtual public entry points with protected virtual hooks for mandatory validation.
+    - [ ] Add positive/negative native tests, reference probes and documentation. Multiple inheritance and automatic before/after modifiers deferred.
+
   - Native sibling Class Function scalar ByRef: private field mutation, return values, default ByRef, repeated aliases and incompatible storage diagnostics. Linux CI run 50468153451 passed. XPscript AST parity and non-Linux platforms remain unverified.
