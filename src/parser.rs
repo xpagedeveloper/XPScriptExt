@@ -143,7 +143,7 @@ impl Parser {
             let public=self.word("public");
             if !public && !self.word("private"){return self.err("expected Public or Private Class field");}
             if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function")) {
-                let procedure=self.proc()?;
+                let procedure=self.proc(true)?;
                 if procedure.static_locals || procedure.params.iter().any(|p|p.array || p.list) {
                     return self.err("Class methods currently support scalar parameters only");
                 }
@@ -249,7 +249,7 @@ impl Parser {
                 let ty=self.ty()?;
                 module_variables.push((line,name,ty,bounds,list));
                 self.eol()?;
-            }else{procedures.push(self.proc()?);}
+            }else{procedures.push(self.proc(false)?);}
         }
         if records.len()!=self.record_names.len(){return self.err("Type declarations require module scope");}
         validate_records(&records)?;
@@ -261,7 +261,7 @@ impl Parser {
         self.need_sym('=')?;
         Ok((name,ty,self.expr(0)?))
     }
-    fn proc(&mut self) -> Res<Procedure> {
+    fn proc(&mut self, class_method: bool) -> Res<Procedure> {
         let static_locals=self.word("static");
         let function = if self.word("function") { true } else { self.need_word("sub")?; false };
         let spelling=self.tokens[self.pos].spelling.clone().unwrap_or_default();
@@ -275,11 +275,14 @@ impl Parser {
                 let array=if self.sym('('){self.need_sym(')')?;true}else{false};
                 let list=self.word("list");
                 if array&&list{return self.err("parameter cannot be both an array and a list");}
-                if self.class_type().is_some() {
-                    return self.err("Class parameters are not supported yet");
-                }
-                let ty = self.ty()?;
-                params.push(Param { name, ty, class_id: None, by_ref, array, list });
+                let class_id = self.class_type();
+                let ty = if class_id.is_some() {
+                    if !class_method || by_ref || array || list {
+                        return self.err("Class parameters are not supported yet");
+                    }
+                    Ty::Variant
+                } else { self.ty()? };
+                params.push(Param { name, ty, class_id, by_ref, array, list });
                 if self.sym(')') { break; }
                 self.need_sym(',')?;
             }
