@@ -6,14 +6,14 @@ type ObjectId = *const Vec<Slot>;
 
 #[derive(Default)]
 struct ObjectHeap {
-    nodes: std::collections::HashMap<ObjectId, (ClassObject, std::collections::HashMap<usize, ObjectId>)>,
+    nodes: std::collections::HashMap<ObjectId, (ClassObject, std::collections::HashMap<usize, ObjectId>, usize)>,
     next_collection: usize,
 }
 
 impl ObjectHeap {
     fn collect(&mut self) {
         let mut pending: Vec<_> = self.nodes.iter()
-            .filter(|(_, (object, _))| Rc::strong_count(object) > 1)
+            .filter(|(_, (object, _, _))| Rc::strong_count(object) > 1)
             .map(|(&id, _)| id).collect();
         let mut live = std::collections::HashSet::new();
         while let Some(id) = pending.pop() {
@@ -29,12 +29,20 @@ impl ObjectHeap {
 thread_local! { static CLASS_HEAP: RefCell<ObjectHeap> = RefCell::new(ObjectHeap::default()); }
 
 fn object_new(fields: Vec<Slot>) -> ClassObject {
+    object_new_typed(0, fields)
+}
+
+fn object_new_typed(class_id: usize, fields: Vec<Slot>) -> ClassObject {
     CLASS_HEAP.with_borrow_mut(|heap| {
         if heap.nodes.len() >= heap.next_collection { heap.collect(); }
         let object = Rc::new(fields);
-        heap.nodes.insert(Rc::as_ptr(&object), (object.clone(), Default::default()));
+        heap.nodes.insert(Rc::as_ptr(&object), (object.clone(), Default::default(), class_id));
         object
     })
+}
+
+fn object_class(object: &ClassObject) -> usize {
+    CLASS_HEAP.with_borrow(|heap| heap.nodes[&Rc::as_ptr(object)].2)
 }
 
 fn object_required(value: Option<ClassObject>) -> ClassObject {
@@ -65,7 +73,7 @@ fn object_copy(root: Option<ClassObject>) -> Option<ClassObject> {
     while let Some(source) = pending.pop() {
         let id = Rc::as_ptr(&source);
         if copies.contains_key(&id) { continue; }
-        let target = object_new(source.iter().map(|field| slot(copy_value(get(field)))).collect());
+        let target = object_new_typed(object_class(&source), source.iter().map(|field| slot(copy_value(get(field)))).collect());
         copies.insert(id, target);
         let children = CLASS_HEAP.with_borrow(|heap| {
             heap.nodes[&id].1.values().map(|child| heap.nodes[child].0.clone()).collect::<Vec<_>>()
