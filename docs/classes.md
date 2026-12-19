@@ -83,7 +83,7 @@ Lifecycle hooks, Property Get/Let/Set, inheritance, ByRef object slots and graph
 
 Class Sub methods support scalar ByVal and ByRef arguments, access to private fields, direct and chained receiver calls, and calls to private methods on the same instance. Supported structured control flow includes If, While, Do, For and Select Case. ByRef aliases the caller's scalar Slot. ByVal copies the scalar value. Class reference fields may be allocated, cleared, accessed and used as method receivers from instance methods. Calling a method through Nothing raises script error 91.
 
-Class Functions support scalar return values. Property Get/Let/Set, lifecycle hooks and inherited methods remain pending. Graph-aware ByVal Class parameters passed Linux native regression verification in PR #82. Class method control flow requiring CFG lowering (GoTo, GoSub, Resume and error handlers) remains unsupported. These are pending Task 18c work and must not be marked complete until native positive and negative tests pass.
+Class Functions support scalar return values. Property Get/Let/Set and lifecycle hooks remain pending. Graph-aware ByVal Class parameters passed Linux native regression verification in PR #82. Class method control flow requiring CFG lowering (GoTo, GoSub, Resume and error handlers) remains unsupported. These are pending Task 18c work and must not be marked complete until native positive and negative tests pass.
 
 ## Graph-aware ByVal Class parameters
 
@@ -91,7 +91,7 @@ An explicit ByVal parameter declared as a Class receives an independent copy of 
 
 This differs intentionally from the XPscript AST reference-snapshot ByVal behavior, where object mutations remain shared. See Task 18c in the implementation backlog. Linux native regression verification passed in PR #82. Executable XPscript comparison remains pending.
 
-## Single inheritance: field-only milestone
+## Single inheritance
 
 Use `Class Child Extend Base` to declare one direct base Class. Forward declarations and transitive ancestry are supported. Unknown bases, inheritance cycles and inherited member name collisions are rejected. Fields are allocated in root-to-leaf order. Public inherited fields are accessible through compatible references; private fields remain inaccessible externally.
 
@@ -115,4 +115,8 @@ End Sub
 
 Output is 42 and LEAF. Upcasting preserves object identity. Implicit downcasts and sibling conversions are rejected. A base-typed reference exposes only members of its declared type. TypeName reports the concrete allocated type, or OBJECT for Nothing.
 
-This milestone temporarily rejects programs combining inheritance with Class methods. Protected visibility, overriding, Parent calls, lifecycle dispatch and polymorphic ByVal parameters are future work. The initial native inheritance regression passed Linux CI #425; additional negative and reference-field tests passed Linux CI #428. XPscript executable comparison and Windows/macOS verification remain pending.
+Overriding, Parent calls, lifecycle dispatch and polymorphic ByVal parameters are future work. The initial native inheritance regression passed Linux CI #425; additional negative and reference-field tests passed Linux CI #428. XPscript executable comparison and Windows/macOS verification remain pending.
+
+## Inherited methods and Protected visibility
+
+Sub and Function lookup follows the declared receiver Class and its ancestors. Calls use the declaring Class implementation and preserve the original receiver identity. Unqualified inherited field and sibling method names resolve inside derived method bodies. Public members are accessible externally; Private members are accessible only from their declaring Class; Protected members are accessible from the declaring Class and its descendants. Protected access is based on the lexical caller ancestry, without additional receiver-specific restrictions. Inherited member name collisions remain rejected; dispatch is non-virtual. Linux native positive and negative regression tests passed in CI run 50532903396. XPscript executable comparison and Windows/macOS verification remain pending.
