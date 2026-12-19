@@ -88,6 +88,21 @@ impl Scope {
         }
         fields
     }
+    fn class_method(&self, mut id:usize, name:&str)->Result<(usize,&ClassMethod),String>{
+        loop {
+            let class=&self.classes[id];
+            if let Some(method)=class.methods.iter().find(|method|method.procedure.name==name){
+                if !method.public && self.method_class!=Some(id){
+                    return Err(crate::debug::diagnostic(format!("private Class method {name}")));
+                }
+                return Ok((id,method));
+            }
+            match class.base {
+                Some(base)=>id=base,
+                None=>return Err(crate::debug::diagnostic(format!("unknown Class method {name}"))),
+            }
+        }
+    }
     fn class_field_count(&self, mut id:usize)->usize {
         let mut count=0;
         loop {
@@ -843,9 +858,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                 class=*next;
             }
             let name=path.last().unwrap();
-            let method=scope.classes[class].methods.iter().find(|method|method.procedure.name==*name)
-                .ok_or_else(||crate::debug::diagnostic(format!("unknown Class method {name}")))?;
-            if !method.public && scope.method_class!=Some(class) {return Err(crate::debug::diagnostic(format!("private Class method {name}")));}
+            let (owner,method)=scope.class_method(class,name)?;
             if args.len()!=method.procedure.params.len() {return Err(crate::debug::diagnostic(format!("wrong argument count for {name}")));}
             let mut method_args=Vec::new();
             for (param,arg) in method.procedure.params.iter().zip(args) {
@@ -878,7 +891,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             }
             let receiver_path=if path.len()==1 {root.clone()} else {format!("{}.{}",root,path[..path.len()-1].join("."))};
             let (_,receiver)=scope.reference_path(&receiver_path)?;
-            format!("class_{class}_{name}(Some(object_required({receiver})){});",method_args.iter().map(|arg|format!(", {arg}")).collect::<String>())
+            format!("class_{owner}_{name}(Some(object_required({receiver})){});",method_args.iter().map(|arg|format!(", {arg}")).collect::<String>())
         },
         Stmt::If{branches,otherwise} => {
             let mut code=String::new();
