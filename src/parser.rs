@@ -79,7 +79,7 @@ impl Parser {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
                 "const"|"static"|"type"|"list"|"public"|"private"|"dim"|"redim"|"preserve"|"erase"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
-                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"select"|"case"|"is"|"forall"|"in"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"error$"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
+                "byval"|"byref"|"parent"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"select"|"case"|"is"|"forall"|"in"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"error$"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
     }
