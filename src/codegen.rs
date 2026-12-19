@@ -401,6 +401,27 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
             out.push_str("}\n");
         }
     }
+    // Emit one dispatch wrapper per virtual declaration or override.
+    for (owner,class) in program.classes.iter().enumerate() {
+        for method in &class.methods {
+            if method.dispatch==ClassDispatch::Static {continue;}
+            let p=&method.procedure;
+            let name=&p.name;
+            let params=p.params.iter().enumerate().map(|(i,param)|
+                format!(", arg_{i}: {}",if param.class_id.is_some(){"Option<ClassObject>"}else{"Slot"})
+            ).collect::<String>();
+            let args=(0..p.params.len()).map(|i|format!(", arg_{i}")).collect::<String>();
+            let ret=if p.returns.is_some(){" -> V"}else{""};
+            writeln!(out,"fn dispatch_{owner}_{name}(receiver:Option<ClassObject>{params}){ret} {{").unwrap();
+            writeln!(out,"let object=object_required(receiver); match object_class(&object) {{").unwrap();
+            for actual in 0..program.classes.len() {
+                if !module_scope.class_assignable(owner,actual){continue;}
+                let target=module_scope.class_method_owner(actual,name).expect("validated virtual method ancestry");
+                writeln!(out,"{actual} => class_{target}_{name}(Some(object){args}),").unwrap();
+            }
+            writeln!(out,"_ => unreachable!(\"invalid virtual Class receiver\"), }} }}").unwrap();
+        }
+    }
     let entry=if program.module_variables.is_empty(){format!("p_{}",main.name)}else{format!("|| {{ initialize_modules(); p_{}(); }}",main.name)};
     if crate::debug::enabled(){
         out.push_str(include_str!("native_debug_runtime.rs"));
@@ -910,7 +931,8 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             }
             let receiver_path=if path.len()==1 {root.clone()} else {format!("{}.{}",root,path[..path.len()-1].join("."))};
             let (_,receiver)=scope.reference_path(&receiver_path)?;
-            format!("class_{owner}_{name}(Some(object_required({receiver})){});",method_args.iter().map(|arg|format!(", {arg}")).collect::<String>())
+            let prefix=if method.dispatch==ClassDispatch::Static{"class"}else{"dispatch"};
+            format!("{prefix}_{owner}_{name}(Some(object_required({receiver})){});",method_args.iter().map(|arg|format!(", {arg}")).collect::<String>())
         },
         Stmt::If{branches,otherwise} => {
             let mut code=String::new();
@@ -1131,7 +1153,8 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
                         };
                         generated.push_str(&format!(", {slot}"));
                     }
-                    format!("class_{owner}_{n}(obj___self.clone(){generated})")
+                    let prefix=if method.dispatch==ClassDispatch::Static{"class"}else{"dispatch"};
+                    format!("{prefix}_{owner}_{n}(obj___self.clone(){generated})")
                 } else {call(n,args,scope,procs,true)?}
             } else {call(n,args,scope,procs,true)?}
         },
