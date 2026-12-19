@@ -56,3 +56,27 @@ fn object_set_child(parent: Option<ClassObject>, index: usize, child: Option<Cla
         else { edges.remove(&index); }
     });
 }
+
+
+fn object_copy(root: Option<ClassObject>) -> Option<ClassObject> {
+    let root = root?;
+    let mut copies = std::collections::HashMap::new();
+    let mut pending = vec![root.clone()];
+    while let Some(source) = pending.pop() {
+        let id = Rc::as_ptr(&source);
+        if copies.contains_key(&id) { continue; }
+        let target = object_new(source.iter().map(|field| slot(copy_value(get(field)))).collect());
+        copies.insert(id, target);
+        let children = CLASS_HEAP.with_borrow(|heap| {
+            heap.nodes[&id].1.values().map(|child| heap.nodes[child].0.clone()).collect::<Vec<_>>()
+        });
+        pending.extend(children);
+    }
+    for (&id, target) in &copies {
+        let edges = CLASS_HEAP.with_borrow(|heap| heap.nodes[&id].1.clone());
+        for (index, child) in edges {
+            object_set_child(Some(target.clone()), index, Some(copies[&child].clone()));
+        }
+    }
+    Some(copies[&Rc::as_ptr(&root)].clone())
+}
