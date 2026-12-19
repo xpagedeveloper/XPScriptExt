@@ -346,10 +346,21 @@ fn class_inheritance_ancestry_diagnostics() {
         ("Class Node Extend Node\nEnd Class", "circular Class inheritance"),
         ("Class First Extend Second\nEnd Class\nClass Second Extend First\nEnd Class", "circular Class inheritance"),
         ("Class First Extend Second\nEnd Class\nClass Second Extend Third\nEnd Class\nClass Third Extend First\nEnd Class", "circular Class inheritance"),
-        ("Class Child Extend Base\nEnd Class\nClass Base\nEnd Class", "Class inheritance runtime is not supported yet"),
+        ("Class Child Extend Base\nEnd Class\nClass Base\nPublic Sub Run()\nEnd Sub\nEnd Class", "Class inheritance with methods is not supported yet"),
     ] {
         let source = format!("{declarations}\nSub Main()\nEnd Sub\n");
         let err = xpscriptext::compile(&source).unwrap_err();
         assert!(err.contains(expected), "{err}");
     }
+}
+
+#[test]
+fn inherited_field_layout_and_upcasts() {
+    let source="Class Base\nPublic Id As Long\nEnd Class\nClass Child Extend Base\nPublic Value As Long\nEnd Class\nClass Leaf Extend Child\nPublic Status As Long\nEnd Class\nSub Main()\nDim item As Base\nDim leaf As Leaf\nSet leaf = New Leaf\nleaf.Id = 42\nleaf.Value = 7\nleaf.Status = 9\nSet item = leaf\nPrint item.Id\nPrint TypeName(item)\nitem.Id = 43\nPrint leaf.Id\nPrint leaf.Value\nPrint leaf.Status\nSet item = New Leaf\nPrint TypeName(item)\nPrint item.Id\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-inheritance-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"42\nLEAF\n43\n7\n9\nLEAF\n0\n");
 }
