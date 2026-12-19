@@ -265,6 +265,20 @@ impl Parser {
                 current=classes[id].base;
             }
         }
+        // Until overriding is implemented, inherited member names cannot be redeclared.
+        for class in &classes {
+            let names:std::collections::HashSet<&str>=class.fields.iter().map(|f|f.name.as_str())
+                .chain(class.methods.iter().map(|m|m.procedure.name.as_str())).collect();
+            let mut current=class.base;
+            while let Some(id)=current {
+                let ancestor=&classes[id];
+                if ancestor.fields.iter().any(|f|names.contains(f.name.as_str()))
+                    || ancestor.methods.iter().any(|m|names.contains(m.procedure.name.as_str())){
+                    return self.err("duplicate inherited Class member");
+                }
+                current=ancestor.base;
+            }
+        }
         if classes.iter().any(|class|class.base.is_some()){
             return self.err("Class inheritance runtime is not supported yet");
         }
