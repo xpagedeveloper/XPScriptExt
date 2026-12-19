@@ -115,4 +115,4 @@ End Sub
 
 Output is 42 and LEAF. Upcasting preserves object identity. Implicit downcasts and sibling conversions are rejected. A base-typed reference exposes only members of its declared type. TypeName reports the concrete allocated type, or OBJECT for Nothing.
 
-This milestone temporarily rejects programs combining inheritance with Class methods. Protected visibility, overriding, Parent calls, lifecycle dispatch and polymorphic ByVal parameters are future work. The initial native inheritance regression passed Linux CI #425; additional negative and reference-field tests await verification. XPscript executable comparison and Windows/macOS verification remain pending.
+This milestone temporarily rejects programs combining inheritance with Class methods. Protected visibility, overriding, Parent calls, lifecycle dispatch and polymorphic ByVal parameters are future work. The initial native inheritance regression passed Linux CI #425; additional negative and reference-field tests passed Linux CI #428. XPscript executable comparison and Windows/macOS verification remain pending.

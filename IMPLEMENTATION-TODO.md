@@ -233,9 +233,9 @@ Deferred by owner. Do not implement as part of 17e. See [recursive Type and Clas
 - [x] 18b.2c: Inspect typed Class variables before New, after allocation and after Set to Nothing.
 - [x] 18b.2d: Class reference fields, chained Set/member access and tracing heap ownership for self/mutual cycles. Native positive/negative regression fixtures and Linux CI run 50173201144 passed. Methods, lifecycle and graph-aware ByVal remain Task 18c.
 - [ ] 18c: Methods, lifecycle, properties and inheritance. Verify ByRef and graph-aware ByVal separately.
-  - Graph-aware ByVal Class method parameters: Linux CI run 50485239686 passed for graph identity, cycles, deep chains, collection, mutation isolation, incompatible arguments and sibling Function calls. Additional Nothing/rebinding regression run 50488130698 pending. Reference AST execution and non-Linux platforms remain unverified.
+  - Graph-aware ByVal Class method parameters: Linux CI run 50485239686 passed for graph identity, cycles, deep chains, collection, mutation isolation, incompatible arguments and sibling Function calls. Additional Nothing/rebinding regression verified in merged PR #82. Reference AST execution and non-Linux platforms remain unverified.
   - [ ] Inheritance follow-up (separate feature branch after graph-aware ByVal): use XPscript main AST as reference; verify `Class Child Extend Base` and `Parent.New()` with executable probes.
-    - [ ] Single inheritance, transitive upcasts, inherited fields and cycle rejection.
+    - [x] Single inheritance, transitive upcasts, inherited fields and cycle rejection. Linux CI run 50518646460 passed, including negative assignment/visibility tests and inherited reference aliases. Inherited methods remain restricted.
     - [ ] Inherited methods and proposed Protected visibility.
     - [ ] Proposed Virtual/Override/Final modifiers, signature checks and concrete-type dispatch.
     - [ ] Explicit Parent method calls before, after or between subclass statements; bypass virtual dispatch for the selected parent implementation.
