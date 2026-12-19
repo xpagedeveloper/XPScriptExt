@@ -149,7 +149,10 @@ impl Parser {
             if !public && !protected && !self.word("private"){return self.err("expected Public, Protected or Private Class field");}
             let dispatch=if self.word("virtual"){ClassDispatch::Virtual}else if self.word("override"){ClassDispatch::Override}else{ClassDispatch::Static};
             if dispatch!=ClassDispatch::Static {
-                return self.err("Virtual and Override dispatch is not supported yet");
+                if !public && !protected{return self.err("Virtual and Override methods require Public or Protected visibility");}
+                if !matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function")){
+                    return self.err("Virtual and Override require a Class method");
+                }
             }
             if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function")) {
                 let procedure=self.proc(true)?;
