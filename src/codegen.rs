@@ -66,11 +66,29 @@ impl Scope {
         if let Some(key)=self.persistent.get(name){format!("{key}.with_borrow(Clone::clone)")}
         else{format!("{}.clone()",self.object_place(name))}
     }
+    // Base fields occupy the same prefix of every derived object layout.
+    fn class_field_count(&self, mut id:usize)->usize {
+        let mut count=0;
+        loop {
+            let class=&self.classes[id];
+            count+=class.fields.len();
+            match class.base {Some(base)=>id=base,None=>return count}
+        }
+    }
     fn class_field(&self,id:usize,name:&str)->Result<(usize,&ClassFieldType),String>{
-        let (index,field)=self.classes[id].fields.iter().enumerate().find(|(_,f)|f.name==name)
-            .ok_or_else(||crate::debug::diagnostic(format!("unknown Class field {name}")))?;
-        if !field.public && self.method_class!=Some(id){return Err(crate::debug::diagnostic(format!("private Class field {name}")));}
-        Ok((index,&field.ty))
+        let mut owner=id;
+        loop {
+            let class=&self.classes[owner];
+            if let Some((index,field))=class.fields.iter().enumerate().find(|(_,f)|f.name==name){
+                if !field.public && self.method_class!=Some(owner){return Err(crate::debug::diagnostic(format!("private Class field {name}")));}
+                let offset=class.base.map_or(0,|base|self.class_field_count(base));
+                return Ok((offset+index,&field.ty));
+            }
+            match class.base {
+                Some(base)=>owner=base,
+                None=>return Err(crate::debug::diagnostic(format!("unknown Class field {name}"))),
+            }
+        }
     }
     fn class_byval_argument(&self, expected: usize, arg: &Expr) -> Result<String, String> {
         let path = match arg {
