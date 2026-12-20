@@ -534,3 +534,26 @@ fn abstract_class_rejects_direct_allocation(){
         assert!(err.contains("cannot instantiate an Abstract Class"),"{err}");
     }
 }
+
+#[test]
+fn abstract_method_dispatches_to_concrete_override(){
+    let source="Abstract Class Base\nPublic Abstract Sub Show()\nEnd Class\nAbstract Class Middle Extend Base\nEnd Class\nClass Leaf Extend Middle\nPublic Override Sub Show()\nPrint 42\nEnd Sub\nEnd Class\nSub Main()\nDim item As Base\nSet item = New Leaf\nCall item.Show()\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-abstract-method-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"42\n");
+}
+#[test]
+fn abstract_methods_require_concrete_implementation(){
+    for (classes,expected) in [
+        ("Class Base\nPublic Abstract Sub Show()\nEnd Class\n","Abstract methods require an Abstract Class"),
+        ("Abstract Class Base\nPublic Abstract Sub Show()\nEnd Class\nClass Leaf Extend Base\nEnd Class\n","concrete Class must implement inherited Abstract method"),
+        ("Abstract Class Base\nPublic Abstract Sub Show()\nEnd Class\nClass Leaf Extend Base\nPublic Override Sub Show()\nParent.Show()\nEnd Sub\nEnd Class\n","cannot call Abstract Parent method"),
+    ]{
+        let source=format!("{classes}Sub Main()\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected),"{err}");
+    }
+}
