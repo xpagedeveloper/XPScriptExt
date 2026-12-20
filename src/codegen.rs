@@ -232,6 +232,27 @@ impl Scope {
 }
 type Procs<'a> = HashMap<&'a str, &'a Procedure>;
 
+fn parent_lifecycle_calls(body:&Block,name:&str,calls:&mut Vec<(usize,usize,bool)>,nested:bool){
+    for (index,(_,stmt)) in body.iter().enumerate(){
+        if let Stmt::ParentCall(method,args)=stmt {
+            if method==name{calls.push((index,args.len(),nested));}
+        }
+        let nested_body=match stmt {
+            Stmt::If{branches,otherwise}=>{
+                for (_,_,body) in branches{parent_lifecycle_calls(body,name,calls,true);}
+                parent_lifecycle_calls(otherwise,name,calls,true);None
+            }
+            Stmt::Select{cases,otherwise,..}=>{
+                for arm in cases{parent_lifecycle_calls(&arm.body,name,calls,true);}
+                parent_lifecycle_calls(otherwise,name,calls,true);None
+            }
+            Stmt::ForAll{body,..}|Stmt::For{body,..}|Stmt::While{body,..}|Stmt::Do{body,..}=>Some(body),
+            _=>None,
+        };
+        if let Some(body)=nested_body{parent_lifecycle_calls(body,name,calls,true);}
+    }
+}
+
 pub fn generate(program: &Program) -> Result<String, String> {
     generate_with_sources(program,&[])
 }
@@ -358,6 +379,19 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         for method in &class.methods {
             if method.dispatch==ClassDispatch::Abstract {continue;}
             let p=&method.procedure;
+            let mut parent_new=Vec::new();
+            parent_lifecycle_calls(&p.body,"new",&mut parent_new,false);
+            if p.name=="new" {
+                if parent_new.len()>1 || parent_new.iter().any(|(index,arity,nested)|*index!=0||*arity!=0||*nested) {
+                    return Err(crate::debug::diagnostic("Parent.New must be the first parameterless statement in Sub New"));
+                }
+                if !parent_new.is_empty()&&class.base.is_none(){return Err(crate::debug::diagnostic("Parent.New requires a base Class"));}
+            } else if !parent_new.is_empty(){
+                return Err(crate::debug::diagnostic("Parent.New is only valid as the first statement of Sub New"));
+            }
+            let mut parent_delete=Vec::new();
+            parent_lifecycle_calls(&p.body,"delete",&mut parent_delete,false);
+            if !parent_delete.is_empty(){return Err(crate::debug::diagnostic("Parent.Delete is invoked automatically"));}
             let mut scope=module_scope.procedure_scope();
             scope.objects.insert("__self".into(),class_id);
             scope.method_class=Some(class_id);
@@ -401,6 +435,29 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
             if p.returns.is_some() { writeln!(out,"get(&v_{})",p.name).unwrap(); }
             out.push_str("}\n");
         }
+    }
+    for (class_id,class) in program.classes.iter().enumerate(){
+        let constructor=class.methods.iter().find(|method|method.procedure.name=="new");
+        let mut parent_new=Vec::new();
+        if let Some(method)=constructor{parent_lifecycle_calls(&method.procedure.body,"new",&mut parent_new,false);}
+        writeln!(out,"fn construct_class_{class_id}(object:Option<ClassObject>) {{").unwrap();
+        if parent_new.is_empty(){
+            if let Some(base)=class.base{writeln!(out,"construct_class_{base}(object.clone());").unwrap();}
+        }
+        if constructor.is_some(){writeln!(out,"class_{class_id}_new(object);").unwrap();}
+        out.push_str("}\n");
+
+        let destructor=class.methods.iter().any(|method|method.procedure.name=="delete");
+        writeln!(out,"fn delete_class_{class_id}(receiver:Option<ClassObject>) {{ let object=object_required(receiver); if !object_mark_deleted(&object,{class_id}) {{ return; }}").unwrap();
+        if destructor{writeln!(out,"let own_result=catch_script(|| class_{class_id}_delete(Some(object.clone())));").unwrap();}
+        else{out.push_str("let own_result:Result<(),ScriptError>=Ok(());\n");}
+        let offset=class.base.map_or(0,|base|module_scope.class_field_count(base));
+        for (index,field) in class.fields.iter().enumerate(){
+            let ty=match &field.ty{ClassFieldType::Value(ty)=>format!("Some(T::{ty:?})"),ClassFieldType::Reference(_)=>"None".into()};
+            writeln!(out,"object_clear_field(&object,{},{});",offset+index,ty).unwrap();
+        }
+        if let Some(base)=class.base{writeln!(out,"let base_result=catch_script(|| delete_class_{base}(Some(object.clone()))); if let Err(error)=base_result {{ std::panic::resume_unwind(Box::new(error)); }}").unwrap();}
+        out.push_str("if let Err(error)=own_result { std::panic::resume_unwind(Box::new(error)); } }\n");
     }
     // Emit one dispatch wrapper per virtual declaration or override.
     for (owner,class) in program.classes.iter().enumerate() {
@@ -455,6 +512,8 @@ fn class_method_body(body:&Block,class:&ClassDecl)->Result<Block,String> {
             Stmt::Assign(name,value) if class.fields.iter().any(|f|f.name==*name) =>
                 Stmt::MemberAssign("__self".into(),vec![name.clone()],class_method_expr(value,class)),
             Stmt::Assign(name,value)=>Stmt::Assign(name.clone(),class_method_expr(value,class)),
+            Stmt::DeleteObject(name) if class.fields.iter().any(|field|field.name==*name) =>
+                Stmt::DeleteObject(format!("__self.{name}")),
             Stmt::SetObject(target,source)=>{
                 let target=if class.fields.iter().any(|f|f.name==*target) {
                     format!("__self.{target}")
@@ -770,7 +829,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                         ClassFieldType::Value(ty)=>format!("slot(default_value(T::{ty:?}))"),
                         ClassFieldType::Reference(_)=>"slot(V::Empty)".to_owned(),
                     }).collect::<Vec<_>>();
-                    format!("Some(object_new_typed({actual},vec![{}]))",fields.join(","))
+                    format!("{{let object=object_new_typed({actual},vec![{}]); construct_class_{actual}(Some(object.clone())); Some(object)}}",fields.join(","))
                 }
             };
             if let Some((parent,field))=n.rsplit_once('.'){
@@ -778,6 +837,23 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                 let (index,_)=scope.class_field(class,field)?;
                 format!("object_set_child({parent},{index},{value});")
             }else if let Some(key)=scope.persistent.get(n){format!("{key}.set({value});")}else{format!("{}={value};",scope.object_place(n))}
+        }
+        Stmt::DeleteObject(name)=>{
+            let (declared,object)=scope.reference_path(name)?;
+            let mut generated=format!("let __delete_result=catch_script(|| {{ if let Some(object)={object} {{ match object_class(&object) {{");
+            for actual in 0..scope.classes.len(){
+                if scope.class_assignable(declared,actual){writeln!(generated,"{actual} => delete_class_{actual}(Some(object.clone())),").unwrap();}
+            }
+            generated.push_str("_=>unreachable!(\"invalid deleted Class receiver\"), } } });");
+            if let Some((parent,field))=name.rsplit_once('.'){
+                let (parent_id,parent_object)=scope.reference_path(parent)?;
+                let (index,ty)=scope.class_field(parent_id,field)?;
+                if !matches!(ty,ClassFieldType::Reference(_)){return Err(crate::debug::diagnostic("Delete requires a Class reference"));}
+                writeln!(generated,"object_set_child({parent_object},{index},None);").unwrap();
+            }else if let Some(key)=scope.persistent.get(name){writeln!(generated,"{key}.set(None);").unwrap();}
+            else{writeln!(generated,"{}=None;",scope.object_place(name)).unwrap();}
+            generated.push_str("if let Err(error)=__delete_result { std::panic::resume_unwind(Box::new(error)); }");
+            generated
         }
         Stmt::Dim(n, ty) => {
             if p.static_locals{return Ok(String::new());}
@@ -895,6 +971,11 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
         Stmt::ParentCall(name,args) => {
             let Some(class_id)=scope.method_class else{return Err(crate::debug::diagnostic("Parent calls are only valid inside Class methods"));};
             let Some(parent)=scope.classes[class_id].base else{return Err(crate::debug::diagnostic("Parent call requires a base Class"));};
+            if name=="new" {
+                if !args.is_empty(){return Err(crate::debug::diagnostic("Parent.New supports parameterless constructors only"));}
+                return Ok(format!("construct_class_{parent}(obj___self.clone());"));
+            }
+            if name=="delete"{return Err(crate::debug::diagnostic("Parent.Delete is invoked automatically"));}
             let (owner,method)=scope.class_method(parent,name)?;
             if method.dispatch==ClassDispatch::Abstract{return Err(crate::debug::diagnostic("cannot call Abstract Parent method"));}
             if args.len()!=method.procedure.params.len(){return Err(crate::debug::diagnostic(format!("wrong argument count for Parent.{name}")));}
@@ -924,6 +1005,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                 class=*next;
             }
             let name=path.last().unwrap();
+            if matches!(name.as_str(),"new"|"delete") {return Err(crate::debug::diagnostic("Class lifecycle methods cannot be called directly"));}
             let (owner,method)=scope.class_method(class,name)?;
             if args.len()!=method.procedure.params.len() {return Err(crate::debug::diagnostic(format!("wrong argument count for {name}")));}
             let mut method_args=Vec::new();

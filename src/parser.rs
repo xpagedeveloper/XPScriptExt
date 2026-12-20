@@ -162,6 +162,10 @@ impl Parser {
                 if procedure.static_locals || procedure.params.iter().any(|p|p.array || p.list) {
                     return self.err("Class methods currently support scalar parameters only");
                 }
+                if matches!(procedure.name.as_str(),"new"|"delete") &&
+                    (procedure.returns.is_some() || !procedure.params.is_empty() || dispatch!=ClassDispatch::Static) {
+                    return self.err("Class New and Delete methods must be parameterless Subs without dispatch modifiers");
+                }
                 if !names.insert(procedure.name.clone()) {return self.err("duplicate Class member");}
                 methods.push(ClassMethod{public,protected,dispatch,procedure});
                 continue;
@@ -398,6 +402,8 @@ impl Parser {
             Stmt::GoSub(self.name()?)
         } else if self.word("return") {
             Stmt::Return
+        } else if self.word("delete") {
+            Stmt::DeleteObject(self.name()?)
         } else if self.word("on") {
             self.need_word("error")?;
             if self.word("resume"){self.need_word("next")?;return Ok(Stmt::OnErrorResumeNext);}

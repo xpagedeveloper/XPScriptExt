@@ -580,3 +580,39 @@ fn abstract_override_rejects_signature_and_visibility_changes(){
         assert!(err.contains(expected),"{err}");
     }
 }
+
+#[test]
+fn constructors_and_destructors_follow_inheritance_order(){
+    let source="Class Base\nPublic Value As Long\nPublic Sub New()\nPrint \"base new\"\nValue = 2\nEnd Sub\nPublic Sub Delete()\nPrint \"base delete\"\nPrint Value\nEnd Sub\nEnd Class\nClass Middle Extend Base\nEnd Class\nClass Leaf Extend Middle\nPublic Extra As Long\nPublic Sub New()\nCall Parent.New()\nPrint \"leaf new\"\nExtra = 7\nEnd Sub\nPublic Sub Delete()\nPrint \"leaf delete\"\nPrint Extra\nEnd Sub\nEnd Class\nClass Automatic Extend Base\nPublic Sub New()\nPrint \"automatic leaf new\"\nEnd Sub\nEnd Class\nSub Main()\nDim item As Base\nDim alias As Leaf\nSet alias = New Leaf\nSet item = alias\nDelete alias\nPrint IsObject(alias)\nPrint item.Value\nDelete item\nPrint TypeName(item)\nDim automatic As Automatic\nSet automatic = New Automatic\nDelete automatic\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-class-lifecycle-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"base new\nleaf new\nleaf delete\n7\nbase delete\n2\nFalse\n0\nOBJECT\nbase new\nautomatic leaf new\nbase delete\n2\n");
+}
+
+#[test]
+fn deletion_runs_base_destructor_and_clears_receiver_after_script_error(){
+    let source="Class Base\nPublic Sub Delete()\nPrint \"base delete\"\nEnd Sub\nEnd Class\nClass Leaf Extend Base\nPublic Sub Delete()\nPrint \"leaf delete\"\nError 9, \"failed destructor\"\nEnd Sub\nEnd Class\nSub Main()\nDim item As Leaf\nSet item = New Leaf\nOn Error Resume Next\nDelete item\nPrint IsObject(item)\nPrint Err\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-class-delete-error-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"leaf delete\nbase delete\nFalse\n9\n");
+}
+
+#[test]
+fn lifecycle_methods_reject_parameters_functions_and_direct_calls(){
+    for (classes,statement,expected) in [
+        ("Class A\nPublic Sub New(ByVal value As Long)\nEnd Sub\nEnd Class","","New and Delete methods must be parameterless"),
+        ("Class A\nPublic Function Delete() As Long\nDelete = 1\nEnd Function\nEnd Class","","New and Delete methods must be parameterless"),
+        ("Class A\nPublic Sub Delete()\nEnd Sub\nEnd Class","a.Delete()","lifecycle methods cannot be called directly"),
+        ("Class A\nPublic Sub New()\nEnd Sub\nEnd Class","Parent.New()","Parent calls are only valid inside Class methods"),
+    ]{
+        let source=format!("{classes}\nSub Main()\nDim a As A\n{statement}\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        if !expected.is_empty(){assert!(err.to_ascii_lowercase().contains(&expected.to_ascii_lowercase()),"{err}");}
+    }
+}
