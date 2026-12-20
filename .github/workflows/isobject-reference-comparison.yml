@@ -102,3 +102,13 @@ jobs:
           cargo +stable run --locked --bin xpscriptext -- run "$source" > "$output/native"
           diff -u "$output/expected" "$output/ast"
           diff -u "$output/expected" "$output/native"
+      - name: Probe Parent.New with XPscript AST
+        shell: bash
+        run: |
+          set -euo pipefail
+          source=tests/fixtures/parent-new-reference.xps
+          output="$(mktemp -d)"
+          dotnet "$XPSCRIPT_REFERENCE_COMPILER" ast-compile "$source" -o "$output"
+          dotnet "$output/Generated.dll" > "$output/actual"
+          printf 'BASE\\nCHILD\\n' > "$output/expected"
+          diff -u "$output/expected" "$output/actual"
