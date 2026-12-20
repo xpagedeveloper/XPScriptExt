@@ -321,7 +321,7 @@ impl Parser {
                         || a.params.iter().zip(&b.params).any(|(x,y)|x.ty!=y.ty || x.class_id!=y.class_id || x.by_ref!=y.by_ref || x.array!=y.array || x.list!=y.list){
                         return self.err("Override signature mismatch");
                     }
-                } else if inherited.is_some(){
+                } else if inherited.is_some() && !matches!(name.as_str(),"new"|"delete"){
                     return self.err("duplicate inherited Class member");
                 }
             }
