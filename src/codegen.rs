@@ -1421,7 +1421,7 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
             if scope.objects.contains_key(name){
                 // Class references are separate from scalar V values. Inspect without dereferencing.
                 return match n{
-                    "isobject"=>Ok(format!("V::Bool({}.is_some())",scope.object_read(name))),
+                    "isobject"=>Ok("V::Bool(true)".into()),
                     "isscalar"|"isarray"|"isnull"|"isempty"|"isunknown"|"isnumeric"|"isdate"=>Ok("V::Bool(false)".into()),
                     "typename"=>Ok(format!("V::Str({}.as_ref().map(|object|[{}][object_class(object)]).unwrap_or(\"OBJECT\").to_owned())",
                         scope.object_read(name),scope.classes.iter().map(|class|format!("{:?}",class.name.to_ascii_uppercase())).collect::<Vec<_>>().join(","))),
