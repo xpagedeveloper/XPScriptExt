@@ -143,7 +143,7 @@ impl Scope {
             _ => return Err(crate::debug::diagnostic("ByVal Class parameter requires a Class reference")),
         };
         let (actual, value) = self.reference_path(&path)?;
-        if actual != expected {
+        if !self.class_assignable(expected, actual) {
             return Err(crate::debug::diagnostic("incompatible Class parameter type"));
         }
         Ok(format!("object_copy({value})"))
