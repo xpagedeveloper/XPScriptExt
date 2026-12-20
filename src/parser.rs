@@ -6,7 +6,8 @@ pub fn parse(tokens: Vec<Token>) -> Res<Program> {
     let mut record_names=Vec::new();
     let mut class_names=Vec::new();
     for line in tokens.split(|t|t.kind==Kind::Newline){
-        let start=if matches!(line.first().map(|t|&t.kind),Some(Kind::Word(s)) if s=="public"||s=="private"){1}else{0};
+        let mut start=if matches!(line.first().map(|t|&t.kind),Some(Kind::Word(s)) if s=="public"||s=="private"){1}else{0};
+        if matches!(line.get(start).map(|t|&t.kind),Some(Kind::Word(s)) if s=="abstract"){start+=1;}
         if let [Token{kind:Kind::Word(keyword),..},Token{kind:Kind::Word(name),line:source_line,..},..]=&line[start.min(line.len())..]{
             if keyword=="class" && name!="as" && (matches!(&line[start+2..], [] | [Token{kind:Kind::Eof,..}]) || matches!(&line[start+2..], [Token{kind:Kind::Word(extend),..},Token{kind:Kind::Word(_),..},..] if extend=="extend")) {
                 if Ty::parse(name).is_some() || class_names.contains(name) || record_names.contains(name) || name=="class" {
@@ -131,6 +132,7 @@ impl Parser {
     }
     fn class_decl(&mut self, index:usize) -> Res<ClassDecl> {
         let public=if self.word("public"){Some(true)}else if self.word("private"){Some(false)}else{None};
+        let abstract_class=self.word("abstract");
         self.need_word("class")?;
         let name=self.name()?;
         if self.class_names.get(index)!=Some(&name){return self.err("invalid Class declaration");}
@@ -182,7 +184,7 @@ impl Parser {
         }
         self.need_word("class")?;
         self.eol()?;
-        Ok(ClassDecl{base,name,public,fields,methods})
+        Ok(ClassDecl{abstract_class,base,name,public,fields,methods})
     }
     fn program(&mut self) -> Res<Program> {
         self.blanks();
@@ -219,7 +221,8 @@ impl Parser {
         let mut constants = Vec::new();
         let mut procedures = Vec::new();
         while self.peek() != &Kind::Eof {
-            let offset=usize::from(matches!(self.peek(),Kind::Word(s) if s=="public"||s=="private"));
+            let mut offset=usize::from(matches!(self.peek(),Kind::Word(s) if s=="public"||s=="private"));
+            if matches!(self.tokens.get(self.pos+offset).map(|t|&t.kind),Some(Kind::Word(s)) if s=="abstract"){offset+=1;}
             if matches!(&self.tokens[self.pos+offset].kind,Kind::Word(s) if s=="class")
                 && !matches!(self.tokens.get(self.pos+offset+1).map(|t|&t.kind),Some(Kind::Word(s)) if s=="as"){
                 classes.push(self.class_decl(classes.len())?);
