@@ -485,6 +485,29 @@ fn virtual_dispatch_uses_concrete_class_and_sibling_hooks() {
 }
 
 #[test]
+fn non_virtual_public_entry_point_uses_protected_virtual_validation_hook() {
+    let source="Class Base\nProtected Virtual Function IsValid(ByVal value As Long) As Boolean\nIsValid = value > 0\nEnd Function\nPublic Sub Submit(ByVal value As Long)\nIf IsValid(value) Then\nPrint \"accepted\"\nElse\nError 5, \"rejected\"\nEnd If\nEnd Sub\nEnd Class\nClass Child Extend Base\nProtected Override Function IsValid(ByVal value As Long) As Boolean\nIsValid = value >= 10\nEnd Function\nEnd Class\nSub Main()\nDim item As Base\nSet item = New Child\nOn Error Resume Next\nCall item.Submit(5)\nPrint Err\nCall item.Submit(10)\nPrint Err\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-protected-hook-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"5\naccepted\n5\n");
+}
+
+#[test]
+fn public_entry_point_cannot_be_overridden_and_hook_is_not_publicly_callable() {
+    for (classes, statement, expected) in [
+        ("Class Base\nPublic Sub Submit()\nEnd Sub\nEnd Class\nClass Child Extend Base\nPublic Override Sub Submit()\nEnd Sub\nEnd Class", "", "non-virtual"),
+        ("Class Base\nProtected Virtual Sub Hook()\nEnd Sub\nEnd Class", "Call item.Hook()", "protected Class method"),
+    ] {
+        let source=format!("{classes}\nSub Main()\nDim item As Base\n{statement}\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected),"{source}: {err}");
+    }
+}
+
+#[test]
 fn invalid_virtual_overrides_are_rejected() {
     for (base,child,expected) in [
         ("Public Sub Run()\nEnd Sub","Public Override Sub Run()\nEnd Sub","non-virtual"),
