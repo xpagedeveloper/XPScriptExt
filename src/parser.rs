@@ -149,7 +149,7 @@ impl Parser {
             let public=self.word("public");
             let protected=!public && self.word("protected");
             if !public && !protected && !self.word("private"){return self.err("expected Public, Protected or Private Class field");}
-            let dispatch=if self.word("virtual"){ClassDispatch::Virtual}else if self.word("override"){ClassDispatch::Override}else if self.word("final"){ClassDispatch::Final}else{ClassDispatch::Static};
+            let dispatch=if self.word("virtual"){ClassDispatch::Virtual}else if self.word("override"){ClassDispatch::Override}else if self.word("final"){ClassDispatch::Final}else if self.word("abstract"){ClassDispatch::Abstract}else{ClassDispatch::Static};
             if dispatch!=ClassDispatch::Static {
                 if !public && !protected{return self.err("Virtual, Override and Final methods require Public or Protected visibility");}
                 if !matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function")){
@@ -157,7 +157,8 @@ impl Parser {
                 }
             }
             if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function")) {
-                let procedure=self.proc(true)?;
+                if dispatch==ClassDispatch::Abstract && !abstract_class{return self.err("Abstract methods require an Abstract Class");}
+                let procedure=self.proc(true,dispatch==ClassDispatch::Abstract)?;
                 if procedure.static_locals || procedure.params.iter().any(|p|p.array || p.list) {
                     return self.err("Class methods currently support scalar parameters only");
                 }
@@ -264,7 +265,7 @@ impl Parser {
                 let ty=self.ty()?;
                 module_variables.push((line,name,ty,bounds,list));
                 self.eol()?;
-            }else{procedures.push(self.proc(false)?);}
+            }else{procedures.push(self.proc(false,false)?);}
         }
         if records.len()!=self.record_names.len(){return self.err("Type declarations require module scope");}
         validate_records(&records)?;
@@ -321,6 +322,19 @@ impl Parser {
                 }
             }
         }
+        for class in &classes {
+            if class.abstract_class{continue;}
+            let mut seen=std::collections::HashSet::new();
+            let mut current=Some(class);
+            while let Some(owner)=current {
+                for method in &owner.methods {
+                    if seen.insert(&method.procedure.name) && method.dispatch==ClassDispatch::Abstract {
+                        return self.err("concrete Class must implement inherited Abstract method");
+                    }
+                }
+                current=owner.base.map(|id|&classes[id]);
+            }
+        }
         Ok(Program { module_objects,classes,records,module_variables, constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
     }
     fn constant(&mut self)->Res<(String,Option<Ty>,Expr)>{
@@ -329,7 +343,7 @@ impl Parser {
         self.need_sym('=')?;
         Ok((name,ty,self.expr(0)?))
     }
-    fn proc(&mut self, class_method: bool) -> Res<Procedure> {
+    fn proc(&mut self, class_method: bool, abstract_method: bool) -> Res<Procedure> {
         let static_locals=self.word("static");
         let function = if self.word("function") { true } else { self.need_word("sub")?; false };
         let spelling=self.tokens[self.pos].spelling.clone().unwrap_or_default();
@@ -357,6 +371,7 @@ impl Parser {
         }
         let returns = if function { Some(self.ty()?) } else { None };
         self.eol()?;
+        if abstract_method{return Ok(Procedure{name,spelling,params,returns,body:Vec::new(),static_locals});}
         let body = self.block(function)?;
         self.need_word("end")?;
         self.need_word(if function {"function"} else {"sub"})?;
