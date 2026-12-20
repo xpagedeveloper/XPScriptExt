@@ -6,6 +6,7 @@ on:
       - main
 permissions:
   contents: read
+# Commit messages beginning with `ci: verify` run the merge-readiness suite.
 jobs:
   compile-test:
     if: >-
