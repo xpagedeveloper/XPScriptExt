@@ -356,6 +356,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
             ancestor=base.base;
         }
         for method in &class.methods {
+            if method.dispatch==ClassDispatch::Abstract {continue;}
             let p=&method.procedure;
             let mut scope=module_scope.procedure_scope();
             scope.objects.insert("__self".into(),class_id);
@@ -415,7 +416,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
             writeln!(out,"fn dispatch_{owner}_{name}(receiver:Option<ClassObject>{params}){ret} {{").unwrap();
             writeln!(out,"let object=object_required(receiver); match object_class(&object) {{").unwrap();
             for actual in 0..program.classes.len() {
-                if !module_scope.class_assignable(owner,actual){continue;}
+                if program.classes[actual].abstract_class || !module_scope.class_assignable(owner,actual){continue;}
                 let target=module_scope.class_method_owner(actual,name).expect("validated virtual method ancestry");
                 writeln!(out,"{actual} => class_{target}_{name}(Some(object){args}),").unwrap();
             }
@@ -764,6 +765,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                 }
                 ObjectSource::New(name)=>{
                     let actual=scope.classes.iter().position(|class|&class.name==name).filter(|&actual|scope.class_assignable(id,actual)).ok_or_else(||crate::debug::diagnostic("incompatible Class assignment"))?;
+                    if scope.classes[actual].abstract_class{return Err(crate::debug::diagnostic("cannot instantiate an Abstract Class"));}
                     let fields=scope.class_layout(actual).into_iter().map(|field|match &field.ty{
                         ClassFieldType::Value(ty)=>format!("slot(default_value(T::{ty:?}))"),
                         ClassFieldType::Reference(_)=>"slot(V::Empty)".to_owned(),
@@ -894,6 +896,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             let Some(class_id)=scope.method_class else{return Err(crate::debug::diagnostic("Parent calls are only valid inside Class methods"));};
             let Some(parent)=scope.classes[class_id].base else{return Err(crate::debug::diagnostic("Parent call requires a base Class"));};
             let (owner,method)=scope.class_method(parent,name)?;
+            if method.dispatch==ClassDispatch::Abstract{return Err(crate::debug::diagnostic("cannot call Abstract Parent method"));}
             if args.len()!=method.procedure.params.len(){return Err(crate::debug::diagnostic(format!("wrong argument count for Parent.{name}")));}
             let generated=method.procedure.params.iter().zip(args).map(|(param,arg)|{
                 if let Some(id)=param.class_id{return Ok(format!(", {}",scope.class_byval_argument(id,arg)?));}
@@ -1185,6 +1188,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
             let Some(class_id)=scope.method_class else{return Err(crate::debug::diagnostic("Parent calls are only valid inside Class methods"));};
             let Some(parent)=scope.classes[class_id].base else{return Err(crate::debug::diagnostic("Parent call requires a base Class"));};
             let (owner,method)=scope.class_method(parent,n)?;
+            if method.dispatch==ClassDispatch::Abstract{return Err(crate::debug::diagnostic("cannot call Abstract Parent method"));}
             if method.procedure.returns.is_none(){return Err(crate::debug::diagnostic(format!("Sub {n} cannot return a value")));}
             if args.len()!=method.procedure.params.len(){return Err(crate::debug::diagnostic(format!("wrong argument count for Parent.{n}")));}
             let generated=method.procedure.params.iter().zip(args).map(|(param,arg)|{

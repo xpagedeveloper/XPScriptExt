@@ -6,7 +6,8 @@ pub fn parse(tokens: Vec<Token>) -> Res<Program> {
     let mut record_names=Vec::new();
     let mut class_names=Vec::new();
     for line in tokens.split(|t|t.kind==Kind::Newline){
-        let start=if matches!(line.first().map(|t|&t.kind),Some(Kind::Word(s)) if s=="public"||s=="private"){1}else{0};
+        let mut start=if matches!(line.first().map(|t|&t.kind),Some(Kind::Word(s)) if s=="public"||s=="private"){1}else{0};
+        if matches!(line.get(start).map(|t|&t.kind),Some(Kind::Word(s)) if s=="abstract"){start+=1;}
         if let [Token{kind:Kind::Word(keyword),..},Token{kind:Kind::Word(name),line:source_line,..},..]=&line[start.min(line.len())..]{
             if keyword=="class" && name!="as" && (matches!(&line[start+2..], [] | [Token{kind:Kind::Eof,..}]) || matches!(&line[start+2..], [Token{kind:Kind::Word(extend),..},Token{kind:Kind::Word(_),..},..] if extend=="extend")) {
                 if Ty::parse(name).is_some() || class_names.contains(name) || record_names.contains(name) || name=="class" {
@@ -131,6 +132,7 @@ impl Parser {
     }
     fn class_decl(&mut self, index:usize) -> Res<ClassDecl> {
         let public=if self.word("public"){Some(true)}else if self.word("private"){Some(false)}else{None};
+        let abstract_class=self.word("abstract");
         self.need_word("class")?;
         let name=self.name()?;
         if self.class_names.get(index)!=Some(&name){return self.err("invalid Class declaration");}
@@ -147,15 +149,16 @@ impl Parser {
             let public=self.word("public");
             let protected=!public && self.word("protected");
             if !public && !protected && !self.word("private"){return self.err("expected Public, Protected or Private Class field");}
-            let dispatch=if self.word("virtual"){ClassDispatch::Virtual}else if self.word("override"){ClassDispatch::Override}else if self.word("final"){ClassDispatch::Final}else{ClassDispatch::Static};
+            let dispatch=if self.word("virtual"){ClassDispatch::Virtual}else if self.word("override"){ClassDispatch::Override}else if self.word("final"){ClassDispatch::Final}else if self.word("abstract"){ClassDispatch::Abstract}else{ClassDispatch::Static};
             if dispatch!=ClassDispatch::Static {
-                if !public && !protected{return self.err("Virtual, Override and Final methods require Public or Protected visibility");}
+                if !public && !protected{return self.err("Virtual, Override, Final and Abstract methods require Public or Protected visibility");}
                 if !matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function")){
-                    return self.err("Virtual, Override and Final require a Class method");
+                    return self.err("Virtual, Override, Final and Abstract require a Class method");
                 }
             }
             if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function")) {
-                let procedure=self.proc(true)?;
+                if dispatch==ClassDispatch::Abstract && !abstract_class{return self.err("Abstract methods require an Abstract Class");}
+                let procedure=self.proc(true,dispatch==ClassDispatch::Abstract)?;
                 if procedure.static_locals || procedure.params.iter().any(|p|p.array || p.list) {
                     return self.err("Class methods currently support scalar parameters only");
                 }
@@ -182,7 +185,7 @@ impl Parser {
         }
         self.need_word("class")?;
         self.eol()?;
-        Ok(ClassDecl{base,name,public,fields,methods})
+        Ok(ClassDecl{abstract_class,base,name,public,fields,methods})
     }
     fn program(&mut self) -> Res<Program> {
         self.blanks();
@@ -219,7 +222,8 @@ impl Parser {
         let mut constants = Vec::new();
         let mut procedures = Vec::new();
         while self.peek() != &Kind::Eof {
-            let offset=usize::from(matches!(self.peek(),Kind::Word(s) if s=="public"||s=="private"));
+            let mut offset=usize::from(matches!(self.peek(),Kind::Word(s) if s=="public"||s=="private"));
+            if matches!(self.tokens.get(self.pos+offset).map(|t|&t.kind),Some(Kind::Word(s)) if s=="abstract"){offset+=1;}
             if matches!(&self.tokens[self.pos+offset].kind,Kind::Word(s) if s=="class")
                 && !matches!(self.tokens.get(self.pos+offset+1).map(|t|&t.kind),Some(Kind::Word(s)) if s=="as"){
                 classes.push(self.class_decl(classes.len())?);
@@ -261,7 +265,7 @@ impl Parser {
                 let ty=self.ty()?;
                 module_variables.push((line,name,ty,bounds,list));
                 self.eol()?;
-            }else{procedures.push(self.proc(false)?);}
+            }else{procedures.push(self.proc(false,false)?);}
         }
         if records.len()!=self.record_names.len(){return self.err("Type declarations require module scope");}
         validate_records(&records)?;
@@ -318,6 +322,19 @@ impl Parser {
                 }
             }
         }
+        for class in &classes {
+            if class.abstract_class{continue;}
+            let mut seen=std::collections::HashSet::new();
+            let mut current=Some(class);
+            while let Some(owner)=current {
+                for method in &owner.methods {
+                    if seen.insert(&method.procedure.name) && method.dispatch==ClassDispatch::Abstract {
+                        return self.err("concrete Class must implement inherited Abstract method");
+                    }
+                }
+                current=owner.base.map(|id|&classes[id]);
+            }
+        }
         Ok(Program { module_objects,classes,records,module_variables, constants, procedures, charset: charset.unwrap_or(crate::charset::Charset::Utf8), compare_no_case: compare.unwrap_or(false) })
     }
     fn constant(&mut self)->Res<(String,Option<Ty>,Expr)>{
@@ -326,7 +343,7 @@ impl Parser {
         self.need_sym('=')?;
         Ok((name,ty,self.expr(0)?))
     }
-    fn proc(&mut self, class_method: bool) -> Res<Procedure> {
+    fn proc(&mut self, class_method: bool, abstract_method: bool) -> Res<Procedure> {
         let static_locals=self.word("static");
         let function = if self.word("function") { true } else { self.need_word("sub")?; false };
         let spelling=self.tokens[self.pos].spelling.clone().unwrap_or_default();
@@ -354,6 +371,7 @@ impl Parser {
         }
         let returns = if function { Some(self.ty()?) } else { None };
         self.eol()?;
+        if abstract_method{return Ok(Procedure{name,spelling,params,returns,body:Vec::new(),static_locals});}
         let body = self.block(function)?;
         self.need_word("end")?;
         self.need_word(if function {"function"} else {"sub"})?;

@@ -514,3 +514,69 @@ fn polymorphic_byval_rejects_downcasts_and_siblings(){
         assert!(err.contains("incompatible Class parameter type"),"{err}");
     }
 }
+
+#[test]
+fn abstract_class_allows_concrete_descendant_allocation(){
+    let source="Public Abstract Class Base\nPublic Value As Long\nPublic Virtual Sub Show()\nPrint Value\nEnd Sub\nEnd Class\nAbstract Class Middle Extend Base\nEnd Class\nClass Leaf Extend Middle\nEnd Class\nSub Main()\nDim item As Base\nSet item = New Leaf\nitem.Value = 42\nCall item.Show()\nPrint TypeName(item)\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-abstract-class-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"42\nLEAF\n");
+}
+
+#[test]
+fn abstract_class_rejects_direct_allocation(){
+    for name in ["Base","Middle"] {
+        let source=format!("Abstract Class Base\nEnd Class\nPrivate Abstract Class Middle Extend Base\nEnd Class\nSub Main()\nDim item As Base\nSet item = New {name}\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains("cannot instantiate an Abstract Class"),"{err}");
+    }
+}
+
+#[test]
+fn abstract_method_dispatches_to_concrete_override(){
+    let source="Abstract Class Base\nPublic Abstract Sub Show()\nEnd Class\nAbstract Class Middle Extend Base\nEnd Class\nClass Leaf Extend Middle\nPublic Override Sub Show()\nPrint 42\nEnd Sub\nEnd Class\nSub Main()\nDim item As Base\nSet item = New Leaf\nCall item.Show()\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-abstract-method-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"42\n");
+}
+#[test]
+fn abstract_methods_require_concrete_implementation(){
+    for (classes,expected) in [
+        ("Class Base\nPublic Abstract Sub Show()\nEnd Class\n","Abstract methods require an Abstract Class"),
+        ("Abstract Class Base\nPublic Abstract Sub Show()\nEnd Class\nClass Leaf Extend Base\nEnd Class\n","concrete Class must implement inherited Abstract method"),
+        ("Abstract Class Base\nPublic Abstract Sub Show()\nEnd Class\nClass Leaf Extend Base\nPublic Override Sub Show()\nParent.Show()\nEnd Sub\nEnd Class\n","cannot call Abstract Parent method"),
+    ]{
+        let source=format!("{classes}Sub Main()\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected),"{err}");
+    }
+}
+
+#[test]
+fn abstract_function_uses_protected_virtual_hook(){
+    let source="Abstract Class Base\nProtected Abstract Function Value(ByVal input As Long) As Long\nPublic Sub Show()\nPrint Value(21)\nEnd Sub\nEnd Class\nClass Leaf Extend Base\nProtected Final Function Value(ByVal input As Long) As Long\nValue = input * 2\nEnd Function\nEnd Class\nSub Main()\nDim item As Base\nSet item = New Leaf\nCall item.Show()\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-abstract-function-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"42\n");
+}
+#[test]
+fn abstract_override_rejects_signature_and_visibility_changes(){
+    for (declaration,expected) in [
+        ("Public Override Function Value(ByVal input As Long) As Long","Override visibility mismatch"),
+        ("Protected Override Function Value(ByRef input As Long) As Long","Override signature mismatch"),
+        ("Protected Override Function Value(ByVal input As Long) As String","Override signature mismatch"),
+    ]{
+        let source=format!("Abstract Class Base\nProtected Abstract Function Value(ByVal input As Long) As Long\nEnd Class\nClass Leaf Extend Base\n{declaration}\nEnd Function\nEnd Class\nSub Main()\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected),"{err}");
+    }
+}
