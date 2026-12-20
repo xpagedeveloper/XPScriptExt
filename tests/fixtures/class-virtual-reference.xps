@@ -1,0 +1,15 @@
+Class Base
+Public Virtual Sub Show()
+Print "BASE"
+End Sub
+End Class
+Class Child Extend Base
+Public Override Sub Show()
+Print "CHILD"
+End Sub
+End Class
+Sub Main()
+Dim item As Base
+Set item = New Child
+Call item.Show()
+End Sub
