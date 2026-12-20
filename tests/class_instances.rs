@@ -473,3 +473,24 @@ fn parent_calls_resolve_an_inherited_implementation(){
     assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"4\n");
 }
+
+
+#[test]
+fn final_override_preserves_virtual_dispatch(){
+    let source="Class Base\nPublic Virtual Sub Run()\nPrint 1\nEnd Sub\nEnd Class\nClass Child Extend Base\nPublic Final Sub Run()\nParent.Run()\nPrint 2\nEnd Sub\nEnd Class\nClass Leaf Extend Child\nEnd Class\nSub Main()\nDim item As Base\nSet item = New Leaf\nCall item.Run()\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-final-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"1\n2\n");
+}
+
+#[test]
+fn final_override_rejects_descendant_overrides(){
+    for modifier in ["Override","Final"] {
+        let source=format!("Class Base\nPublic Virtual Sub Run()\nEnd Sub\nEnd Class\nClass Child Extend Base\nPublic Final Sub Run()\nEnd Sub\nEnd Class\nClass Middle Extend Child\nEnd Class\nClass Leaf Extend Middle\nPublic {modifier} Sub Run()\nEnd Sub\nEnd Class\nSub Main()\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains("cannot Override a Final Class method"),"{err}");
+    }
+}
