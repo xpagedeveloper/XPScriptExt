@@ -1,0 +1,40 @@
+name: Parent.New AST reference probe
+on:
+  push:
+    branches:
+      - test/parent-new-reference
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parent-new-reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Fetch and build pinned XPscript AST compiler
+        shell: bash
+        env:
+          REFERENCE_SHA: eb47a0680091334edabee8f566db6dd0c6c0beb0
+        run: |
+          set -euo pipefail
+          reference="$(mktemp -d "$RUNNER_TEMP/xpscript-reference.XXXXXXXX")"
+          git -C "$reference" init
+          git -C "$reference" fetch --no-tags --depth=1 https://github.com/xpagedeveloper/XPscript.git "$REFERENCE_SHA"
+          git -C "$reference" checkout --detach FETCH_HEAD
+          test "$(git -C "$reference" rev-parse HEAD)" = "$REFERENCE_SHA"
+          dotnet build "$reference/src/XPScript.Compiler/XPScript.Compiler.csproj" -c Release
+          printf 'XPSCRIPT_REFERENCE_COMPILER=%s\n' "$reference/src/XPScript.Compiler/bin/Release/net10.0/xpscriptc.dll" >> "$GITHUB_ENV"
+      - name: Compile and execute Parent.New probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$(mktemp -d)"
+          dotnet "$XPSCRIPT_REFERENCE_COMPILER" ast-compile tests/fixtures/parent-new-reference.xps -o "$output"
+          dotnet "$output/Generated.dll" > "$output/actual"
+          printf 'BASE\nCHILD\n' > "$output/expected"
+          diff -u "$output/expected" "$output/actual"

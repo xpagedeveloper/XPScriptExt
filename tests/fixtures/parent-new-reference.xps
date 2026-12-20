@@ -1,0 +1,15 @@
+Class Base
+Public Sub New()
+Print "BASE"
+End Sub
+End Class
+Class Child Extend Base
+Public Sub New()
+Call Parent.New()
+Print "CHILD"
+End Sub
+End Class
+Sub Main()
+Dim item As Child
+Set item = New Child
+End Sub
