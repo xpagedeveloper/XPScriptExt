@@ -764,6 +764,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                 }
                 ObjectSource::New(name)=>{
                     let actual=scope.classes.iter().position(|class|&class.name==name).filter(|&actual|scope.class_assignable(id,actual)).ok_or_else(||crate::debug::diagnostic("incompatible Class assignment"))?;
+                    if scope.classes[actual].abstract_class{return Err(crate::debug::diagnostic("cannot instantiate an Abstract Class"));}
                     let fields=scope.class_layout(actual).into_iter().map(|field|match &field.ty{
                         ClassFieldType::Value(ty)=>format!("slot(default_value(T::{ty:?}))"),
                         ClassFieldType::Reference(_)=>"slot(V::Empty)".to_owned(),
