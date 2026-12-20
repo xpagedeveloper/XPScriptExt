@@ -38,6 +38,28 @@ fn deletion_runs_base_destructor_and_clears_receiver_after_script_error(){
 }
 
 #[test]
+fn deletion_resets_each_class_before_base_and_repeated_alias_delete_is_noop(){
+    let source="Class Base\nPublic Value As Long\nPublic Sub New()\nValue = 2\nEnd Sub\nPublic Sub Delete()\nPrint \"base delete\"\nPrint Value\nEnd Sub\nEnd Class\nClass Leaf Extend Base\nPublic Extra As Long\nPublic Sub New()\nExtra = 7\nEnd Sub\nPublic Sub Delete()\nPrint \"leaf delete\"\nPrint Extra\nEnd Sub\nEnd Class\nSub Main()\nDim item As Leaf\nDim aliasItem As Leaf\nSet item = New Leaf\nSet aliasItem = item\nDelete item\nPrint TypeName(item)\nPrint aliasItem.Value\nPrint aliasItem.Extra\nDelete aliasItem\nDelete aliasItem\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-class-delete-alias-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"leaf delete\n7\nbase delete\n2\nOBJECT\n0\n0\n");
+}
+
+#[test]
+fn constructor_error_keeps_existing_set_target(){
+    let source="Class Stable\nPublic Value As Long\nEnd Class\nClass Failing Extend Stable\nPublic Sub New()\nError 9, \"constructor failed\"\nEnd Sub\nEnd Class\nSub Main()\nDim item As Stable\nOn Error Resume Next\nSet item = New Stable\nSet item = New Failing\nPrint TypeName(item)\nPrint IsObject(item)\nPrint Err\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-class-constructor-error-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"STABLE\nTrue\n9\n");
+}
+
+#[test]
 fn shared_identity_and_nothing(){
     for debug in [false,true]{
         for (file,expected,code) in [("class-inspection","True\nOBJECT\n9\nTrue\nCOUNTER\n34\nTrue\nOBJECT\n9\n",0),
