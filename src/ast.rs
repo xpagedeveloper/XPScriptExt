@@ -77,7 +77,7 @@ pub struct ClassField { pub name:String, pub public:bool, pub protected:bool, pu
 #[derive(Clone, Debug)]
 pub struct ClassDecl { pub abstract_class:bool, pub base:Option<usize>, pub name:String, pub public:Option<bool>, pub fields:Vec<ClassField>, pub methods:Vec<ClassMethod> }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ClassDispatch { Static, Virtual, Override, Final }
+pub enum ClassDispatch { Static, Virtual, Override, Final, Abstract }
 #[derive(Clone, Debug)]
 pub struct ClassMethod { pub public:bool, pub protected:bool, pub dispatch:ClassDispatch, pub procedure:Procedure }
 #[derive(Clone, Debug)]
