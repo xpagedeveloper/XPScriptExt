@@ -113,6 +113,21 @@ impl Scope {
             }
         }
     }
+    fn class_property(&self, mut id:usize, name:&str, getter:bool)->Result<(usize,&ClassMethod),String>{
+        loop {
+            let class=&self.classes[id];
+            if let Some(method)=class.methods.iter().find(|method|method.procedure.name==name&&if getter{method.property_get}else{method.property_let}){
+                if !self.class_member_accessible(id,method.public,method.protected){
+                    return Err(crate::debug::diagnostic(format!("{} Class method {name}",if method.protected{"protected"}else{"private"})));
+                }
+                return Ok((id,method));
+            }
+            match class.base {
+                Some(base)=>id=base,
+                None=>return Err(crate::debug::diagnostic(format!("unknown Class property {name}"))),
+            }
+        }
+    }
     fn class_field_count(&self, mut id:usize)->usize {
         let mut count=0;
         loop {
@@ -379,7 +394,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         for method in &class.methods {
             if method.dispatch==ClassDispatch::Abstract {continue;}
             let p=&method.procedure;
-            let rust_name=if method.property_get{format!("get_{}",p.name)}else{p.name.clone()};
+            let rust_name=if method.property_get{format!("get_{}",p.name)}else if method.property_let{format!("set_{}",p.name)}else{p.name.clone()};
             let mut parent_delete=Vec::new();
             parent_lifecycle_calls(&p.body,"delete",&mut parent_delete,false);
             if !parent_delete.is_empty(){return Err(crate::debug::diagnostic("Parent.Delete is invoked automatically"));}
@@ -920,7 +935,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             format!("array_erase(get(&record_field(&v_{name},&{indices:?})));")
         }
         Stmt::MemberAssign(name,field,e)=>{
-            if class_property_read(name,field,scope)?.is_some(){return Err(crate::debug::diagnostic("Property Get is read-only"));}
+            if let Some(code)=class_property_write(name,field,e,scope,procs)?{return Ok(code);}
             let (indices,ty,array)=scope.member(name,field)?;
             if array{return Err(crate::debug::diagnostic("whole-array field assignment is not supported; assign the containing Type or an indexed element"));}
             check_record_assignment(ty,e,scope,procs)?;
@@ -1175,15 +1190,30 @@ fn class_property_read(name:&str,path:&[String],scope:&Scope)->Result<Option<(St
     let property=path.last().unwrap();
     let receiver_path=if path.len()==1{name.to_owned()}else{format!("{name}.{}",path[..path.len()-1].join("."))};
     let (class,receiver)=scope.reference_path(&receiver_path)?;
-    let (owner,method)=match scope.class_method(class,property){
+    let (owner,method)=match scope.class_property(class,property,true){
         Ok(member)=>(member.0,member.1),
         Err(error) if error.contains("private Class method")||error.contains("protected Class method")=>return Err(error),
         Err(_)=>return Ok(None),
     };
-    if !method.property_get{return Ok(None);}
     if !method.procedure.params.is_empty(){return Err(crate::debug::diagnostic("Property Get currently supports no parameters"));}
     let ty=method.procedure.returns.ok_or_else(||crate::debug::diagnostic("Property Get requires a return type"))?;
     Ok(Some((format!("class_{owner}_get_{property}(Some(object_required({receiver})))"),ty)))
+}
+fn class_property_write(name:&str,path:&[String],value:&Expr,scope:&Scope,procs:&Procs<'_>)->Result<Option<String>,String>{
+    if !scope.objects.contains_key(name)||path.is_empty(){return Ok(None);}
+    let property=path.last().unwrap();
+    let receiver_path=if path.len()==1{name.to_owned()}else{format!("{name}.{}",path[..path.len()-1].join("."))};
+    let (class,receiver)=scope.reference_path(&receiver_path)?;
+    let (owner,method)=match scope.class_property(class,property,false){
+        Ok(member)=>(member.0,member.1),
+        Err(error) if error.contains("private Class method")||error.contains("protected Class method")=>return Err(error),
+        Err(_)=>return if scope.class_property(class,property,true).is_ok(){Err(crate::debug::diagnostic("Property Get is read-only"))}else{Ok(None)},
+    };
+    let param=method.procedure.params.first().ok_or_else(||crate::debug::diagnostic("Property Let requires a value parameter"))?;
+    check_record_assignment(param.ty,value,scope,procs)?;
+    if param.ty!=Ty::Variant&&matches!(value,Expr::Null){return Err(crate::debug::diagnostic("Null requires a Variant Property Let target"));}
+    let code=if param.ty==Ty::Currency{currency_expr(value,scope,procs)?}else{expr_mode(value,scope,procs,param.ty==Ty::Variant)?};
+    Ok(Some(format!("class_{owner}_set_{property}(Some(object_required({receiver})),slot(assign_value(T::{:?},{code})));",param.ty)))
 }
 fn dynamic(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> bool {
     match e {

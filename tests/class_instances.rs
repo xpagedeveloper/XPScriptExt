@@ -101,7 +101,7 @@ fn reject_invalid_set_and_private_access(){
     ]{
         let source=format!("Class A\nPrivate secret As Long\nEnd Class\nClass B\nPublic child As A\nEnd Class\nSub Main()\nDim a As A\nDim b As B\n{statement}\nEnd Sub\n");
         let err=xpscriptext::compile(&source).unwrap_err();
-        assert!(err.contains(expected),"{err}");
+        assert!(err.to_lowercase().contains(&expected.to_lowercase()),"{err}");
     }
 }
 
@@ -120,13 +120,14 @@ fn allow_reference_graph_declarations_without_allocating_objects(){
 #[test]
 fn unsupported_class_methods_and_properties_have_explicit_diagnostics() {
     for (declaration, expected) in [
-        ("Public Property Let Value(ByVal item As Long)", "only read-only Property Get is supported yet"),
-        ("Public Property Set Value(ByVal item As Variant)", "only read-only Property Get is supported yet"),
-        ("Public Property Get Value(ByVal item As Long) As Long", "Property Get currently supports no parameters"),
+        ("Public Property Let Value(ByVal item As Long)\nEnd Property", "Property Let requires a matching Property Get"),
+        ("Public Property Set Value(ByVal item As Variant)\nEnd Property", "Property Set is not supported yet"),
+        ("Public Property Get Value(ByVal item As Long) As Long\nEnd Property", "Property Get currently supports no parameters"),
+        ("Public Property Let Value(item As Long)\nEnd Property", "Property Let requires a ByVal value parameter"),
     ] {
         let source = format!("Class Counter\n{declaration}\nEnd Class\nSub Main()\nEnd Sub\n");
         let err = xpscriptext::compile(&source).unwrap_err();
-        assert!(err.contains(expected), "{err}");
+        assert!(err.to_lowercase().contains(&expected.to_lowercase()), "{err}");
     }
 }
 
@@ -152,6 +153,28 @@ fn read_only_property_get_rejects_assignment_and_call_syntax(){
         let source=format!("Class Counter\n{visibility} Property Get Count() As Long\nCount = 1\nEnd Property\nEnd Class\nSub Main()\nDim item As Counter\nSet item = New Counter\n{statement}\nEnd Sub\n");
         let err=xpscriptext::compile(&source).unwrap_err();
         assert!(err.contains(expected),"{statement}: {err}");
+    }
+}
+
+#[test]
+fn property_let_assigns_through_matching_scalar_accessor(){
+    let source="Class Counter\nPrivate Value As Long\nPublic Property Get Count() As Long\nCount = Value\nEnd Property\nPublic Property Let Count(ByVal newValue As Long)\nValue = newValue\nEnd Property\nEnd Class\nClass Child Extend Counter\nEnd Class\nSub Main()\nDim item As Counter\nSet item = New Child\nPrint item.Count\nitem.Count = 42\nPrint item.Count\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-class-property-let-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"0\n42\n");
+}
+
+#[test]
+fn property_let_requires_matching_get_signature_and_visibility(){
+    for (accessors,expected) in [
+        ("Public Property Get Value() As Long\nValue = 0\nEnd Property\nPublic Property Let Value(ByVal newValue As String)\nEnd Property", "Property accessor type mismatch"),
+        ("Public Property Get Value() As Long\nValue = 0\nEnd Property\nProtected Property Let Value(ByVal newValue As Long)\nEnd Property", "Property accessor visibility mismatch"),
+    ]{
+        let err=xpscriptext::compile(&format!("Class Counter\n{accessors}\nEnd Class\nSub Main()\nEnd Sub\n")).unwrap_err();
+        assert!(err.contains(expected),"{err}");
     }
 }
 
