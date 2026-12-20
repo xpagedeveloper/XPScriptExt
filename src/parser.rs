@@ -151,9 +151,9 @@ impl Parser {
             if !public && !protected && !self.word("private"){return self.err("expected Public, Protected or Private Class field");}
             let dispatch=if self.word("virtual"){ClassDispatch::Virtual}else if self.word("override"){ClassDispatch::Override}else if self.word("final"){ClassDispatch::Final}else if self.word("abstract"){ClassDispatch::Abstract}else{ClassDispatch::Static};
             if dispatch!=ClassDispatch::Static {
-                if !public && !protected{return self.err("Virtual, Override and Final methods require Public or Protected visibility");}
+                if !public && !protected{return self.err("Virtual, Override, Final and Abstract methods require Public or Protected visibility");}
                 if !matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function")){
-                    return self.err("Virtual, Override and Final require a Class method");
+                    return self.err("Virtual, Override, Final and Abstract require a Class method");
                 }
             }
             if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function")) {
