@@ -28,7 +28,7 @@ fn lifecycle_methods_reject_parameters_functions_and_direct_calls(){
         ("Class A\nPublic Sub New(ByVal value As Long)\nEnd Sub\nEnd Class","","New and Delete methods must be parameterless"),
         ("Class A\nPublic Function Delete() As Long\nDelete = 1\nEnd Function\nEnd Class","","New and Delete methods must be parameterless"),
         ("Class A\nPublic Sub Delete()\nEnd Sub\nEnd Class","a.Delete()",""),
-        ("Class A\nPublic Sub New()\nEnd Sub\nEnd Class","Parent.New()",""),
+        ("Class A\nPublic Sub New()\nEnd Sub\nEnd Class","Parent.New()","expected non-reserved identifier"),
     ]{
         let source=format!("{classes}\nSub Main()\nDim a As A\n{statement}\nEnd Sub\n");
         let err=xpscriptext::compile(&source).unwrap_err();
