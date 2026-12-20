@@ -241,7 +241,7 @@ Deferred by owner. Do not implement as part of 17e. See [recursive Type and Clas
     - [x] Explicit Parent method calls before, after or between subclass statements; bypass virtual dispatch for the selected parent implementation.
     - [ ] Preserve concrete runtime class, inherited fields, sharing and cycles in graph-aware ByVal copies. Document divergence from XPscript reference-snapshot ByVal. Native implementation and regressions passed Linux CI #467; reference verification pending.
     - [ ] Abstract classes/methods and constructor/destructor ordering. Explicit abstract class declarations and allocation rejection implemented; Linux CI pending. Bodyless abstract methods, concrete implementation validation and Parent-call rejection implemented; verification deferred until merge readiness. Lifecycle ordering remains open.
-    - [ ] Verify non-virtual public entry points with protected virtual hooks for mandatory validation.
+    - [ ] Verify non-virtual public entry points with protected virtual hooks for mandatory validation. Protected abstract Function and Final implementation regression added; native verification pending.
     - [ ] Add positive/negative native tests, reference probes and documentation. Multiple inheritance and automatic before/after modifiers deferred.
 
   - Native sibling Class Function scalar ByRef: private field mutation, return values, default ByRef, repeated aliases and incompatible storage diagnostics. Linux CI run 50468153451 passed. XPscript AST parity and non-Linux platforms remain unverified.
