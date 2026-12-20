@@ -14,7 +14,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Install stable Rust
-        run: rustup toolchain install stable --profile minimal
+        run: rustup toolchain install stable --profile minimal --component cargo
+      - name: Verify Rust and Cargo
+        run: |
+          rustc +stable --version
+          cargo +stable --version
       - name: Compile compiler
         run: cargo +stable build --release --locked
       - name: Unit and native compilation tests
