@@ -514,3 +514,23 @@ fn polymorphic_byval_rejects_downcasts_and_siblings(){
         assert!(err.contains("incompatible Class parameter type"),"{err}");
     }
 }
+
+#[test]
+fn abstract_class_allows_concrete_descendant_allocation(){
+    let source="Public Abstract Class Base\nPublic Value As Long\nPublic Virtual Sub Show()\nPrint Value\nEnd Sub\nEnd Class\nAbstract Class Middle Extend Base\nEnd Class\nClass Leaf Extend Middle\nEnd Class\nSub Main()\nDim item As Base\nSet item = New Leaf\nitem.Value = 42\nCall item.Show()\nPrint TypeName(item)\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-abstract-class-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"42\nLEAF\n");
+}
+
+#[test]
+fn abstract_class_rejects_direct_allocation(){
+    for name in ["Base","Middle"] {
+        let source=format!("Abstract Class Base\nEnd Class\nPrivate Abstract Class Middle Extend Base\nEnd Class\nSub Main()\nDim item As Base\nSet item = New {name}\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains("cannot instantiate an Abstract Class"),"{err}");
+    }
+}
