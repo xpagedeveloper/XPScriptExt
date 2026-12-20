@@ -557,3 +557,26 @@ fn abstract_methods_require_concrete_implementation(){
         assert!(err.contains(expected),"{err}");
     }
 }
+
+#[test]
+fn abstract_function_uses_protected_virtual_hook(){
+    let source="Abstract Class Base\nProtected Abstract Function Value(ByVal input As Long) As Long\nPublic Sub Show()\nPrint Value(21)\nEnd Sub\nEnd Class\nClass Leaf Extend Base\nProtected Final Function Value(ByVal input As Long) As Long\nValue = input * 2\nEnd Function\nEnd Class\nSub Main()\nDim item As Base\nSet item = New Leaf\nCall item.Show()\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-abstract-function-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"42\n");
+}
+#[test]
+fn abstract_override_rejects_signature_and_visibility_changes(){
+    for (declaration,expected) in [
+        ("Public Override Function Value(ByVal input As Long) As Long","Override visibility mismatch"),
+        ("Protected Override Function Value(ByRef input As Long) As Long","Override signature mismatch"),
+        ("Protected Override Function Value(ByVal input As Long) As String","Override signature mismatch"),
+    ]{
+        let source=format!("Abstract Class Base\nProtected Abstract Function Value(ByVal input As Long) As Long\nEnd Class\nClass Leaf Extend Base\n{declaration}\nEnd Function\nEnd Class\nSub Main()\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected),"{err}");
+    }
+}
