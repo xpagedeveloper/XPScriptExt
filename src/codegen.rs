@@ -1167,7 +1167,7 @@ fn check_record_assignment(target:Ty,e:&Expr,scope:&Scope,procs:&Procs<'_>)->Res
         Expr::Var(name) if scope.list_type(name).is_some()||scope.array_type(name).is_some()=>None,
         Expr::Var(name)=>scope.get(name).copied(),
         Expr::Member(name,field)=>if let Some((_,ty))=class_property_read(name,field,scope)?{Some(ty)}else{let (_,ty,array)=scope.member(name,field)?;if array{None}else{Some(ty)}},
-        Expr::MemberIndex(name,field,_)=>Some(scope.array_member(name,field)?.1),
+        Expr::MemberIndex(name,field,args)=>if let Some((_,ty))=class_property_call(name,field,args,scope,procs)?{Some(ty)}else{Some(scope.array_member(name,field)?.1)},
         Expr::IndexedMember(name,_,path,terminal)=>{
             let (_,ty,array)=scope.indexed_member(name,path,terminal.is_some())?;
             if array{None}else{Some(ty)}
@@ -1195,9 +1195,31 @@ fn class_property_read(name:&str,path:&[String],scope:&Scope)->Result<Option<(St
         Err(error) if error.contains("private Class method")||error.contains("protected Class method")=>return Err(error),
         Err(_)=>return Ok(None),
     };
-    if !method.procedure.params.is_empty(){return Err(crate::debug::diagnostic("Property Get currently supports no parameters"));}
+    if !method.procedure.params.is_empty(){return Err(crate::debug::diagnostic("Property Get requires arguments"));}
     let ty=method.procedure.returns.ok_or_else(||crate::debug::diagnostic("Property Get requires a return type"))?;
     Ok(Some((format!("class_{owner}_get_{property}(Some(object_required({receiver})))"),ty)))
+}
+fn class_property_call(name:&str,path:&[String],args:&[Expr],scope:&Scope,procs:&Procs<'_>)->Result<Option<(String,Ty)>,String>{
+    if !scope.objects.contains_key(name)||path.is_empty(){return Ok(None);}
+    let property=path.last().unwrap();
+    let receiver_path=if path.len()==1{name.to_owned()}else{format!("{name}.{}",path[..path.len()-1].join("."))};
+    let (class,receiver)=scope.reference_path(&receiver_path)?;
+    let (owner,method)=match scope.class_property(class,property,true){
+        Ok(member)=>(member.0,member.1),
+        Err(error) if error.contains("private Class method")||error.contains("protected Class method")=>return Err(error),
+        Err(_)=>return Ok(None),
+    };
+    if method.procedure.params.len()!=args.len(){return Err(crate::debug::diagnostic(format!("wrong argument count for Property Get {property}")));}
+    let mut generated=format!("class_{owner}_get_{property}(Some(object_required({receiver}))");
+    for (param,arg) in method.procedure.params.iter().zip(args){
+        check_record_assignment(param.ty,arg,scope,procs)?;
+        if param.ty!=Ty::Variant&&matches!(arg,Expr::Null){return Err(crate::debug::diagnostic("Null requires a Variant Property Get argument"));}
+        let value=if param.ty==Ty::Currency{currency_expr(arg,scope,procs)?}else{expr_mode(arg,scope,procs,param.ty==Ty::Variant)?};
+        generated.push_str(&format!(",slot(assign_value(T::{:?},{value}))",param.ty));
+    }
+    generated.push(')');
+    let ty=method.procedure.returns.ok_or_else(||crate::debug::diagnostic("Property Get requires a return type"))?;
+    Ok(Some((generated,ty)))
 }
 fn class_property_write(name:&str,path:&[String],value:&Expr,scope:&Scope,procs:&Procs<'_>)->Result<Option<String>,String>{
     if !scope.objects.contains_key(name)||path.is_empty(){return Ok(None);}
@@ -1220,7 +1242,7 @@ fn dynamic(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> bool {
         Expr::Null | Expr::Empty => true,
         Expr::Var(n) => scope.get(n)==Some(&Ty::Variant),
         Expr::Member(name,field)=>class_property_read(name,field,scope).ok().flatten().is_some_and(|(_,ty)|ty==Ty::Variant)||scope.member(name,field).is_ok_and(|(_,ty,array)|!array&&ty==Ty::Variant),
-        Expr::MemberIndex(name,field,_)=>scope.array_member(name,field).is_ok_and(|(_,ty)|ty==Ty::Variant),
+        Expr::MemberIndex(name,field,args)=>class_property_call(name,field,args,scope,procs).ok().flatten().is_some_and(|(_,ty)|ty==Ty::Variant)||scope.array_member(name,field).is_ok_and(|(_,ty)|ty==Ty::Variant),
         Expr::IndexedMember(name,_,path,terminal)=>scope.indexed_member(name,path,terminal.is_some()).is_ok_and(|(_,ty,array)|!array&&ty==Ty::Variant),
         Expr::Call(n,_) if scope.list_type(n).is_some()=>scope.list_type(n)==Some(Ty::Variant),
         Expr::Call(n,_) if scope.array_type(n).is_some()=>scope.array_type(n)==Some(Ty::Variant),
@@ -1251,8 +1273,10 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
         Expr::IndexedMember(..)=>{let (slot,_,_)=indexed_member_slot(e,scope,procs)?;format!("get(&{slot})")},
         Expr::Member(name,field)=>if let Some((value,_))=class_property_read(name,field,scope)?{value}else{let (indices,_,_)=scope.member(name,field)?;format!("get(&{})",scope.field_slot(name,&indices))},
         Expr::MemberIndex(name,path,subscripts)=>{
-            let (indices,_)=scope.array_member(name,path)?;
-            format!("array_get(get(&record_field(&v_{name},&{indices:?})),{})",indices_code(subscripts,scope,procs)?)
+            if let Some((value,_))=class_property_call(name,path,subscripts,scope,procs)?{value}else{
+                let (indices,_)=scope.array_member(name,path)?;
+                format!("array_get(get(&record_field(&v_{name},&{indices:?})),{})",indices_code(subscripts,scope,procs)?)
+            }
         },
         Expr::Call(n, args) => {
             if let Some(class_id)=scope.method_class {

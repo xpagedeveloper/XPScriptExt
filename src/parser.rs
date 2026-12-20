@@ -188,10 +188,21 @@ impl Parser {
                 }else if !names.insert(name.clone()){return self.err("duplicate Class member");}
                 self.need_sym('(')?;
                 let (params,returns)=if property_get {
-                    if !self.sym(')'){return self.err("Property Get currently supports no parameters");}
+                    let mut params=Vec::new();
+                    if !self.sym(')'){
+                        loop{
+                            if !self.word("byval"){return self.err("Property Get parameters must be ByVal scalar values");}
+                            let param_name=self.name()?;
+                            let param_ty=self.ty()?;
+                            if matches!(param_ty,Ty::Record(_)){return self.err("Property Get parameters must be scalar values");}
+                            params.push(Param{name:param_name,ty:param_ty,class_id:None,by_ref:false,array:false,list:false});
+                            if self.sym(')'){break;}
+                            self.need_sym(',')?;
+                        }
+                    }
                     let returns=Some(self.ty()?);
                     if matches!(returns,Some(Ty::Record(_))){return self.err("Property Get currently returns scalar values only");}
-                    (Vec::new(),returns)
+                    (params,returns)
                 }else{
                     if !self.word("byval"){return self.err("Property Let requires a ByVal value parameter");}
                     let value_name=self.name()?;
@@ -226,6 +237,7 @@ impl Parser {
         }
         for setter in methods.iter().filter(|method|method.property_let){
             let Some(getter)=methods.iter().find(|method|method.property_get&&method.procedure.name==setter.procedure.name)else{return self.err("Property Let requires a matching Property Get");};
+            if !getter.procedure.params.is_empty(){return self.err("Property Let cannot pair with parameterized Property Get yet");}
             if setter.public!=getter.public||setter.protected!=getter.protected{return self.err("Property accessor visibility mismatch");}
             if getter.procedure.returns!=setter.procedure.params.first().map(|param|param.ty){return self.err("Property accessor type mismatch");}
         }
