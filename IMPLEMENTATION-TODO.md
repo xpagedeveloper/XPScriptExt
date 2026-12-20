@@ -237,7 +237,7 @@ Deferred by owner. Do not implement as part of 17e. See [recursive Type and Clas
   - [ ] Inheritance follow-up (separate feature branch after graph-aware ByVal): use XPscript main AST as reference; verify `Class Child Extend Base` and `Parent.New()` with executable probes.
     - [x] Single inheritance, transitive upcasts, inherited fields and cycle rejection. Linux CI run 50518646460 passed, including negative assignment/visibility tests and inherited reference aliases.
     - [x] Inherited methods and Protected visibility. Linux CI run 50532903396 passed native transitive inheritance and access rejection tests.
-    - [ ] `Virtual`/`Override`/`Final` modifiers, signature checks and concrete-type dispatch. `Virtual`/`Override` are implemented; `Final` remains open.
+    - [ ] `Virtual`/`Override`/`Final` modifiers, signature checks and concrete-type dispatch. `Virtual`/`Override` are implemented; `Final` sealed overrides are implemented pending Linux CI and reference verification.
     - [x] Explicit Parent method calls before, after or between subclass statements; bypass virtual dispatch for the selected parent implementation.
     - [ ] Preserve concrete runtime class, inherited fields, sharing and cycles in graph-aware ByVal copies. Document divergence from XPscript reference-snapshot ByVal.
     - [ ] Abstract classes/methods and constructor/destructor ordering.
