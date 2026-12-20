@@ -129,6 +129,10 @@ Declare a Public or Protected Sub or Function with `Virtual`. A derived class ca
 
 Declare `Abstract Class Base` (optionally preceded by Public or Private) to prohibit direct allocation. References may use abstract types and hold concrete descendants. Abstractness is explicit on each class declaration. Declare bodyless `Public Abstract Sub Show()` or `Protected Abstract Function Value() As Long` inside an abstract class. Concrete descendants must implement every inherited abstract method using Override or Final with matching signatures and visibility. Abstract descendants may defer implementation. Parent calls cannot target abstract declarations. Linux CI run #486 passed native regressions for allocation rejection, abstract dispatch, concrete implementation requirements, signature and visibility checks, and protected abstract Function hooks. XPscript reference and non-Linux verification remain pending.
 
+### Protected validation hooks
+
+A public non-virtual method can enforce a stable call sequence while delegating a policy check to a protected virtual method. Descendants can override the hook, while callers invoke only the public entry point. The compiler rejects attempts to override the non-virtual entry point or call the protected hook from outside the Class hierarchy. Native positive and negative regression coverage exercises this pattern; XPscript reference comparison and Windows/macOS verification remain pending.
+
 ## Constructors and destructors
 
 `Sub New()` runs when `New ClassName` creates an instance. This increment supports parameterless lifecycle methods. Constructors run from the root Class toward the concrete Class. Base constructors run automatically even across classes without a constructor. Constructor failure leaves an existing `Set` target unchanged and does not run user destructors for the partial instance.
