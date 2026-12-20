@@ -528,6 +528,7 @@ impl Parser {
             if self.word("parent") {
                 self.need_sym('.')?;
                 let method=self.name()?;
+                if method=="new" {return self.err("Parent.New is not supported");}
                 Stmt::ParentCall(method,self.args()?)
             } else {
                 let n=self.name()?;
@@ -544,6 +545,7 @@ impl Parser {
             if self.word("parent") {
                 self.need_sym('.')?;
                 let method=self.name()?;
+                if method=="new" {return self.err("Parent.New is not supported");}
                 Stmt::ParentCall(method,self.args()?)
             } else {
                 let n=self.name()?;
