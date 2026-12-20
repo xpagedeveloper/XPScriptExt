@@ -147,11 +147,11 @@ impl Parser {
             let public=self.word("public");
             let protected=!public && self.word("protected");
             if !public && !protected && !self.word("private"){return self.err("expected Public, Protected or Private Class field");}
-            let dispatch=if self.word("virtual"){ClassDispatch::Virtual}else if self.word("override"){ClassDispatch::Override}else{ClassDispatch::Static};
+            let dispatch=if self.word("virtual"){ClassDispatch::Virtual}else if self.word("override"){ClassDispatch::Override}else if self.word("final"){ClassDispatch::Final}else{ClassDispatch::Static};
             if dispatch!=ClassDispatch::Static {
-                if !public && !protected{return self.err("Virtual and Override methods require Public or Protected visibility");}
+                if !public && !protected{return self.err("Virtual, Override and Final methods require Public or Protected visibility");}
                 if !matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function")){
-                    return self.err("Virtual and Override require a Class method");
+                    return self.err("Virtual, Override and Final require a Class method");
                 }
             }
             if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function")) {
@@ -300,8 +300,9 @@ impl Parser {
                     }
                     current=ancestor.base;
                 }
-                if method.dispatch==ClassDispatch::Override {
+                if matches!(method.dispatch,ClassDispatch::Override|ClassDispatch::Final) {
                     let Some(parent)=inherited else{return self.err("Override requires an inherited method");};
+                    if parent.dispatch==ClassDispatch::Final{return self.err("cannot Override a Final Class method");}
                     if parent.dispatch==ClassDispatch::Static{return self.err("cannot Override a non-virtual Class method");}
                     if method.public!=parent.public || method.protected!=parent.protected {
                         return self.err("Override visibility mismatch");
