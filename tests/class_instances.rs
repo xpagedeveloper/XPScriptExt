@@ -122,7 +122,7 @@ fn unsupported_class_methods_and_properties_have_explicit_diagnostics() {
     for (declaration, expected) in [
         ("Public Property Let Value(ByVal item As Long)\nEnd Property", "Property Let requires a matching Property Get"),
         ("Public Property Set Value(ByVal item As Variant)\nEnd Property", "Property Set is not supported yet"),
-        ("Public Property Get Value(ByVal item As Long) As Long\nEnd Property", "Property Get currently supports no parameters"),
+        ("Public Property Get Value(ByRef item As Long) As Long\nEnd Property", "Property Get parameters must be ByVal scalar values"),
         ("Public Property Let Value(item As Long)\nEnd Property", "Property Let requires a ByVal value parameter"),
     ] {
         let source = format!("Class Counter\n{declaration}\nEnd Class\nSub Main()\nEnd Sub\n");
@@ -172,10 +172,42 @@ fn property_let_requires_matching_get_signature_and_visibility(){
     for (accessors,expected) in [
         ("Public Property Get Value() As Long\nValue = 0\nEnd Property\nPublic Property Let Value(ByVal newValue As String)\nEnd Property", "Property accessor type mismatch"),
         ("Public Property Get Value() As Long\nValue = 0\nEnd Property\nProtected Property Let Value(ByVal newValue As Long)\nEnd Property", "Property accessor visibility mismatch"),
+        ("Public Property Get Value(ByVal index As Long) As Long\nValue = index\nEnd Property\nPublic Property Let Value(ByVal newValue As Long)\nEnd Property", "Property Let cannot pair with parameterized Property Get"),
     ]{
         let err=xpscriptext::compile(&format!("Class Counter\n{accessors}\nEnd Class\nSub Main()\nEnd Sub\n")).unwrap_err();
-        assert!(err.contains(expected),"{err}");
+        assert!(err.to_lowercase().contains(&expected.to_lowercase()),"{err}");
     }
+}
+
+#[test]
+fn parameterized_scalar_property_get_evaluates_arguments(){
+    let source="Class Counter\nPublic Property Get Add(ByVal amount As Long) As Long\nAdd = amount + 40\nEnd Property\nEnd Class\nSub Main()\nDim item As Counter\nSet item = New Counter\nPrint item.Add(2)\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-class-property-args-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"42\n");
+}
+
+#[test]
+fn parameterized_scalar_property_get_rejects_bad_arguments(){
+    for (statement,expected) in [
+        ("Print item.Add()","wrong argument count for Property Get Add"),
+        ("Print item.Add(1, 2)","wrong argument count for Property Get Add"),
+    ]{
+        let source=format!("Class Counter\nPublic Property Get Add(ByVal amount As Long) As Long\nAdd = amount\nEnd Property\nEnd Class\nSub Main()\nDim item As Counter\nSet item = New Counter\n{statement}\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.to_lowercase().contains(&expected.to_lowercase()),"{err}");
+    }
+    let source="Class Counter\nPublic Property Get Add(ByVal amount As Long) As Long\nAdd = amount\nEnd Property\nEnd Class\nSub Main()\nDim item As Counter\nSet item = New Counter\nPrint item.Add(\"x\")\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-class-property-args-invalid-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(!output.status.success());
+    let source="Class Counter\nPublic Property Get Add(ByRef amount As Long) As Long\nAdd = amount\nEnd Property\nEnd Class\nSub Main()\nEnd Sub\n";
+    assert!(xpscriptext::compile(source).unwrap_err().contains("Property Get parameters must be ByVal scalar values"));
 }
 
 #[test]
