@@ -1,8 +1,23 @@
 use std::process::Command;
 
 #[test]
+fn lifecycle_methods_reject_parameters_functions_and_direct_calls(){
+    for (classes,statement,expected) in [
+        ("Class A\nPublic Function Delete() As Long\nDelete = 1\nEnd Function\nEnd Class","","New and Delete methods must be parameterless"),
+        ("Class A\nPublic Sub New(ByVal value As Long)\nEnd Sub\nEnd Class","","New and Delete methods must be parameterless"),
+        ("Class A\nPublic Sub Delete()\nEnd Sub\nEnd Class","a.Delete()","lifecycle methods cannot be called directly"),
+        ("Class A\nPublic Sub New()\nEnd Sub\nEnd Class","Parent.New()","Parent.New is invoked automatically"),
+        ("Class Base\nEnd Class\nClass A Extend Base\nPublic Sub New()\nCall Parent.New()\nEnd Sub\nEnd Class","","Parent.New is invoked automatically"),
+    ]{
+        let source=format!("{classes}\nSub Main()\nDim a As A\n{statement}\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected),"{source}: {err}");
+    }
+}
+
+#[test]
 fn constructors_and_destructors_follow_inheritance_order(){
-    let source="Class Base\nPublic Value As Long\nPublic Sub New()\nPrint \"base new\"\nValue = 2\nEnd Sub\nPublic Sub Delete()\nPrint \"base delete\"\nPrint Value\nEnd Sub\nEnd Class\nClass Middle Extend Base\nEnd Class\nClass Leaf Extend Middle\nPublic Extra As Long\nPublic Sub New()\nCall Parent.New()\nPrint \"leaf new\"\nExtra = 7\nEnd Sub\nPublic Sub Delete()\nPrint \"leaf delete\"\nPrint Extra\nEnd Sub\nEnd Class\nClass Automatic Extend Base\nPublic Sub New()\nPrint \"automatic leaf new\"\nEnd Sub\nEnd Class\nSub Main()\nDim item As Base\nDim leafRef As Leaf\nSet leafRef = New Leaf\nSet item = leafRef\nDelete leafRef\nPrint DataType(leafRef)\nPrint item.Value\nDelete item\nPrint TypeName(item)\nDim automatic As Automatic\nSet automatic = New Automatic\nDelete automatic\nEnd Sub\n";
+    let source="Class Base\nPublic Value As Long\nPublic Sub New()\nPrint \"base new\"\nValue = 2\nEnd Sub\nPublic Sub Delete()\nPrint \"base delete\"\nPrint Value\nEnd Sub\nEnd Class\nClass Middle Extend Base\nEnd Class\nClass Leaf Extend Middle\nPublic Extra As Long\nPublic Sub New()\nPrint \"leaf new\"\nExtra = 7\nEnd Sub\nPublic Sub Delete()\nPrint \"leaf delete\"\nPrint Extra\nEnd Sub\nEnd Class\nClass Automatic Extend Base\nPublic Sub New()\nPrint \"automatic leaf new\"\nEnd Sub\nEnd Class\nSub Main()\nDim item As Base\nDim leafRef As Leaf\nSet leafRef = New Leaf\nSet item = leafRef\nDelete leafRef\nPrint DataType(leafRef)\nPrint item.Value\nDelete item\nPrint TypeName(item)\nDim automatic As Automatic\nSet automatic = New Automatic\nDelete automatic\nEnd Sub\n";
     let path=std::env::temp_dir().join(format!("xpscriptext-class-lifecycle-{}.xps",std::process::id()));
     std::fs::write(&path,source).unwrap();
     let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
@@ -20,20 +35,6 @@ fn deletion_runs_base_destructor_and_clears_receiver_after_script_error(){
     let _=std::fs::remove_file(&path);
     assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"leaf delete\nbase delete\n9\n9\n");
-}
-
-#[test]
-fn lifecycle_methods_reject_parameters_functions_and_direct_calls(){
-    for (classes,statement,expected) in [
-        ("Class A\nPublic Sub New(ByVal value As Long)\nEnd Sub\nEnd Class","","New and Delete methods must be parameterless"),
-        ("Class A\nPublic Function Delete() As Long\nDelete = 1\nEnd Function\nEnd Class","","New and Delete methods must be parameterless"),
-        ("Class A\nPublic Sub Delete()\nEnd Sub\nEnd Class","a.Delete()",""),
-        ("Class A\nPublic Sub New()\nEnd Sub\nEnd Class","Parent.New()","expected non-reserved identifier"),
-    ]{
-        let source=format!("{classes}\nSub Main()\nDim a As A\n{statement}\nEnd Sub\n");
-        let err=xpscriptext::compile(&source).unwrap_err();
-        if !expected.is_empty(){assert!(err.to_ascii_lowercase().contains(&expected.to_ascii_lowercase()),"{err}");}
-    }
 }
 
 #[test]

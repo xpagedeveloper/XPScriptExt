@@ -379,16 +379,6 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         for method in &class.methods {
             if method.dispatch==ClassDispatch::Abstract {continue;}
             let p=&method.procedure;
-            let mut parent_new=Vec::new();
-            parent_lifecycle_calls(&p.body,"new",&mut parent_new,false);
-            if p.name=="new" {
-                if parent_new.len()>1 || parent_new.iter().any(|(index,arity,nested)|*index!=0||*arity!=0||*nested) {
-                    return Err(crate::debug::diagnostic("Parent.New must be the first parameterless statement in Sub New"));
-                }
-                if !parent_new.is_empty()&&class.base.is_none(){return Err(crate::debug::diagnostic("Parent.New requires a base Class"));}
-            } else if !parent_new.is_empty(){
-                return Err(crate::debug::diagnostic("Parent.New is only valid as the first statement of Sub New"));
-            }
             let mut parent_delete=Vec::new();
             parent_lifecycle_calls(&p.body,"delete",&mut parent_delete,false);
             if !parent_delete.is_empty(){return Err(crate::debug::diagnostic("Parent.Delete is invoked automatically"));}
@@ -438,12 +428,8 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
     }
     for (class_id,class) in program.classes.iter().enumerate(){
         let constructor=class.methods.iter().find(|method|method.procedure.name=="new");
-        let mut parent_new=Vec::new();
-        if let Some(method)=constructor{parent_lifecycle_calls(&method.procedure.body,"new",&mut parent_new,false);}
         writeln!(out,"fn construct_class_{class_id}(object:Option<ClassObject>) {{").unwrap();
-        if parent_new.is_empty(){
-            if let Some(base)=class.base{writeln!(out,"construct_class_{base}(object.clone());").unwrap();}
-        }
+        if let Some(base)=class.base{writeln!(out,"construct_class_{base}(object.clone());").unwrap();}
         if constructor.is_some(){writeln!(out,"class_{class_id}_new(object);").unwrap();}
         out.push_str("}\n");
 
@@ -975,10 +961,6 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
         Stmt::ParentCall(name,args) => {
             let Some(class_id)=scope.method_class else{return Err(crate::debug::diagnostic("Parent calls are only valid inside Class methods"));};
             let Some(parent)=scope.classes[class_id].base else{return Err(crate::debug::diagnostic("Parent call requires a base Class"));};
-            if name=="new" {
-                if !args.is_empty(){return Err(crate::debug::diagnostic("Parent.New supports parameterless constructors only"));}
-                return Ok(format!("construct_class_{parent}(obj___self.clone());"));
-            }
             if name=="delete"{return Err(crate::debug::diagnostic("Parent.Delete is invoked automatically"));}
             let (owner,method)=scope.class_method(parent,name)?;
             if method.dispatch==ClassDispatch::Abstract{return Err(crate::debug::diagnostic("cannot call Abstract Parent method"));}

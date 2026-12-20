@@ -131,8 +131,8 @@ Declare `Abstract Class Base` (optionally preceded by Public or Private) to proh
 
 ## Constructors and destructors
 
-`Sub New()` runs when `New ClassName` creates an instance. This increment supports parameterless lifecycle methods. Constructors run from the root Class toward the concrete Class. A derived constructor can put `Call Parent.New()` first to forward initialization explicitly. Without that call, the compiler runs the parameterless base constructor automatically. Constructor failure leaves an existing `Set` target unchanged and does not run user destructors for the partial instance.
+`Sub New()` runs when `New ClassName` creates an instance. This increment supports parameterless lifecycle methods. Constructors run from the root Class toward the concrete Class. Base constructors run automatically even across classes without a constructor. Constructor failure leaves an existing `Set` target unchanged and does not run user destructors for the partial instance.
 
 `Delete objectVariable` runs destructor bodies from the concrete Class toward the root. Each class body runs at most once for an object, including through surviving aliases or after a destructor error. After each body, the compiler resets that class's fields before running the base destructor. The named variable becomes Nothing even when a script error propagates. Other aliases remain assigned and observe the reset fields. Destruction is explicit. Garbage collection and scope exit do not invoke `Sub Delete`.
 
-`Parent.New()` is valid only as the first statement of a derived `Sub New()`. The compiler invokes base destructors automatically, so `Parent.Delete()` is rejected. Call lifecycle methods through `New` and `Delete`, not as ordinary instance methods. Constructor arguments, automatic cleanup at scope exit, and garbage-collector finalizers remain unsupported.
+`Parent.New()` is rejected. The compiler invokes base destructors automatically, so `Parent.Delete()` is rejected. Call lifecycle methods through `New` and `Delete`, not as ordinary instance methods. Constructor arguments, automatic cleanup at scope exit, and garbage-collector finalizers remain unsupported.

@@ -84,6 +84,11 @@ impl Parser {
             _ => self.err("expected non-reserved identifier"),
         }
     }
+    fn parent_method(&mut self)->Res<String>{
+        let method=self.name()?;
+        if method=="new"{return self.err("Parent.New is invoked automatically");}
+        Ok(method)
+    }
     fn member_path(&mut self)->Res<Vec<String>>{
         let mut fields=vec![self.name()?];
         while self.sym('.'){fields.push(self.name()?);}
@@ -163,7 +168,7 @@ impl Parser {
                     return self.err("Class methods currently support scalar parameters only");
                 }
                 if matches!(procedure.name.as_str(),"new"|"delete") &&
-                    (procedure.returns.is_some() || !procedure.params.is_empty() || dispatch!=ClassDispatch::Static) {
+                    (dispatch!=ClassDispatch::Static) {
                     return self.err("Class New and Delete methods must be parameterless Subs without dispatch modifiers");
                 }
                 if !names.insert(procedure.name.clone()) {return self.err("duplicate Class member");}
@@ -373,6 +378,9 @@ impl Parser {
                 self.need_sym(',')?;
             }
         }
+        if class_method && matches!(name.as_str(),"new"|"delete") && (function || !params.is_empty()) {
+            return self.err("Class New and Delete methods must be parameterless Subs without dispatch modifiers");
+        }
         let returns = if function { Some(self.ty()?) } else { None };
         self.eol()?;
         if abstract_method{return Ok(Procedure{name,spelling,params,returns,body:Vec::new(),static_locals});}
@@ -527,8 +535,7 @@ impl Parser {
         } else if self.word("call") {
             if self.word("parent") {
                 self.need_sym('.')?;
-                let method=self.name()?;
-                if method=="new" {return self.err("Parent.New is not supported");}
+                let method=self.parent_method()?;
                 Stmt::ParentCall(method,self.args()?)
             } else {
                 let n=self.name()?;
@@ -544,8 +551,7 @@ impl Parser {
         } else {
             if self.word("parent") {
                 self.need_sym('.')?;
-                let method=self.name()?;
-                if method=="new" {return self.err("Parent.New is not supported");}
+                let method=self.parent_method()?;
                 Stmt::ParentCall(method,self.args()?)
             } else {
                 let n=self.name()?;
@@ -669,7 +675,7 @@ impl Parser {
             Kind::Word(s) => {
                 if s=="parent" {
                     self.need_sym('.')?;
-                    let method=self.name()?;
+                    let method=self.parent_method()?;
                     Expr::ParentCall(method,self.args()?)
                 } else if self.sym('.') {
                     let path=self.member_path()?;
