@@ -79,7 +79,7 @@ impl Parser {
         match self.take() {
             Kind::Word(s) if !s.starts_with("__") && !matches!(s.as_str(),
                 "const"|"static"|"type"|"list"|"public"|"private"|"dim"|"redim"|"preserve"|"erase"|"as"|"sub"|"function"|"end"|"print"|"call"|"exit"|"option"|"declare"|"include"|
-                "byval"|"byref"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"select"|"case"|"is"|"forall"|"in"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"error$"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
+                "byval"|"byref"|"parent"|"true"|"false"|"null"|"empty"|"nothing"|"if"|"then"|"elseif"|"else"|"select"|"case"|"is"|"forall"|"in"|"for"|"next"|"to"|"step"|"while"|"wend"|"do"|"loop"|"until"|"goto"|"gosub"|"return"|"error"|"error$"|"on"|"resume"|"mod"|"and"|"or"|"not"|"xor"|"eqv"|"imp"|"application") => Ok(s),
             _ => self.err("expected non-reserved identifier"),
         }
     }
@@ -500,9 +500,15 @@ impl Parser {
                 else {vec![self.expr(0)?]};
             Stmt::Call("randomize".into(),args)
         } else if self.word("call") {
-            let n=self.name()?;
-            if self.sym('.') {let path=self.member_path()?;Stmt::CallMethod(n,path,self.args()?)}
-            else {Stmt::Call(n,self.args()?)}
+            if self.word("parent") {
+                self.need_sym('.')?;
+                let method=self.name()?;
+                Stmt::ParentCall(method,self.args()?)
+            } else {
+                let n=self.name()?;
+                if self.sym('.') {let path=self.member_path()?;Stmt::CallMethod(n,path,self.args()?)}
+                else {Stmt::Call(n,self.args()?)}
+            }
         } else if self.word("exit") {
             if self.word("forall"){Stmt::ExitLoop(LoopKind::ForAll)}
             else if self.word("for"){Stmt::ExitLoop(LoopKind::For)}
@@ -510,26 +516,32 @@ impl Parser {
             else if self.word("do"){Stmt::ExitLoop(LoopKind::Do)}
             else {self.need_word(if function {"function"} else {"sub"})?;Stmt::Exit}
         } else {
-            let n=self.name()?;
-            if self.sym('.'){
+            if self.word("parent") {
+                self.need_sym('.')?;
+                let method=self.name()?;
+                Stmt::ParentCall(method,self.args()?)
+            } else {
+                let n=self.name()?;
+                if self.sym('.'){
                 let fields=self.member_path()?;
                 if self.peek()==&Kind::Sym('('){
                     let indices=self.args()?;
                     if self.sym('=') {Stmt::MemberArrayAssign(n,fields,indices,self.expr(0)?)}
                     else {Stmt::CallMethod(n,fields,indices)}
                 }else{self.need_sym('=')?;Stmt::MemberAssign(n,fields,self.expr(0)?)}
-            }else if self.peek()==&Kind::Sym('('){
-                let indices=self.args()?;
-                if indices.is_empty(){return self.err("array assignment requires subscripts");}
-                if self.sym('.'){
-                    let target=self.indexed_member(n,indices)?;
-                    self.need_sym('=')?;
-                    Stmt::IndexedMemberAssign(target,self.expr(0)?)
-                }else{
-                    self.need_sym('=')?;
-                    Stmt::ArrayAssign{name:n,indices,value:self.expr(0)?}
+                }else if self.peek()==&Kind::Sym('('){
+                    let indices=self.args()?;
+                    if indices.is_empty(){return self.err("array assignment requires subscripts");}
+                    if self.sym('.'){
+                        let target=self.indexed_member(n,indices)?;
+                        self.need_sym('=')?;
+                        Stmt::IndexedMemberAssign(target,self.expr(0)?)
+                    }else{
+                        self.need_sym('=')?;
+                        Stmt::ArrayAssign{name:n,indices,value:self.expr(0)?}
+                    }
+                }else{self.need_sym('=')?;Stmt::Assign(n,self.expr(0)?)}
                 }
-            }else{self.need_sym('=')?;Stmt::Assign(n,self.expr(0)?)}
         })
     }
     fn select_statement(&mut self,function:bool)->Res<Stmt>{
@@ -628,7 +640,11 @@ impl Parser {
             Kind::Word(s) if s == "nothing" => return self.err("Nothing requires an object reference"),
             Kind::Word(s) if s == "not" => Expr::Unary(s,Box::new(self.expr(6)?)),
             Kind::Word(s) => {
-                if self.sym('.') {
+                if s=="parent" {
+                    self.need_sym('.')?;
+                    let method=self.name()?;
+                    Expr::ParentCall(method,self.args()?)
+                } else if self.sym('.') {
                     let path=self.member_path()?;
                     if self.peek()==&Kind::Sym('('){Expr::MemberIndex(s,path,self.args()?)}else{Expr::Member(s,path)}
                 }

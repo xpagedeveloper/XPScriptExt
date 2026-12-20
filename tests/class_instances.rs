@@ -439,3 +439,37 @@ fn invalid_virtual_overrides_are_rejected() {
         assert!(err.contains(expected),"{err}");
     }
 }
+
+#[test]
+fn parent_calls_bypass_overrides_and_keep_order_and_function_results(){
+    let source="Class Base\nPublic Virtual Sub Steps()\nPrint 1\nEnd Sub\nPublic Virtual Function Value() As Long\nValue = 10\nEnd Function\nPublic Sub PrintValue()\nPrint Value()\nEnd Sub\nEnd Class\nClass Child Extend Base\nPublic Override Sub Steps()\nPrint 2\nCall Parent.Steps()\nPrint 3\nEnd Sub\nPublic Override Function Value() As Long\nValue = Parent.Value() + 5\nEnd Function\nPublic Sub ShowValue()\nPrint Value()\nEnd Sub\nEnd Class\nSub Main()\nDim item As Base\nSet item = New Child\nitem.Steps()\nCall item.PrintValue()\nDim childItem As Child\nSet childItem = New Child\nCall childItem.ShowValue()\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-parent-call-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"2\n1\n3\n15\n15\n");
+}
+
+#[test]
+fn parent_calls_require_class_method_and_inherited_target(){
+    for (source,expected) in [
+        ("Sub Main()\nParent.Run()\nEnd Sub\n","only valid inside Class methods"),
+        ("Class Base\nEnd Class\nClass Child Extend Base\nPublic Sub Run()\nParent.Missing()\nEnd Sub\nEnd Class\nSub Main()\nEnd Sub\n","unknown Class method"),
+        ("Class Base\nEnd Class\nPublic Class Child Extend Base\nPublic Sub Run()\nParent.Run()\nEnd Sub\nEnd Class\nSub Main()\nEnd Sub\n","unknown Class method"),
+    ]{
+        let err=xpscriptext::compile(source).unwrap_err();
+        assert!(err.contains(expected),"{err}");
+    }
+}
+
+#[test]
+fn parent_calls_resolve_an_inherited_implementation(){
+    let source="Class Root\nPublic Virtual Sub Show()\nPrint 4\nEnd Sub\nEnd Class\nClass Middle Extend Root\nEnd Class\nClass Leaf Extend Middle\nPublic Override Sub Show()\nParent.Show()\nEnd Sub\nEnd Class\nSub Main()\nDim item As Root\nSet item = New Leaf\nitem.Show()\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-parent-inherited-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"4\n");
+}

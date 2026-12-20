@@ -12,7 +12,7 @@ impl Ty {
 #[derive(Clone, Debug)]
 pub enum Expr {
     Int(i64), Float(f64, String), Text(String), Bool(bool), Null, Empty, Var(String),
-    IndexedMember(String, Vec<Expr>, Vec<String>, Option<Vec<Expr>>),
+    IndexedMember(String, Vec<Expr>, Vec<String>, Option<Vec<Expr>>), ParentCall(String, Vec<Expr>),
     Member(String, Vec<String>), MemberIndex(String, Vec<String>, Vec<Expr>), Call(String, Vec<Expr>), Unary(String, Box<Expr>),
     Binary(String, Box<Expr>, Box<Expr>),
 }
@@ -38,7 +38,7 @@ pub enum Stmt {
     EraseElement(String, Vec<Expr>),
     Const(String, Option<Ty>, Expr),
     Static(String, Ty, Option<Vec<(Expr,Expr)>>),
-    Dim(String, Ty), Assign(String, Expr), Print(Expr), Call(String, Vec<Expr>), CallMethod(String, Vec<String>, Vec<Expr>), Exit,
+    Dim(String, Ty), Assign(String, Expr), Print(Expr), Call(String, Vec<Expr>), CallMethod(String, Vec<String>, Vec<Expr>), ParentCall(String, Vec<Expr>), Exit,
     If { branches: Vec<(usize, Expr, Block)>, otherwise: Block },
     Select { selector: Expr, cases: Vec<CaseArm>, otherwise: Block },
     ForAll { variable:String, collection:Expr, body:Block },
