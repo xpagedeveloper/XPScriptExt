@@ -6,14 +6,14 @@ type ObjectId = *const Vec<Slot>;
 
 #[derive(Default)]
 struct ObjectHeap {
-    nodes: std::collections::HashMap<ObjectId, (ClassObject, std::collections::HashMap<usize, ObjectId>, usize)>,
+    nodes: std::collections::HashMap<ObjectId, (ClassObject, std::collections::HashMap<usize, ObjectId>, usize, std::collections::HashSet<usize>)>,
     next_collection: usize,
 }
 
 impl ObjectHeap {
     fn collect(&mut self) {
         let mut pending: Vec<_> = self.nodes.iter()
-            .filter(|(_, (object, _, _))| Rc::strong_count(object) > 1)
+            .filter(|(_, (object, _, _, _))| Rc::strong_count(object) > 1)
             .map(|(&id, _)| id).collect();
         let mut live = std::collections::HashSet::new();
         while let Some(id) = pending.pop() {
@@ -36,13 +36,27 @@ fn object_new_typed(class_id: usize, fields: Vec<Slot>) -> ClassObject {
     CLASS_HEAP.with_borrow_mut(|heap| {
         if heap.nodes.len() >= heap.next_collection { heap.collect(); }
         let object = Rc::new(fields);
-        heap.nodes.insert(Rc::as_ptr(&object), (object.clone(), Default::default(), class_id));
+        heap.nodes.insert(Rc::as_ptr(&object), (object.clone(), Default::default(), class_id, Default::default()));
         object
     })
 }
 
 fn object_class(object: &ClassObject) -> usize {
     CLASS_HEAP.with_borrow(|heap| heap.nodes[&Rc::as_ptr(object)].2)
+}
+
+fn object_mark_deleted(object:&ClassObject,class_id:usize)->bool {
+    CLASS_HEAP.with_borrow_mut(|heap|heap.nodes.get_mut(&Rc::as_ptr(object)).unwrap().3.insert(class_id))
+}
+
+fn object_clear_field(object:&ClassObject,index:usize,ty:Option<T>) {
+    match ty {
+        Some(ty)=>put(&object[index],ty,default_value(ty)),
+        None=>{
+            put(&object[index],T::Variant,V::Empty);
+            object_set_child(Some(object.clone()),index,None);
+        }
+    }
 }
 
 fn object_required(value: Option<ClassObject>) -> ClassObject {

@@ -1,9 +1,14 @@
 use std::{cell::RefCell, rc::Rc};
 
 type Slot = ();
+#[derive(Clone,Copy)]
+enum T { Variant }
+enum V { Empty }
 fn get(_: &Slot) {}
 fn copy_value(_: ()) {}
 fn slot(_: ()) -> Slot {}
+fn put(_: &Slot,_:T,_:V) {}
+fn default_value(_:T)->V { V::Empty }
 fn script_error(code: i32, message: &str) -> ! { panic!("{code}: {message}") }
 
 include!("../src/object_runtime.rs");
@@ -90,4 +95,12 @@ fn graph_copy_handles_deep_reference_chains() {
     }
     assert!(!Rc::ptr_eq(&source, &target));
     assert!(object_child(Some(target), 0).is_none());
+}
+
+#[test]
+fn deletion_guard_is_per_class_and_object() {
+    let object=object_new(vec![]);
+    assert!(object_mark_deleted(&object,1));
+    assert!(!object_mark_deleted(&object,1));
+    assert!(object_mark_deleted(&object,2));
 }

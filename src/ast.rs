@@ -22,6 +22,7 @@ pub enum ObjectSource { New(String), Variable(String), Nothing }
 pub enum Stmt {
     DimObject(String,usize), StaticObject(String,usize),
     SetObject(String,ObjectSource),
+    DeleteObject(String),
     IndexedMemberAssign(Expr, Expr),
     IndexedMemberReDim { target:Expr, ty:Option<Ty>, bounds:Vec<(Expr,Expr)>, preserve:bool },
     IndexedMemberErase(Expr),

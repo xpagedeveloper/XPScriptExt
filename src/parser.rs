@@ -84,6 +84,11 @@ impl Parser {
             _ => self.err("expected non-reserved identifier"),
         }
     }
+    fn parent_method(&mut self)->Res<String>{
+        let method=self.name()?;
+        if method=="new"{return self.err("Parent.New is invoked automatically");}
+        Ok(method)
+    }
     fn member_path(&mut self)->Res<Vec<String>>{
         let mut fields=vec![self.name()?];
         while self.sym('.'){fields.push(self.name()?);}
@@ -161,6 +166,10 @@ impl Parser {
                 let procedure=self.proc(true,dispatch==ClassDispatch::Abstract)?;
                 if procedure.static_locals || procedure.params.iter().any(|p|p.array || p.list) {
                     return self.err("Class methods currently support scalar parameters only");
+                }
+                if matches!(procedure.name.as_str(),"new"|"delete") &&
+                    (dispatch!=ClassDispatch::Static) {
+                    return self.err("Class New and Delete methods must be parameterless Subs without dispatch modifiers");
                 }
                 if !names.insert(procedure.name.clone()) {return self.err("duplicate Class member");}
                 methods.push(ClassMethod{public,protected,dispatch,procedure});
@@ -317,7 +326,7 @@ impl Parser {
                         || a.params.iter().zip(&b.params).any(|(x,y)|x.ty!=y.ty || x.class_id!=y.class_id || x.by_ref!=y.by_ref || x.array!=y.array || x.list!=y.list){
                         return self.err("Override signature mismatch");
                     }
-                } else if inherited.is_some(){
+                } else if inherited.is_some() && !matches!(name.as_str(),"new"|"delete"){
                     return self.err("duplicate inherited Class member");
                 }
             }
@@ -369,6 +378,9 @@ impl Parser {
                 self.need_sym(',')?;
             }
         }
+        if class_method && matches!(name.as_str(),"new"|"delete") && (function || !params.is_empty()) {
+            return self.err("Class New and Delete methods must be parameterless Subs without dispatch modifiers");
+        }
         let returns = if function { Some(self.ty()?) } else { None };
         self.eol()?;
         if abstract_method{return Ok(Procedure{name,spelling,params,returns,body:Vec::new(),static_locals});}
@@ -398,6 +410,8 @@ impl Parser {
             Stmt::GoSub(self.name()?)
         } else if self.word("return") {
             Stmt::Return
+        } else if self.word("delete") {
+            Stmt::DeleteObject(self.name()?)
         } else if self.word("on") {
             self.need_word("error")?;
             if self.word("resume"){self.need_word("next")?;return Ok(Stmt::OnErrorResumeNext);}
@@ -521,7 +535,7 @@ impl Parser {
         } else if self.word("call") {
             if self.word("parent") {
                 self.need_sym('.')?;
-                let method=self.name()?;
+                let method=self.parent_method()?;
                 Stmt::ParentCall(method,self.args()?)
             } else {
                 let n=self.name()?;
@@ -537,7 +551,7 @@ impl Parser {
         } else {
             if self.word("parent") {
                 self.need_sym('.')?;
-                let method=self.name()?;
+                let method=self.parent_method()?;
                 Stmt::ParentCall(method,self.args()?)
             } else {
                 let n=self.name()?;
@@ -661,7 +675,7 @@ impl Parser {
             Kind::Word(s) => {
                 if s=="parent" {
                     self.need_sym('.')?;
-                    let method=self.name()?;
+                    let method=self.parent_method()?;
                     Expr::ParentCall(method,self.args()?)
                 } else if self.sym('.') {
                     let path=self.member_path()?;
