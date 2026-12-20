@@ -83,11 +83,11 @@ Property Let/Set, ByRef object slots and graph-aware ByVal cloning are separate 
 
 Class Sub methods support scalar ByVal and ByRef arguments, access to private fields, direct and chained receiver calls, and calls to private methods on the same instance. Supported structured control flow includes If, While, Do, For and Select Case. ByRef aliases the caller's scalar Slot. ByVal copies the scalar value. Class reference fields may be allocated, cleared, accessed and used as method receivers from instance methods. Calling a method through Nothing raises script error 91.
 
-Class Functions support scalar return values. Initial read-only, zero-argument scalar Property Get is implemented; Property Let/Set remain pending. Parameterless constructors and destructors are implemented with native positive and negative regression coverage; reference and non-Linux verification remain pending. Graph-aware ByVal Class parameters passed Linux native regression verification in PR #82. Class method control flow requiring CFG lowering (GoTo, GoSub, Resume and error handlers) remains unsupported. These are pending Task 18c work and must not be marked complete until native positive and negative tests pass.
+Class Functions support scalar return values. Zero-argument scalar Property Get and paired Property Let accessors are implemented; Property Set remains pending. Parameterless constructors and destructors are implemented with native positive and negative regression coverage; reference and non-Linux verification remain pending. Graph-aware ByVal Class parameters passed Linux native regression verification in PR #82. Class method control flow requiring CFG lowering (GoTo, GoSub, Resume and error handlers) remains unsupported. These are pending Task 18c work and must not be marked complete until native positive and negative tests pass.
 
 ## Read-only Property Get
 
-Declare a scalar, zero-argument `Property Get` to expose a computed value with property syntax. The getter follows Class visibility and inheritance. Assignment and call syntax are rejected because this increment is read-only.
+Declare a scalar, zero-argument `Property Get` to expose a computed value with property syntax. Pair it with `Property Let Name(ByVal value As Type)` to support assignment; getter and setter must have matching types and visibility. Accessors follow Class inheritance. Call syntax, mismatched accessors, and unsupported setter forms are rejected.
 
 ```vb
 Class Counter
@@ -95,15 +95,20 @@ Class Counter
     Public Property Get Count() As Long
         Count = Value
     End Property
+    Public Property Let Count(ByVal newValue As Long)
+        Value = newValue
+    End Property
 End Class
 Sub Main()
     Dim item As Counter
     Set item = New Counter
     Print item.Count
+    item.Count = 42
+    Print item.Count
 End Sub
 ```
 
-Output: `0`. Property arguments, `Property Let`, `Property Set`, virtual accessors and XPscript parity remain pending.
+Expected output: `0` followed by `42`. Property arguments, `Property Set`, virtual accessors and XPscript parity remain pending.
 
 ## Graph-aware ByVal Class parameters
 
