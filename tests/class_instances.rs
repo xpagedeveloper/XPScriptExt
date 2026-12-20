@@ -494,3 +494,23 @@ fn final_override_rejects_descendant_overrides(){
         assert!(err.contains("cannot Override a Final Class method"),"{err}");
     }
 }
+
+#[test]
+fn polymorphic_byval_preserves_concrete_graph_and_isolation(){
+    let source="Class Node\nPublic Value As Long\nPublic LeftNode As Node\nPublic RightNode As Node\nPublic Virtual Sub Change()\nPrint 0\nEnd Sub\nPublic Sub CopyGraph(ByVal other As Node)\nPrint TypeName(other)\nCall other.Change()\nother.LeftNode.Value = 99\nPrint other.RightNode.Value\nother.LeftNode.LeftNode.Value = 88\nPrint other.Value\nEnd Sub\nEnd Class\nClass Leaf Extend Node\nPublic Extra As Long\nPublic Override Sub Change()\nPrint Extra\nExtra = 100\nEnd Sub\nEnd Class\nSub Main()\nDim root As Leaf\nDim child As Leaf\nDim aliasRoot As Node\nSet root = New Leaf\nSet child = New Leaf\nroot.Value = 7\nroot.Extra = 42\nchild.Value = 8\nSet root.LeftNode = child\nSet root.RightNode = child\nSet child.LeftNode = root\nSet aliasRoot = root\nCall root.CopyGraph(root)\nCall root.CopyGraph(aliasRoot)\nPrint root.Value\nPrint child.Value\nPrint root.Extra\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-polymorphic-byval-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"LEAF\n42\n99\n88\nLEAF\n42\n99\n88\n7\n8\n42\n");
+}
+
+#[test]
+fn polymorphic_byval_rejects_downcasts_and_siblings(){
+    for argument in ["baseItem","siblingItem"] {
+        let source=format!("Class Base\nEnd Class\nClass Leaf Extend Base\nPublic Sub CopyItem(ByVal other As Leaf)\nEnd Sub\nEnd Class\nClass Sibling Extend Base\nEnd Class\nSub Main()\nDim item As Leaf\nDim baseItem As Base\nDim siblingItem As Sibling\nSet item = New Leaf\nCall item.CopyItem({argument})\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains("incompatible Class parameter type"),"{err}");
+    }
+}

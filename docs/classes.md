@@ -87,7 +87,7 @@ Class Functions support scalar return values. Property Get/Let/Set and lifecycle
 
 ## Graph-aware ByVal Class parameters
 
-An explicit ByVal parameter declared as a Class receives an independent copy of the reachable object graph. Shared child references and cycles are preserved within the copy. A typed Nothing argument remains Nothing. Reassigning the parameter or mutating copied fields must not affect the caller. Each argument is copied independently. Class ByRef, collection parameters and module-level Class parameters remain unsupported. Arguments must be references of the declared Class; inheritance is a separate follow-up.
+An explicit ByVal parameter declared as a Class receives an independent copy of the reachable object graph. Shared child references and cycles are preserved within the copy. A typed Nothing argument remains Nothing. Reassigning the parameter or mutating copied fields must not affect the caller. Each argument is copied independently. Class ByRef, collection parameters and module-level Class parameters remain unsupported. Arguments may be references of the declared Class or a descendant. Copies retain concrete runtime classes, inherited and derived fields, shared edges and cycles. Implicit downcasts and sibling conversions are rejected. Polymorphic copying is pending Linux CI verification.
 
 This differs intentionally from the XPscript AST reference-snapshot ByVal behavior, where object mutations remain shared. See Task 18c in the implementation backlog. Linux native regression verification passed in PR #82. Executable XPscript comparison remains pending.
 
@@ -115,7 +115,7 @@ End Sub
 
 Output is 42 and LEAF. Upcasting preserves object identity. Implicit downcasts and sibling conversions are rejected. A base-typed reference exposes only members of its declared type. TypeName reports the concrete allocated type, or OBJECT for Nothing.
 
-Lifecycle dispatch and polymorphic ByVal parameters are future work. The initial native inheritance regression passed Linux CI #425; additional negative and reference-field tests passed Linux CI #428. XPscript executable comparison and Windows/macOS verification remain pending.
+Lifecycle dispatch remains future work. The initial native inheritance regression passed Linux CI #425; additional negative and reference-field tests passed Linux CI #428. XPscript executable comparison and Windows/macOS verification remain pending.
 
 ## Inherited methods and Protected visibility
 

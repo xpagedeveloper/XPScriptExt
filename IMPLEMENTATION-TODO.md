@@ -237,9 +237,9 @@ Deferred by owner. Do not implement as part of 17e. See [recursive Type and Clas
   - [ ] Inheritance follow-up (separate feature branch after graph-aware ByVal): use XPscript main AST as reference; verify `Class Child Extend Base` and `Parent.New()` with executable probes.
     - [x] Single inheritance, transitive upcasts, inherited fields and cycle rejection. Linux CI run 50518646460 passed, including negative assignment/visibility tests and inherited reference aliases.
     - [x] Inherited methods and Protected visibility. Linux CI run 50532903396 passed native transitive inheritance and access rejection tests.
-    - [ ] `Virtual`/`Override`/`Final` modifiers, signature checks and concrete-type dispatch. `Virtual`/`Override` are implemented; `Final` sealed overrides are implemented pending Linux CI and reference verification.
+    - [ ] `Virtual`/`Override`/`Final` modifiers, signature checks and concrete-type dispatch. `Virtual`/`Override` are implemented; `Final` sealed overrides passed Linux CI #462; reference verification remains pending.
     - [x] Explicit Parent method calls before, after or between subclass statements; bypass virtual dispatch for the selected parent implementation.
-    - [ ] Preserve concrete runtime class, inherited fields, sharing and cycles in graph-aware ByVal copies. Document divergence from XPscript reference-snapshot ByVal.
+    - [ ] Preserve concrete runtime class, inherited fields, sharing and cycles in graph-aware ByVal copies. Document divergence from XPscript reference-snapshot ByVal. Native implementation and regressions added; Linux CI and reference verification pending.
     - [ ] Abstract classes/methods and constructor/destructor ordering.
     - [ ] Verify non-virtual public entry points with protected virtual hooks for mandatory validation.
     - [ ] Add positive/negative native tests, reference probes and documentation. Multiple inheritance and automatic before/after modifiers deferred.
