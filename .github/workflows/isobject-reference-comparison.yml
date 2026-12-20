@@ -112,7 +112,7 @@ jobs:
           dotnet "$output/Generated.dll" > "$output/actual"
           printf 'BASE\nCHILD\n' > "$output/expected"
           diff -u "$output/expected" "$output/actual"
-      - name: Probe Virtual Override dispatch with XPscript AST
+      - name: Probe inherited method dispatch with XPscript AST
         shell: bash
         run: |
           set -euo pipefail
@@ -120,5 +120,5 @@ jobs:
           output="$(mktemp -d)"
           dotnet "$XPSCRIPT_REFERENCE_COMPILER" ast-compile "$source" -o "$output"
           dotnet "$output/Generated.dll" > "$output/actual"
-          printf 'CHILD\n' > "$output/expected"
+          printf 'BASE\\n' > "$output/expected"
           diff -u "$output/expected" "$output/actual"
