@@ -172,11 +172,29 @@ impl Parser {
                     return self.err("Class New and Delete methods must be parameterless Subs without dispatch modifiers");
                 }
                 if !names.insert(procedure.name.clone()) {return self.err("duplicate Class member");}
-                methods.push(ClassMethod{public,protected,dispatch,procedure});
+                methods.push(ClassMethod{public,protected,dispatch,property_get:false,procedure});
                 continue;
             }
             if matches!(self.peek(),Kind::Word(s) if s=="property") {
-                return self.err("Class methods and properties are not supported yet");
+                self.take();
+                if !self.word("get") {return self.err("only read-only Property Get is supported yet");}
+                if dispatch!=ClassDispatch::Static{return self.err("Property Get dispatch modifiers are not supported yet");}
+                let name=self.name()?;
+                if matches!(name.as_str(),"new"|"delete"){return self.err("Class lifecycle methods cannot be properties");}
+                if !names.insert(name.clone()){return self.err("duplicate Class member");}
+                self.need_sym('(')?;
+                if !self.sym(')'){return self.err("Property Get currently supports no parameters");}
+                let returns=Some(self.ty()?);
+                if matches!(returns,Some(Ty::Record(_))){return self.err("Property Get currently returns scalar values only");}
+                self.eol()?;
+                let body=self.block(true)?;
+                self.need_word("end")?;
+                self.need_word("property")?;
+                self.eol()?;
+                methods.push(ClassMethod{public,protected,dispatch,property_get:true,procedure:Procedure{
+                    name:name.clone(),spelling:name,params:Vec::new(),returns,body,static_locals:false,
+                }});
+                continue;
             }
             let field=self.name()?;
             if !names.insert(field.clone()){return self.err(if methods.iter().any(|method: &ClassMethod| method.procedure.name==field) {"duplicate Class member"} else {"duplicate Class field"});}

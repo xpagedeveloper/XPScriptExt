@@ -77,13 +77,33 @@ The first method milestone should support a declared instance Sub with no parame
 
 Before extending the generated runtime, define how method bodies resolve receiver fields and local variables, how nested method calls propagate script errors, and how static/module object roots remain alive during invocation. Add positive native fixtures for field mutation through an alias and repeated calls, and negative fixtures for missing, private and Nothing receivers. Verify normal and debug compilation.
 
-Property Get/Let/Set, ByRef object slots and graph-aware ByVal cloning are separate increments. ByVal must preserve sharing and cycles within the copy without sharing mutable state with the source graph. Parameterless constructor and destructor behavior is documented below; constructor arguments and automatic cleanup remain deferred.
+Property Let/Set, ByRef object slots and graph-aware ByVal cloning are separate increments. ByVal must preserve sharing and cycles within the copy without sharing mutable state with the source graph. Parameterless constructor and destructor behavior is documented below; constructor arguments and automatic cleanup remain deferred.
 
 ## Implemented instance Sub methods
 
 Class Sub methods support scalar ByVal and ByRef arguments, access to private fields, direct and chained receiver calls, and calls to private methods on the same instance. Supported structured control flow includes If, While, Do, For and Select Case. ByRef aliases the caller's scalar Slot. ByVal copies the scalar value. Class reference fields may be allocated, cleared, accessed and used as method receivers from instance methods. Calling a method through Nothing raises script error 91.
 
-Class Functions support scalar return values. Property Get/Let/Set remain pending. Parameterless constructors and destructors are implemented with native positive and negative regression coverage; reference and non-Linux verification remain pending. Graph-aware ByVal Class parameters passed Linux native regression verification in PR #82. Class method control flow requiring CFG lowering (GoTo, GoSub, Resume and error handlers) remains unsupported. These are pending Task 18c work and must not be marked complete until native positive and negative tests pass.
+Class Functions support scalar return values. Initial read-only, zero-argument scalar Property Get is implemented; Property Let/Set remain pending. Parameterless constructors and destructors are implemented with native positive and negative regression coverage; reference and non-Linux verification remain pending. Graph-aware ByVal Class parameters passed Linux native regression verification in PR #82. Class method control flow requiring CFG lowering (GoTo, GoSub, Resume and error handlers) remains unsupported. These are pending Task 18c work and must not be marked complete until native positive and negative tests pass.
+
+## Read-only Property Get
+
+Declare a scalar, zero-argument `Property Get` to expose a computed value with property syntax. The getter follows Class visibility and inheritance. Assignment and call syntax are rejected because this increment is read-only.
+
+```vb
+Class Counter
+    Private Value As Long
+    Public Property Get Count() As Long
+        Count = Value
+    End Property
+End Class
+Sub Main()
+    Dim item As Counter
+    Set item = New Counter
+    Print item.Count
+End Sub
+```
+
+Output: `0`. Property arguments, `Property Let`, `Property Set`, virtual accessors and XPscript parity remain pending.
 
 ## Graph-aware ByVal Class parameters
 

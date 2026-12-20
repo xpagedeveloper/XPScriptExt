@@ -120,11 +120,38 @@ fn allow_reference_graph_declarations_without_allocating_objects(){
 #[test]
 fn unsupported_class_methods_and_properties_have_explicit_diagnostics() {
     for (declaration, expected) in [
-        ("Public Property Value As Long", "Class methods and properties are not supported yet"),
+        ("Public Property Let Value(ByVal item As Long)", "only read-only Property Get is supported yet"),
+        ("Public Property Set Value(ByVal item As Variant)", "only read-only Property Get is supported yet"),
+        ("Public Property Get Value(ByVal item As Long) As Long", "Property Get currently supports no parameters"),
     ] {
         let source = format!("Class Counter\n{declaration}\nEnd Class\nSub Main()\nEnd Sub\n");
         let err = xpscriptext::compile(&source).unwrap_err();
         assert!(err.contains(expected), "{err}");
+    }
+}
+
+#[test]
+fn read_only_property_get_returns_class_value_and_inherits(){
+    let source="Class Base\nPrivate Value As Long\nPublic Property Get Count() As Long\nCount = Value\nEnd Property\nPublic Sub Increment()\nValue = Value + 1\nEnd Sub\nEnd Class\nClass Child Extend Base\nEnd Class\nSub Main()\nDim item As Base\nSet item = New Child\nPrint item.Count\nitem.Increment()\nPrint item.Count\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-class-property-get-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"0\n1\n");
+}
+
+#[test]
+fn read_only_property_get_rejects_assignment_and_call_syntax(){
+    for (statement,expected) in [
+        ("item.Count = 1","Property Get is read-only"),
+        ("Call item.Count()","Property Get must be read as a value"),
+        ("Print item.Count","private Class method count"),
+    ]{
+        let visibility=if statement=="Print item.Count"{"Private"}else{"Public"};
+        let source=format!("Class Counter\n{visibility} Property Get Count() As Long\nCount = 1\nEnd Property\nEnd Class\nSub Main()\nDim item As Counter\nSet item = New Counter\n{statement}\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected),"{statement}: {err}");
     }
 }
 

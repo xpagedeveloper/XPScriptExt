@@ -379,6 +379,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         for method in &class.methods {
             if method.dispatch==ClassDispatch::Abstract {continue;}
             let p=&method.procedure;
+            let rust_name=if method.property_get{format!("get_{}",p.name)}else{p.name.clone()};
             let mut parent_delete=Vec::new();
             parent_lifecycle_calls(&p.body,"delete",&mut parent_delete,false);
             if !parent_delete.is_empty(){return Err(crate::debug::diagnostic("Parent.Delete is invoked automatically"));}
@@ -405,7 +406,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
                 }
             }).collect::<String>();
             let ret=if p.returns.is_some() {" -> V"} else {""};
-            writeln!(out,"fn class_{class_id}_{}(obj___self:Option<Rc<Vec<Slot>>>{params}){ret} {{",p.name).unwrap();
+            writeln!(out,"fn class_{class_id}_{rust_name}(obj___self:Option<Rc<Vec<Slot>>>{params}){ret} {{").unwrap();
             writeln!(out,"let __source_frame=SourceFrame::enter({:?});",p.spelling).unwrap();
             for (_,name,_,_,_) in &program.module_variables {
                 if scope.module_names.contains(name) {
@@ -919,6 +920,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             format!("array_erase(get(&record_field(&v_{name},&{indices:?})));")
         }
         Stmt::MemberAssign(name,field,e)=>{
+            if class_property_read(name,field,scope)?.is_some(){return Err(crate::debug::diagnostic("Property Get is read-only"));}
             let (indices,ty,array)=scope.member(name,field)?;
             if array{return Err(crate::debug::diagnostic("whole-array field assignment is not supported; assign the containing Type or an indexed element"));}
             check_record_assignment(ty,e,scope,procs)?;
@@ -993,6 +995,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             let name=path.last().unwrap();
             if matches!(name.as_str(),"new"|"delete") {return Err(crate::debug::diagnostic("Class lifecycle methods cannot be called directly"));}
             let (owner,method)=scope.class_method(class,name)?;
+            if method.property_get{return Err(crate::debug::diagnostic("Property Get must be read as a value"));}
             if args.len()!=method.procedure.params.len() {return Err(crate::debug::diagnostic(format!("wrong argument count for {name}")));}
             let mut method_args=Vec::new();
             for (param,arg) in method.procedure.params.iter().zip(args) {
@@ -1148,7 +1151,7 @@ fn check_record_assignment(target:Ty,e:&Expr,scope:&Scope,procs:&Procs<'_>)->Res
     let source=match e{
         Expr::Var(name) if scope.list_type(name).is_some()||scope.array_type(name).is_some()=>None,
         Expr::Var(name)=>scope.get(name).copied(),
-        Expr::Member(name,field)=>{let (_,ty,array)=scope.member(name,field)?;if array{None}else{Some(ty)}},
+        Expr::Member(name,field)=>if let Some((_,ty))=class_property_read(name,field,scope)?{Some(ty)}else{let (_,ty,array)=scope.member(name,field)?;if array{None}else{Some(ty)}},
         Expr::MemberIndex(name,field,_)=>Some(scope.array_member(name,field)?.1),
         Expr::IndexedMember(name,_,path,terminal)=>{
             let (_,ty,array)=scope.indexed_member(name,path,terminal.is_some())?;
@@ -1167,11 +1170,26 @@ fn check_record_assignment(target:Ty,e:&Expr,scope:&Scope,procs:&Procs<'_>)->Res
     }
     Ok(())
 }
+fn class_property_read(name:&str,path:&[String],scope:&Scope)->Result<Option<(String,Ty)>,String>{
+    if !scope.objects.contains_key(name)||path.is_empty(){return Ok(None);}
+    let property=path.last().unwrap();
+    let receiver_path=if path.len()==1{name.to_owned()}else{format!("{name}.{}",path[..path.len()-1].join("."))};
+    let (class,receiver)=scope.reference_path(&receiver_path)?;
+    let (owner,method)=match scope.class_method(class,property){
+        Ok(member)=>(member.0,member.1),
+        Err(error) if error.contains("private Class method")||error.contains("protected Class method")=>return Err(error),
+        Err(_)=>return Ok(None),
+    };
+    if !method.property_get{return Ok(None);}
+    if !method.procedure.params.is_empty(){return Err(crate::debug::diagnostic("Property Get currently supports no parameters"));}
+    let ty=method.procedure.returns.ok_or_else(||crate::debug::diagnostic("Property Get requires a return type"))?;
+    Ok(Some((format!("class_{owner}_get_{property}(Some(object_required({receiver})))"),ty)))
+}
 fn dynamic(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> bool {
     match e {
         Expr::Null | Expr::Empty => true,
         Expr::Var(n) => scope.get(n)==Some(&Ty::Variant),
-        Expr::Member(name,field)=>scope.member(name,field).is_ok_and(|(_,ty,array)|!array&&ty==Ty::Variant),
+        Expr::Member(name,field)=>class_property_read(name,field,scope).ok().flatten().is_some_and(|(_,ty)|ty==Ty::Variant)||scope.member(name,field).is_ok_and(|(_,ty,array)|!array&&ty==Ty::Variant),
         Expr::MemberIndex(name,field,_)=>scope.array_member(name,field).is_ok_and(|(_,ty)|ty==Ty::Variant),
         Expr::IndexedMember(name,_,path,terminal)=>scope.indexed_member(name,path,terminal.is_some()).is_ok_and(|(_,ty,array)|!array&&ty==Ty::Variant),
         Expr::Call(n,_) if scope.list_type(n).is_some()=>scope.list_type(n)==Some(Ty::Variant),
@@ -1201,7 +1219,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
             format!("get(&v_{n})")
         }
         Expr::IndexedMember(..)=>{let (slot,_,_)=indexed_member_slot(e,scope,procs)?;format!("get(&{slot})")},
-        Expr::Member(name,field)=>{let (indices,_,_)=scope.member(name,field)?;format!("get(&{})",scope.field_slot(name,&indices))},
+        Expr::Member(name,field)=>if let Some((value,_))=class_property_read(name,field,scope)?{value}else{let (indices,_,_)=scope.member(name,field)?;format!("get(&{})",scope.field_slot(name,&indices))},
         Expr::MemberIndex(name,path,subscripts)=>{
             let (indices,_)=scope.array_member(name,path)?;
             format!("array_get(get(&record_field(&v_{name},&{indices:?})),{})",indices_code(subscripts,scope,procs)?)
@@ -1210,6 +1228,7 @@ fn expr_mode(e: &Expr, scope: &Scope, procs: &Procs<'_>, variant: bool) -> Resul
             if let Some(class_id)=scope.method_class {
                 if let Some(owner)=scope.class_method_owner(class_id,n) {
                     let (_,method)=scope.class_method(owner,n)?;
+                    if method.property_get{return Err(crate::debug::diagnostic("Property Get must be read as a value"));}
                     if method.procedure.returns.is_none() {
                         return Err(crate::debug::diagnostic(format!("Sub {n} cannot return a value")));
                     }
