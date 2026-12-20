@@ -120,5 +120,5 @@ jobs:
           output="$(mktemp -d)"
           dotnet "$XPSCRIPT_REFERENCE_COMPILER" ast-compile "$source" -o "$output"
           dotnet "$output/Generated.dll" > "$output/actual"
-          printf 'CHILD\\n' > "$output/expected"
+          printf 'CHILD\n' > "$output/expected"
           diff -u "$output/expected" "$output/actual"
