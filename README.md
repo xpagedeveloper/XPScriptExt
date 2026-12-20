@@ -26,6 +26,8 @@ target/release/xpscriptext run examples/scalars.xps
 target/release/xpscriptext compile examples/scalars.xps -o /tmp/xps-ext-example
 ~~~
 
+For a Codex Linux environment, run `bash .codex/setup-rust.sh` from the repository root. The script installs stable Rust, Cargo, rustfmt, Clippy, Linux ARM cross-compilation targets, common Cortex-M targets and WebAssembly targets (`wasm32-unknown-unknown` and `wasm32-wasip1`). Cross-compilation still needs an appropriate linker or embedded toolchain, and this script does not add WASI SDK, `wasm-bindgen` or firmware flashing tools. The compiler's embedded and WebAssembly runtime support is not implemented yet; installing targets only prepares Rust for compiling compatible Rust crates and future XPScriptExt backends.
+
 GitHub Actions uses only Ubuntu for automated build, unit tests, native compile/run integration tests, and release smoke tests on branch pushes other than main. Merge only after the latest feature branch commit passes CI. Post-merge CI is not required.
 
 ## Windows PowerShell
