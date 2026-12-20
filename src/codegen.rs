@@ -547,6 +547,10 @@ fn class_method_body(body:&Block,class:&ClassDecl)->Result<Block,String> {
                 Stmt::CallMethod(root.clone(),path.clone(),args.iter().map(|arg|class_method_expr(arg,class)).collect()),
             Stmt::ParentCall(name,args)=>Stmt::ParentCall(name.clone(),args.iter().map(|arg|class_method_expr(arg,class)).collect()),
             Stmt::Print(value)=>Stmt::Print(class_method_expr(value,class)),
+            Stmt::Raise{number,description}=>Stmt::Raise{
+                number:class_method_expr(number,class),
+                description:description.as_ref().map(|value|class_method_expr(value,class)),
+            },
             Stmt::Call(name,args) if class.methods.iter().any(|method|method.procedure.name==*name) =>
                 Stmt::CallMethod("__self".into(),vec![name.clone()],args.iter().map(|arg|class_method_expr(arg,class)).collect()),
             Stmt::Call(name,args)=>Stmt::Call(name.clone(),args.iter().map(|arg|class_method_expr(arg,class)).collect()),
@@ -1417,7 +1421,7 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
             if scope.objects.contains_key(name){
                 // Class references are separate from scalar V values. Inspect without dereferencing.
                 return match n{
-                    "isobject"=>Ok("V::Bool(true)".into()),
+                    "isobject"=>Ok(format!("V::Bool({}.is_some())",scope.object_read(name))),
                     "isscalar"|"isarray"|"isnull"|"isempty"|"isunknown"|"isnumeric"|"isdate"=>Ok("V::Bool(false)".into()),
                     "typename"=>Ok(format!("V::Str({}.as_ref().map(|object|[{}][object_class(object)]).unwrap_or(\"OBJECT\").to_owned())",
                         scope.object_read(name),scope.classes.iter().map(|class|format!("{:?}",class.name.to_ascii_uppercase())).collect::<Vec<_>>().join(","))),
