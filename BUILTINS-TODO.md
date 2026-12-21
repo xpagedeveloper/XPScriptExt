@@ -11,7 +11,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `FullTrim` — initial implementation; parity verification pending
 - [ ] `InStr` — initial implementation; parity verification pending
 - [ ] `InStrB` — initial implementation; parity verification pending
-- [ ] `InStrBP` — pending
+- [x] `InStrBP` — initial character-start and byte-result implementation with positive/negative tests and docs. Uses the selected program charset rather than a host platform encoding; full parity remains pending.
 - [ ] `InStrC` — pending
 - [ ] `LCase` — initial implementation; parity verification pending
 - [ ] `Left` — initial implementation; parity verification pending
@@ -293,7 +293,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `FullTrim` — initial implementation; parity verification pending
 - [ ] `InStr` — initial implementation; parity verification pending
 - [ ] `InStrB` — initial implementation; parity verification pending
-- [ ] `InStrBP` — pending
+- [x] `InStrBP` — initial character-start and byte-result implementation with positive/negative tests and docs. Uses the selected program charset rather than a host platform encoding; full parity remains pending.
 - [ ] `InStrC` — pending
 - [ ] `LCase` — initial implementation; parity verification pending
 - [ ] `Left` — initial implementation; parity verification pending
