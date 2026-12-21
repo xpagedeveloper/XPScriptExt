@@ -237,6 +237,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
 
 
         "leftb" => V::Str(byte_slice(&encode_text(&text(a),PROGRAM_CHARSET), 0, byte_count(&args[1]))),
+        "leftbp" => V::Str(byte_prefix(&encode_text(&text(a),PROGRAM_CHARSET),PROGRAM_CHARSET,byte_count(&args[1]))),
         "rightb" => {
             let bytes=encode_text(&text(a),PROGRAM_CHARSET);
             let start=bytes.len().saturating_sub(byte_count(&args[1]));

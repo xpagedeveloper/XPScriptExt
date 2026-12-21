@@ -120,6 +120,7 @@ Current implemented functions and statements, with complete runnable programs an
 | [LCase](lcase.md) | `LCase(text)` | String | Convert text to lowercase. |
 | [Left](left.md) | `Left(text, count)` | String | Return leading text. |
 | [LeftB](leftb.md) | `LeftB(text, count)` | String | Return leading bytes in the program charset decoded as text. |
+| [LeftBP](leftbp.md) | `LeftBP(text, count)` | String | Return leading complete characters within a byte count in the program charset. |
 | [Len](len.md) | `Len(text)` | Integer | Count UTF-16 code units in scalar text. |
 | [LenB](lenb.md) | `LenB(text)` | Integer | Count bytes in the program charset in scalar text. |
 | [LSet](lset.md) | `LSet(text, width)` | String | Pad or truncate text on the right to a UTF-16 width. |

@@ -16,7 +16,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `LCase` — initial implementation; parity verification pending
 - [ ] `Left` — initial implementation; parity verification pending
 - [ ] `LeftB` — initial implementation; parity verification pending
-- [ ] `LeftBP` — pending
+- [x] `LeftBP` — initial complete-character byte-prefix behavior with positive/negative UTF-8 and UTF-16 tests and docs. Uses the selected program charset rather than host encoding; full parity remains pending.
 - [ ] `LeftC` — pending
 - [ ] `Len` — initial implementation; parity verification pending
 - [ ] `LenB` — initial implementation; parity verification pending
@@ -298,7 +298,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `LCase` — initial implementation; parity verification pending
 - [ ] `Left` — initial implementation; parity verification pending
 - [ ] `LeftB` — initial implementation; parity verification pending
-- [ ] `LeftBP` — pending
+- [x] `LeftBP` — initial complete-character byte-prefix behavior with positive/negative UTF-8 and UTF-16 tests and docs. Uses the selected program charset rather than host encoding; full parity remains pending.
 - [ ] `LeftC` — pending
 - [ ] `Len` — initial implementation; parity verification pending
 - [ ] `LenB` — initial implementation; parity verification pending

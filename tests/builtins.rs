@@ -26,6 +26,22 @@ fn instrc_searches_from_a_unicode_character_offset(){
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"3\n3\n3\n4\n0\n2\n");
 }
 #[test]
+fn leftbp_drops_characters_cut_by_the_byte_limit(){
+    let path=std::env::temp_dir().join(format!("xps-leftbp-utf8-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint LeftBP(\"åx\",1)\nPrint LeftBP(\"åx\",2)\nPrint LeftBP(\"åx\",3)\nPrint LeftBP(\"😀x\",3)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"\nå\nåx\n\n");
+
+    let path=std::env::temp_dir().join(format!("xps-leftbp-utf16-{}.xps",std::process::id()));
+    std::fs::write(&path,"Option Charset \"utf-16le\"\nSub Main()\nPrint LeftBP(\"😀x\",2)\nPrint LeftBP(\"😀x\",4)\nPrint LeftBP(\"😀x\",5)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"\n😀\n😀\n");
+}
+#[test]
 fn every_catalog_function_rejects_excess_arguments() {
     for b in xpscriptext::builtins::BUILTINS {
         let args = vec!["1"; b.max + 1].join(", ");
