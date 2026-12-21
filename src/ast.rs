@@ -80,6 +80,6 @@ pub struct ClassDecl { pub abstract_class:bool, pub base:Option<usize>, pub name
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ClassDispatch { Static, Virtual, Override, Final, Abstract }
 #[derive(Clone, Debug)]
-pub struct ClassMethod { pub public:bool, pub protected:bool, pub dispatch:ClassDispatch, pub property_get:bool, pub property_let:bool, pub procedure:Procedure }
+pub struct ClassMethod { pub public:bool, pub protected:bool, pub dispatch:ClassDispatch, pub property_get:bool, pub property_let:bool, pub property_set:bool, pub procedure:Procedure }
 #[derive(Clone, Debug)]
 pub struct Program { pub module_objects:Vec<(usize,String,usize)>, pub classes:Vec<ClassDecl>, pub records:Vec<RecordDecl>, pub module_variables: Vec<(usize, String, Ty, Option<Vec<(Expr,Expr)>>, bool)>, pub constants: Vec<(usize, String, Option<Ty>, Expr)>, pub procedures: Vec<Procedure>, pub charset: crate::charset::Charset, pub compare_no_case: bool }

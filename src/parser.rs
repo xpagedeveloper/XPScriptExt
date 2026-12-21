@@ -172,19 +172,23 @@ impl Parser {
                     return self.err("Class New and Delete methods must be parameterless Subs without dispatch modifiers");
                 }
                 if !names.insert(procedure.name.clone()) {return self.err("duplicate Class member");}
-                methods.push(ClassMethod{public,protected,dispatch,property_get:false,property_let:false,procedure});
+                methods.push(ClassMethod{public,protected,dispatch,property_get:false,property_let:false,property_set:false,procedure});
                 continue;
             }
             if matches!(self.peek(),Kind::Word(s) if s=="property") {
                 self.take();
-                let property_get=if self.word("get"){true}else if self.word("let"){false}else if self.word("set"){return self.err("Property Set is not supported yet");}else{return self.err("expected Property Get, Property Let or Property Set");};
+                let accessor=if self.word("get"){0}else if self.word("let"){1}else if self.word("set"){2}else{return self.err("expected Property Get, Property Let or Property Set");};
+                let property_get=accessor==0;
+                let property_set=accessor==2;
                 if dispatch!=ClassDispatch::Static{return self.err("Property accessor dispatch modifiers are not supported yet");}
                 let name=self.name()?;
                 if matches!(name.as_str(),"new"|"delete"){return self.err("Class lifecycle methods cannot be properties");}
                 if let Some(existing)=methods.iter().find(|method: &&ClassMethod| method.procedure.name==name){
-                    if (!existing.property_get&&!existing.property_let)
+                    if (!existing.property_get&&!existing.property_let&&!existing.property_set)
                         || (property_get&&existing.property_get)
-                        || (!property_get&&existing.property_let){return self.err("duplicate Class member");}
+                        || (!property_get&&!property_set&&existing.property_let)
+                        || (property_set&&(existing.property_set||existing.property_let))
+                        || (!property_get&&!property_set&&existing.property_set){return self.err("duplicate Class member");}
                 }else if !names.insert(name.clone()){return self.err("duplicate Class member");}
                 self.need_sym('(')?;
                 let (params,returns)=if property_get {
@@ -204,19 +208,27 @@ impl Parser {
                     if matches!(returns,Some(Ty::Record(_))){return self.err("Property Get currently returns scalar values only");}
                     (params,returns)
                 }else{
-                    if !self.word("byval"){return self.err("Property Let requires a ByVal value parameter");}
+                    if !self.word("byval"){return self.err(if property_set{"Property Set requires a ByVal Class reference parameter"}else{"Property Let requires a ByVal value parameter"});}
                     let value_name=self.name()?;
-                    let value_ty=self.ty()?;
-                    if matches!(value_ty,Ty::Record(_)){return self.err("Property Let currently supports scalar values only");}
-                    self.need_sym(')')?;
-                    (vec![Param{name:value_name,ty:value_ty,class_id:None,by_ref:false,array:false,list:false}],None)
+                    let class_id=self.class_type();
+                    if property_set {
+                        let Some(class_id)=class_id else{return self.err("Property Set parameter must be a Class reference");};
+                        self.need_sym(')')?;
+                        (vec![Param{name:value_name,ty:Ty::Variant,class_id:Some(class_id),by_ref:false,array:false,list:false}],None)
+                    } else {
+                        if class_id.is_some(){return self.err("Property Let currently supports scalar values only");}
+                        let value_ty=self.ty()?;
+                        if matches!(value_ty,Ty::Record(_)){return self.err("Property Let currently supports scalar values only");}
+                        self.need_sym(')')?;
+                        (vec![Param{name:value_name,ty:value_ty,class_id:None,by_ref:false,array:false,list:false}],None)
+                    }
                 };
                 self.eol()?;
                 let body=self.block(property_get)?;
                 self.need_word("end")?;
                 self.need_word("property")?;
                 self.eol()?;
-                methods.push(ClassMethod{public,protected,dispatch,property_get,property_let:!property_get,procedure:Procedure{
+                methods.push(ClassMethod{public,protected,dispatch,property_get,property_let:!property_get&&!property_set,property_set,procedure:Procedure{
                     name:name.clone(),spelling:name,params,returns,body,static_locals:false,
                 }});
                 continue;

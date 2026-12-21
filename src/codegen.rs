@@ -19,6 +19,8 @@ struct Scope {
     list_aliases:std::collections::HashSet<String>,
     module_names:std::collections::HashSet<String>,
 }
+#[derive(Clone, Copy)]
+enum ClassPropertyKind { Get, Let, Set }
 impl Scope {
     fn new()->Self{Self::default()}
     fn get(&self,n:&str)->Option<&Ty>{self.types.get(n)}
@@ -113,10 +115,10 @@ impl Scope {
             }
         }
     }
-    fn class_property(&self, mut id:usize, name:&str, getter:bool)->Result<(usize,&ClassMethod),String>{
+    fn class_property(&self, mut id:usize, name:&str, accessor:ClassPropertyKind)->Result<(usize,&ClassMethod),String>{
         loop {
             let class=&self.classes[id];
-            if let Some(method)=class.methods.iter().find(|method|method.procedure.name==name&&if getter{method.property_get}else{method.property_let}){
+            if let Some(method)=class.methods.iter().find(|method|method.procedure.name==name&&match accessor{ClassPropertyKind::Get=>method.property_get,ClassPropertyKind::Let=>method.property_let,ClassPropertyKind::Set=>method.property_set}){
                 if !self.class_member_accessible(id,method.public,method.protected){
                     return Err(crate::debug::diagnostic(format!("{} Class method {name}",if method.protected{"protected"}else{"private"})));
                 }
@@ -394,7 +396,7 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
         for method in &class.methods {
             if method.dispatch==ClassDispatch::Abstract {continue;}
             let p=&method.procedure;
-            let rust_name=if method.property_get{format!("get_{}",p.name)}else if method.property_let{format!("set_{}",p.name)}else{p.name.clone()};
+            let rust_name=if method.property_get{format!("get_{}",p.name)}else if method.property_let||method.property_set{format!("set_{}",p.name)}else{p.name.clone()};
             let mut parent_delete=Vec::new();
             parent_lifecycle_calls(&p.body,"delete",&mut parent_delete,false);
             if !parent_delete.is_empty(){return Err(crate::debug::diagnostic("Parent.Delete is invoked automatically"));}
@@ -820,6 +822,29 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             format!("let mut obj_{n}:Option<Rc<Vec<Slot>>>=None;")
         }
         Stmt::SetObject(n,source)=>{
+            if let Some((root,path))=n.split_once('.') {
+                let mut parts=path.split('.').map(str::to_owned).collect::<Vec<_>>();
+                if let Some(property)=parts.pop(){
+                    let receiver_path=if parts.is_empty(){root.to_owned()}else{format!("{root}.{}",parts.join("."))};
+                    if scope.objects.contains_key(root){
+                        let (class,receiver)=scope.reference_path(&receiver_path)?;
+                        match scope.class_property(class,&property,ClassPropertyKind::Set){
+                            Ok((owner,method))=>{
+                                let param=method.procedure.params.first().ok_or_else(||crate::debug::diagnostic("Property Set requires a Class reference parameter"))?;
+                                let Some(expected)=param.class_id else{return Err(crate::debug::diagnostic("Property Set requires a Class reference parameter"));};
+                                let value=match source{
+                                    ObjectSource::Nothing=>"None".to_owned(),
+                                    ObjectSource::Variable(other)=>{let (actual,value)=scope.reference_path(other)?;if !scope.class_assignable(expected,actual){return Err(crate::debug::diagnostic("incompatible Class assignment"));}value},
+                                    ObjectSource::New(name)=>{let actual=scope.classes.iter().position(|class|&class.name==name).filter(|&actual|scope.class_assignable(expected,actual)).ok_or_else(||crate::debug::diagnostic("incompatible Class assignment"))?;if scope.classes[actual].abstract_class{return Err(crate::debug::diagnostic("cannot instantiate an Abstract Class"));}let fields=scope.class_layout(actual).into_iter().map(|field|match &field.ty{ClassFieldType::Value(ty)=>format!("slot(default_value(T::{ty:?}))"),ClassFieldType::Reference(_)=>"slot(V::Empty)".to_owned()}).collect::<Vec<_>>();format!("{{let object=object_new_typed({actual},vec![{}]); construct_class_{actual}(Some(object.clone())); Some(object)}}",fields.join(","))}
+                                };
+                                return Ok(format!("class_{owner}_set_{property}(Some(object_required({receiver})),{value});"));
+                            }
+                            Err(error) if error.contains("private Class method")||error.contains("protected Class method")=>return Err(error),
+                            Err(_)=>{}
+                        }
+                    }
+                }
+            }
             let (id,_)=scope.reference_path(n)?;
             let value=match source{
                 ObjectSource::Nothing=>"None".to_owned(),
@@ -1190,7 +1215,7 @@ fn class_property_read(name:&str,path:&[String],scope:&Scope)->Result<Option<(St
     let property=path.last().unwrap();
     let receiver_path=if path.len()==1{name.to_owned()}else{format!("{name}.{}",path[..path.len()-1].join("."))};
     let (class,receiver)=scope.reference_path(&receiver_path)?;
-    let (owner,method)=match scope.class_property(class,property,true){
+    let (owner,method)=match scope.class_property(class,property,ClassPropertyKind::Get){
         Ok(member)=>(member.0,member.1),
         Err(error) if error.contains("private Class method")||error.contains("protected Class method")=>return Err(error),
         Err(_)=>return Ok(None),
@@ -1204,7 +1229,7 @@ fn class_property_call(name:&str,path:&[String],args:&[Expr],scope:&Scope,procs:
     let property=path.last().unwrap();
     let receiver_path=if path.len()==1{name.to_owned()}else{format!("{name}.{}",path[..path.len()-1].join("."))};
     let (class,receiver)=scope.reference_path(&receiver_path)?;
-    let (owner,method)=match scope.class_property(class,property,true){
+    let (owner,method)=match scope.class_property(class,property,ClassPropertyKind::Get){
         Ok(member)=>(member.0,member.1),
         Err(error) if error.contains("private Class method")||error.contains("protected Class method")=>return Err(error),
         Err(_)=>return Ok(None),
@@ -1226,10 +1251,10 @@ fn class_property_write(name:&str,path:&[String],value:&Expr,scope:&Scope,procs:
     let property=path.last().unwrap();
     let receiver_path=if path.len()==1{name.to_owned()}else{format!("{name}.{}",path[..path.len()-1].join("."))};
     let (class,receiver)=scope.reference_path(&receiver_path)?;
-    let (owner,method)=match scope.class_property(class,property,false){
+    let (owner,method)=match scope.class_property(class,property,ClassPropertyKind::Let){
         Ok(member)=>(member.0,member.1),
         Err(error) if error.contains("private Class method")||error.contains("protected Class method")=>return Err(error),
-        Err(_)=>return if scope.class_property(class,property,true).is_ok(){Err(crate::debug::diagnostic("Property Get is read-only"))}else{Ok(None)},
+        Err(_)=>return if scope.class_property(class,property,ClassPropertyKind::Get).is_ok(){Err(crate::debug::diagnostic("Property Get is read-only"))}else{Ok(None)},
     };
     let param=method.procedure.params.first().ok_or_else(||crate::debug::diagnostic("Property Let requires a value parameter"))?;
     check_record_assignment(param.ty,value,scope,procs)?;
