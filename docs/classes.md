@@ -83,7 +83,7 @@ Property Let/Set, ByRef object slots and graph-aware ByVal cloning are separate 
 
 Class Sub methods support scalar ByVal and ByRef arguments, access to private fields, direct and chained receiver calls, and calls to private methods on the same instance. Supported structured control flow includes If, While, Do, For and Select Case. ByRef aliases the caller's scalar Slot. ByVal copies the scalar value. Class reference fields may be allocated, cleared, accessed and used as method receivers from instance methods. Calling a method through Nothing raises script error 91.
 
-Class Functions support scalar return values. Scalar Property Get supports zero or more ByVal scalar arguments. Zero-argument scalar Property Get can pair with Property Let; Property Set accepts one ByVal Class reference and supports `Set object.Property = reference`, `Nothing`, or `New Class`. Indexed Property Let remains pending. Parameterless constructors and destructors are implemented with native positive and negative regression coverage; reference and non-Linux verification remain pending. Graph-aware ByVal Class parameters passed Linux native regression verification in PR #82. Class method control flow requiring CFG lowering (GoTo, GoSub, Resume and error handlers) remains unsupported.
+Class Functions support scalar return values. Scalar Property Get supports zero or more ByVal scalar arguments. Property Let can pair with a Property Get using matching ByVal scalar index parameters followed by one ByVal scalar value. Indexed access uses `object.Property(index) = value`; zero-index access uses `object.Property = value`. Property Set accepts one ByVal Class reference and supports `Set object.Property = reference`, `Nothing`, or `New Class`. Parameterless constructors and destructors are implemented with native positive and negative regression coverage; reference and non-Linux verification remain pending. Graph-aware ByVal Class parameters passed Linux native regression verification in PR #82. Class method control flow requiring CFG lowering (GoTo, GoSub, Resume and error handlers) remains unsupported.
 
 ## Read-only Property Get
 
@@ -108,7 +108,29 @@ Sub Main()
 End Sub
 ```
 
-Expected output: `0` followed by `42`. Indexed `Property Let`, virtual accessors and XPscript parity remain pending.
+Expected output: `0` followed by `42`. Virtual accessors and XPscript parity remain pending.
+
+Indexed scalar properties use matching index signatures:
+
+```vb
+Class Table
+    Private First As Long
+    Public Property Get At(ByVal index As Long) As Long
+        At = First
+    End Property
+    Public Property Let At(ByVal index As Long, ByVal newValue As Long)
+        First = newValue
+    End Property
+End Class
+Sub Main()
+    Dim table As Table
+    Set table = New Table
+    table.At(1) = 42
+    Print table.At(1)
+End Sub
+```
+
+Expected output: `42`.
 
 Scalar `Property Get` accessors may also accept ByVal scalar arguments:
 

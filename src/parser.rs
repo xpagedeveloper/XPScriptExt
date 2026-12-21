@@ -208,19 +208,29 @@ impl Parser {
                     if matches!(returns,Some(Ty::Record(_))){return self.err("Property Get currently returns scalar values only");}
                     (params,returns)
                 }else{
-                    if !self.word("byval"){return self.err(if property_set{"Property Set requires a ByVal Class reference parameter"}else{"Property Let requires a ByVal value parameter"});}
-                    let value_name=self.name()?;
-                    let class_id=self.class_type();
                     if property_set {
+                        if !self.word("byval"){return self.err("Property Set requires a ByVal Class reference parameter");}
+                        let value_name=self.name()?;
+                        let class_id=self.class_type();
                         let Some(class_id)=class_id else{return self.err("Property Set parameter must be a Class reference");};
                         self.need_sym(')')?;
                         (vec![Param{name:value_name,ty:Ty::Variant,class_id:Some(class_id),by_ref:false,array:false,list:false}],None)
                     } else {
-                        if class_id.is_some(){return self.err("Property Let currently supports scalar values only");}
-                        let value_ty=self.ty()?;
+                        let mut params=Vec::new();
+                        loop {
+                            if !self.word("byval"){return self.err(if params.is_empty(){"Property Let requires a ByVal value parameter"}else{"Property Let parameters must be ByVal scalar values"});}
+                            let param_name=self.name()?;
+                            let param_ty=self.ty()?;
+                            if matches!(param_ty,Ty::Record(_)){return self.err("Property Let parameters must be scalar values");}
+                            params.push(Param{name:param_name,ty:param_ty,class_id:None,by_ref:false,array:false,list:false});
+                            if self.sym(')'){break;}
+                            self.need_sym(',')?;
+                        }
+                        let Some(value_param)=params.pop() else{return self.err("Property Let requires a ByVal value parameter");};
+                        let value_ty=value_param.ty;
                         if matches!(value_ty,Ty::Record(_)){return self.err("Property Let currently supports scalar values only");}
-                        self.need_sym(')')?;
-                        (vec![Param{name:value_name,ty:value_ty,class_id:None,by_ref:false,array:false,list:false}],None)
+                        params.push(value_param);
+                        (params,None)
                     }
                 };
                 self.eol()?;
@@ -249,9 +259,9 @@ impl Parser {
         }
         for setter in methods.iter().filter(|method|method.property_let){
             let Some(getter)=methods.iter().find(|method|method.property_get&&method.procedure.name==setter.procedure.name)else{return self.err("Property Let requires a matching Property Get");};
-            if !getter.procedure.params.is_empty(){return self.err("Property Let cannot pair with parameterized Property Get yet");}
+            if getter.procedure.params.iter().map(|param|param.ty).collect::<Vec<_>>()!=setter.procedure.params.iter().take(setter.procedure.params.len().saturating_sub(1)).map(|param|param.ty).collect::<Vec<_>>(){return self.err("Property accessor index signature mismatch");}
             if setter.public!=getter.public||setter.protected!=getter.protected{return self.err("Property accessor visibility mismatch");}
-            if getter.procedure.returns!=setter.procedure.params.first().map(|param|param.ty){return self.err("Property accessor type mismatch");}
+            if getter.procedure.returns!=setter.procedure.params.last().map(|param|param.ty){return self.err("Property accessor type mismatch");}
         }
         self.need_word("class")?;
         self.eol()?;
