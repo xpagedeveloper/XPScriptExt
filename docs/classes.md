@@ -85,7 +85,7 @@ Class Sub methods support scalar ByVal and ByRef arguments, access to private fi
 
 Class Functions support scalar return values. Scalar Property Get supports zero or more ByVal scalar arguments. Property Let can pair with a Property Get using matching ByVal scalar index parameters followed by one ByVal scalar value. Indexed access uses `object.Property(index) = value`; zero-index access uses `object.Property = value`. Property Set accepts one ByVal Class reference and supports `Set object.Property = reference`, `Nothing`, or `New Class`. Parameterless constructors and destructors are implemented with native positive and negative regression coverage; reference and non-Linux verification remain pending. Graph-aware ByVal Class parameters passed Linux native regression verification in PR #82. Class method control flow requiring CFG lowering (GoTo, GoSub, Resume and error handlers) remains unsupported.
 
-## Read-only Property Get
+## Scalar Property Get and Let
 
 Declare a scalar, zero-argument `Property Get` to expose a computed value with property syntax. Pair it with `Property Let Name(ByVal value As Type)` to support assignment; getter and setter must have matching types and visibility. Accessors follow Class inheritance. Call syntax, mismatched accessors, and unsupported setter forms are rejected.
 
@@ -108,7 +108,9 @@ Sub Main()
 End Sub
 ```
 
-Expected output: `0` followed by `42`. Virtual accessors and XPscript parity remain pending.
+Expected output: `0` followed by `42`.
+
+Declare paired accessors as `Public Virtual Property Get` and `Public Virtual Property Let`, then use `Public Override Property Get/Let` in a descendant. Calls through a base reference dispatch both reads and writes to the concrete class. Paired accessors must use the same dispatch modifier, visibility, index types and value type. Invalid override signatures are rejected. This feature has native positive and negative regression coverage; XPscript reference and non-Linux verification remain pending.
 
 Indexed scalar properties use matching index signatures:
 

@@ -156,9 +156,9 @@ impl Parser {
             if !public && !protected && !self.word("private"){return self.err("expected Public, Protected or Private Class field");}
             let dispatch=if self.word("virtual"){ClassDispatch::Virtual}else if self.word("override"){ClassDispatch::Override}else if self.word("final"){ClassDispatch::Final}else if self.word("abstract"){ClassDispatch::Abstract}else{ClassDispatch::Static};
             if dispatch!=ClassDispatch::Static {
-                if !public && !protected{return self.err("Virtual, Override, Final and Abstract methods require Public or Protected visibility");}
-                if !matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function")){
-                    return self.err("Virtual, Override, Final and Abstract require a Class method");
+                if !public && !protected{return self.err("Virtual, Override, Final and Abstract members require Public or Protected visibility");}
+                if !matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function"|"property")){
+                    return self.err("Virtual, Override, Final and Abstract require a Class method or property");
                 }
             }
             if matches!(self.peek(),Kind::Word(s) if matches!(s.as_str(),"sub"|"function")) {
@@ -180,7 +180,7 @@ impl Parser {
                 let accessor=if self.word("get"){0}else if self.word("let"){1}else if self.word("set"){2}else{return self.err("expected Property Get, Property Let or Property Set");};
                 let property_get=accessor==0;
                 let property_set=accessor==2;
-                if dispatch!=ClassDispatch::Static{return self.err("Property accessor dispatch modifiers are not supported yet");}
+                if dispatch==ClassDispatch::Abstract{return self.err("Abstract Property accessors are not supported yet");}
                 let name=self.name()?;
                 if matches!(name.as_str(),"new"|"delete"){return self.err("Class lifecycle methods cannot be properties");}
                 if let Some(existing)=methods.iter().find(|method: &&ClassMethod| method.procedure.name==name){
@@ -261,6 +261,7 @@ impl Parser {
             let Some(getter)=methods.iter().find(|method|method.property_get&&method.procedure.name==setter.procedure.name)else{return self.err("Property Let requires a matching Property Get");};
             if getter.procedure.params.iter().map(|param|param.ty).collect::<Vec<_>>()!=setter.procedure.params.iter().take(setter.procedure.params.len().saturating_sub(1)).map(|param|param.ty).collect::<Vec<_>>(){return self.err("Property accessor index signature mismatch");}
             if setter.public!=getter.public||setter.protected!=getter.protected{return self.err("Property accessor visibility mismatch");}
+            if setter.dispatch!=getter.dispatch{return self.err("Property accessor dispatch mismatch");}
             if getter.procedure.returns!=setter.procedure.params.last().map(|param|param.ty){return self.err("Property accessor type mismatch");}
         }
         self.need_word("class")?;
@@ -378,10 +379,11 @@ impl Parser {
                     if ancestor.fields.iter().any(|f|&f.name==name){
                         return self.err("duplicate inherited Class member");
                     }
-                    if let Some(parent)=ancestor.methods.iter().find(|m|&m.procedure.name==name){
+                    if let Some(parent)=ancestor.methods.iter().find(|m|&m.procedure.name==name && (m.property_get==method.property_get && m.property_let==method.property_let && m.property_set==method.property_set)){
                         inherited=Some(parent);
                         break;
                     }
+                    if ancestor.methods.iter().any(|m|&m.procedure.name==name){return self.err("duplicate inherited Class member");}
                     current=ancestor.base;
                 }
                 if matches!(method.dispatch,ClassDispatch::Override|ClassDispatch::Final) {

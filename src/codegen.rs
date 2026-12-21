@@ -21,6 +21,11 @@ struct Scope {
 }
 #[derive(Clone, Copy)]
 enum ClassPropertyKind { Get, Let, Set }
+fn class_property_fn(owner:usize, method:&ClassMethod, accessor:ClassPropertyKind)->String{
+    let name=&method.procedure.name;
+    if method.dispatch==ClassDispatch::Static{return format!("class_{owner}_{}_{}",match accessor{ClassPropertyKind::Get=>"get",ClassPropertyKind::Let|ClassPropertyKind::Set=>"set"},name);}
+    format!("dispatch_{owner}_{}_{}",match accessor{ClassPropertyKind::Get=>"get",ClassPropertyKind::Let=>"let",ClassPropertyKind::Set=>"set"},name)
+}
 impl Scope {
     fn new()->Self{Self::default()}
     fn get(&self,n:&str)->Option<&Ty>{self.types.get(n)}
@@ -128,6 +133,13 @@ impl Scope {
                 Some(base)=>id=base,
                 None=>return Err(crate::debug::diagnostic(format!("unknown Class property {name}"))),
             }
+        }
+    }
+    fn class_property_owner(&self, mut id:usize, name:&str, accessor:ClassPropertyKind)->Option<usize>{
+        loop {
+            let class=&self.classes[id];
+            if class.methods.iter().any(|method|method.procedure.name==name&&match accessor{ClassPropertyKind::Get=>method.property_get,ClassPropertyKind::Let=>method.property_let,ClassPropertyKind::Set=>method.property_set}){return Some(id);}
+            id=class.base?;
         }
     }
     fn class_field_count(&self, mut id:usize)->usize {
@@ -469,6 +481,21 @@ pub(crate) fn generate_with_sources(program:&Program,files:&[crate::source::Sour
             if method.dispatch==ClassDispatch::Static {continue;}
             let p=&method.procedure;
             let name=&p.name;
+            let accessor=if method.property_get{Some((ClassPropertyKind::Get,"get"))}else if method.property_let{Some((ClassPropertyKind::Let,"let"))}else if method.property_set{Some((ClassPropertyKind::Set,"set"))}else{None};
+            if let Some((kind,tag))=accessor {
+                let params=p.params.iter().enumerate().map(|(i,param)|format!(", arg_{i}: {}",if param.class_id.is_some(){"Option<ClassObject>"}else{"Slot"})).collect::<String>();
+                let args=(0..p.params.len()).map(|i|format!(", arg_{i}")).collect::<String>();
+                let ret=if p.returns.is_some(){" -> V"}else{""};
+                writeln!(out,"fn dispatch_{owner}_{tag}_{name}(receiver:Option<ClassObject>{params}){ret} {{ let object=object_required(receiver); match object_class(&object) {{").unwrap();
+                for (actual,actual_class) in program.classes.iter().enumerate(){
+                    if actual_class.abstract_class||!module_scope.class_assignable(owner,actual){continue;}
+                    let target=module_scope.class_property_owner(actual,name,kind).expect("validated virtual property ancestry");
+                    let target_method=program.classes[target].methods.iter().find(|candidate|candidate.procedure.name==*name&&match kind{ClassPropertyKind::Get=>candidate.property_get,ClassPropertyKind::Let=>candidate.property_let,ClassPropertyKind::Set=>candidate.property_set}).expect("resolved virtual accessor");
+                    writeln!(out,"{actual} => class_{target}_{}_{}(Some(object){args}),",if target_method.property_get{"get"}else{"set"},name).unwrap();
+                }
+                writeln!(out,"_ => unreachable!(\"invalid virtual Class receiver\"), }} }}").unwrap();
+                continue;
+            }
             let params=p.params.iter().enumerate().map(|(i,param)|
                 format!(", arg_{i}: {}",if param.class_id.is_some(){"Option<ClassObject>"}else{"Slot"})
             ).collect::<String>();
@@ -837,7 +864,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                                     ObjectSource::Variable(other)=>{let (actual,value)=scope.reference_path(other)?;if !scope.class_assignable(expected,actual){return Err(crate::debug::diagnostic("incompatible Class assignment"));}value},
                                     ObjectSource::New(name)=>{let actual=scope.classes.iter().position(|class|&class.name==name).filter(|&actual|scope.class_assignable(expected,actual)).ok_or_else(||crate::debug::diagnostic("incompatible Class assignment"))?;if scope.classes[actual].abstract_class{return Err(crate::debug::diagnostic("cannot instantiate an Abstract Class"));}let fields=scope.class_layout(actual).into_iter().map(|field|match &field.ty{ClassFieldType::Value(ty)=>format!("slot(default_value(T::{ty:?}))"),ClassFieldType::Reference(_)=>"slot(V::Empty)".to_owned()}).collect::<Vec<_>>();format!("{{let object=object_new_typed({actual},vec![{}]); construct_class_{actual}(Some(object.clone())); Some(object)}}",fields.join(","))}
                                 };
-                                return Ok(format!("class_{owner}_set_{property}(Some(object_required({receiver})),{value});"));
+                                return Ok(format!("{}(Some(object_required({receiver})),{value});",class_property_fn(owner,method,ClassPropertyKind::Set)));
                             }
                             Err(error) if error.contains("private Class method")||error.contains("protected Class method")=>return Err(error),
                             Err(_)=>{}
@@ -964,7 +991,7 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
                         if value_param.ty!=Ty::Variant&&matches!(e,Expr::Null){return Err(crate::debug::diagnostic("Null requires a Variant Property Let target"));}
                         let code=if value_param.ty==Ty::Currency{currency_expr(e,scope,procs)?}else{expr_mode(e,scope,procs,value_param.ty==Ty::Variant)?};
                         args.push_str(&format!(",slot(assign_value(T::{:?},{code}))",value_param.ty));
-                        return Ok(format!("class_{owner}_set_{property}({args});"));
+                        return Ok(format!("{}({args});",class_property_fn(owner,method,ClassPropertyKind::Let)));
                     }
                     Err(error) if error.contains("private Class method")||error.contains("protected Class method")=>return Err(error),
                     Err(_)=>{}
@@ -1248,7 +1275,7 @@ fn class_property_read(name:&str,path:&[String],scope:&Scope)->Result<Option<(St
     };
     if !method.procedure.params.is_empty(){return Err(crate::debug::diagnostic("Property Get requires arguments"));}
     let ty=method.procedure.returns.ok_or_else(||crate::debug::diagnostic("Property Get requires a return type"))?;
-    Ok(Some((format!("class_{owner}_get_{property}(Some(object_required({receiver})))"),ty)))
+    Ok(Some((format!("{}(Some(object_required({receiver})))",class_property_fn(owner,method,ClassPropertyKind::Get)),ty)))
 }
 fn class_property_call(name:&str,path:&[String],args:&[Expr],scope:&Scope,procs:&Procs<'_>)->Result<Option<(String,Ty)>,String>{
     if !scope.objects.contains_key(name)||path.is_empty(){return Ok(None);}
@@ -1261,7 +1288,7 @@ fn class_property_call(name:&str,path:&[String],args:&[Expr],scope:&Scope,procs:
         Err(_)=>return Ok(None),
     };
     if method.procedure.params.len()!=args.len(){return Err(crate::debug::diagnostic(format!("wrong argument count for Property Get {property}")));}
-    let mut generated=format!("class_{owner}_get_{property}(Some(object_required({receiver}))");
+    let mut generated=format!("{}(Some(object_required({receiver}))",class_property_fn(owner,method,ClassPropertyKind::Get));
     for (param,arg) in method.procedure.params.iter().zip(args){
         check_record_assignment(param.ty,arg,scope,procs)?;
         if param.ty!=Ty::Variant&&matches!(arg,Expr::Null){return Err(crate::debug::diagnostic("Null requires a Variant Property Get argument"));}
@@ -1286,7 +1313,7 @@ fn class_property_write(name:&str,path:&[String],value:&Expr,scope:&Scope,procs:
     check_record_assignment(param.ty,value,scope,procs)?;
     if param.ty!=Ty::Variant&&matches!(value,Expr::Null){return Err(crate::debug::diagnostic("Null requires a Variant Property Let target"));}
     let code=if param.ty==Ty::Currency{currency_expr(value,scope,procs)?}else{expr_mode(value,scope,procs,param.ty==Ty::Variant)?};
-    Ok(Some(format!("class_{owner}_set_{property}(Some(object_required({receiver})),slot(assign_value(T::{:?},{code})));",param.ty)))
+    Ok(Some(format!("{}(Some(object_required({receiver})),slot(assign_value(T::{:?},{code})));",class_property_fn(owner,method,ClassPropertyKind::Let),param.ty)))
 }
 fn dynamic(e: &Expr, scope: &Scope, procs: &Procs<'_>) -> bool {
     match e {
