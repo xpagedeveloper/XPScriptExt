@@ -248,6 +248,16 @@ fn builtin(name: &str, args: Vec<V>) -> V {
                 else {hay[start..].windows(needle.len()).position(|w|w==needle.as_slice()).map(|p|start+p)};
             V::Integer(found.map(|p|i32::try_from(p+1).unwrap_or_else(|_|script_error(6,"Integer overflow"))).unwrap_or(0))
         }
+        "instrbp" => {
+            let (start,s,n)=if args.len()==2 {(0,text(a),text(&args[1]))}
+                else {(byte_count(a).saturating_sub(1),text(&args[1]),text(&args[2]))};
+            let Some((char_start,_))=s.char_indices().nth(start) else {return V::Integer(0)};
+            let hay=encode_text(&s,PROGRAM_CHARSET); let needle=encode_text(&n,PROGRAM_CHARSET);
+            let byte_start=encode_text(&s[..char_start],PROGRAM_CHARSET).len();
+            if needle.is_empty(){return V::Integer(i32::try_from(start+1).unwrap_or_else(|_|script_error(6,"Integer overflow")));}
+            let found=hay[byte_start..].windows(needle.len()).position(|w|w==needle.as_slice()).map(|p|byte_start+p);
+            V::Integer(found.map(|p|i32::try_from(p+1).unwrap_or_else(|_|script_error(6,"Integer overflow"))).unwrap_or(0))
+        }
         "strconv" => {
             let s=text(a);
             let mode=match &args[1] {

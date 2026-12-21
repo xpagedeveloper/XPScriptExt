@@ -8,6 +8,15 @@ fn builtin_native_regression() {
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"), include_str!("builtins.expected").replace("\r\n","\n"));
 }
 #[test]
+fn instrbp_uses_character_start_and_returns_program_charset_byte_position(){
+    let path=std::env::temp_dir().join(format!("xps-instrbp-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint InStrBP(\"ABCDE\",\"CD\")\nPrint InStrBP(\"åx\",\"x\")\nPrint InStrBP(3,\"åbX\",\"b\")\nPrint InStrB(3,\"åbX\",\"b\")\nPrint InStrBP(2,\"åx\",\"\")\nPrint InStrBP(99,\"abc\",\"b\")\nPrint InStrBP(\"\",\"\")\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"3\n3\n0\n3\n2\n0\n0\n");
+}
+#[test]
 fn every_catalog_function_rejects_excess_arguments() {
     for b in xpscriptext::builtins::BUILTINS {
         let args = vec!["1"; b.max + 1].join(", ");

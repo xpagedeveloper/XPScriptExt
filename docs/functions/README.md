@@ -115,6 +115,7 @@ Current implemented functions and statements, with complete runnable programs an
 | [FullTrim](fulltrim.md) | `FullTrim(text)` | String | Collapse whitespace in scalar text. |
 | [InStr](instr.md) | `InStr([start,] text, find [, compare])` | Integer | Return a one-based match position or zero. |
 | [InStrB](instrb.md) | `InStrB([start,] text, find)` | Integer | Return a one-based byte match position in the program charset or zero. |
+| [InStrBP](instrbp.md) | `InStrBP([start,] text, find)` | Integer | Search from a character position and return a one-based byte match position in the program charset. |
 | [LCase](lcase.md) | `LCase(text)` | String | Convert text to lowercase. |
 | [Left](left.md) | `Left(text, count)` | String | Return leading text. |
 | [LeftB](leftb.md) | `LeftB(text, count)` | String | Return leading bytes in the program charset decoded as text. |
