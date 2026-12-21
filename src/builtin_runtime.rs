@@ -192,6 +192,14 @@ fn builtin(name: &str, args: Vec<V>) -> V {
             if start>h.len(){script_error(5,"InStr start out of range");}
             V::Integer(find_units(&h,&n,start,compare_mode(mode)).map(|i|i32::try_from(i+1).unwrap_or_else(|_|script_error(6,"Integer overflow"))).unwrap_or(0))
         }
+        "instrc" => {
+            let start=byte_count(a).saturating_sub(1);
+            let hay=text(&args[1]).chars().collect::<Vec<_>>();
+            let needle=text(&args[2]).chars().collect::<Vec<_>>();
+            if start>=hay.len(){return V::Integer(0);}
+            if needle.is_empty(){return V::Integer(i32::try_from(start+1).unwrap_or_else(|_|script_error(6,"Integer overflow")));}
+            V::Integer(hay[start..].windows(needle.len()).position(|w|w==needle.as_slice()).map(|p|i32::try_from(start+p+1).unwrap_or_else(|_|script_error(6,"Integer overflow"))).unwrap_or(0))
+        }
         "strcompare" | "strcomp" => {
             let ci=compare_mode(args.get(2));
             let x=text(a); let y=text(&args[1]);

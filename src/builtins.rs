@@ -70,6 +70,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "MidB", min: 2, max: 3, parameters: "text, start [, count]", returns: "String", description: "Return text from a one-based byte offset in the program charset.", section: "string", conversion: None },
     Builtin { name: "InStrB", min: 2, max: 3, parameters: "[start,] text, find", returns: "Integer", description: "Return a one-based byte match position in the program charset or zero.", section: "string", conversion: None },
     Builtin { name: "InStrBP", min: 2, max: 3, parameters: "[start,] text, find", returns: "Integer", description: "Return a one-based byte match position in the program charset, starting at a character position.", section: "string", conversion: None },
+    Builtin { name: "InStrC", min: 3, max: 3, parameters: "start, text, find", returns: "Integer", description: "Return a one-based Unicode character match position from a one-based start.", section: "string", conversion: None },
     Builtin { name: "StrConv", min: 2, max: 2, parameters: "text, conversion", returns: "String", description: "Convert text to upper, lower or proper case.", section: "string", conversion: None },
     Builtin { name: "LSet", min: 2, max: 2, parameters: "text, width", returns: "String", description: "Pad or truncate text on the right to a UTF-16 width.", section: "string", conversion: None },
     Builtin { name: "RSet", min: 2, max: 2, parameters: "text, width", returns: "String", description: "Pad or truncate text on the left to a UTF-16 width.", section: "string", conversion: None },
