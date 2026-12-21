@@ -172,11 +172,33 @@ fn property_let_requires_matching_get_signature_and_visibility(){
     for (accessors,expected) in [
         ("Public Property Get Value() As Long\nValue = 0\nEnd Property\nPublic Property Let Value(ByVal newValue As String)\nEnd Property", "Property accessor type mismatch"),
         ("Public Property Get Value() As Long\nValue = 0\nEnd Property\nProtected Property Let Value(ByVal newValue As Long)\nEnd Property", "Property accessor visibility mismatch"),
-        ("Public Property Get Value(ByVal index As Long) As Long\nValue = index\nEnd Property\nPublic Property Let Value(ByVal newValue As Long)\nEnd Property", "Property Let cannot pair with parameterized Property Get"),
+        ("Public Property Get Value(ByVal index As Long) As Long\nValue = index\nEnd Property\nPublic Property Let Value(ByVal newValue As Long)\nEnd Property", "Property accessor index signature mismatch"),
     ]{
         let err=xpscriptext::compile(&format!("Class Counter\n{accessors}\nEnd Class\nSub Main()\nEnd Sub\n")).unwrap_err();
         assert!(err.to_lowercase().contains(&expected.to_lowercase()),"{err}");
     }
+}
+
+#[test]
+fn indexed_property_let_reads_and_writes_by_index(){
+    let source="Class Table\nPrivate First As Long\nPrivate Second As Long\nPublic Property Get At(ByVal index As Long) As Long\nIf index = 1 Then\nAt = First\nElse\nAt = Second\nEnd If\nEnd Property\nPublic Property Let At(ByVal index As Long, ByVal newValue As Long)\nIf index = 1 Then\nFirst = newValue\nElse\nSecond = newValue\nEnd If\nEnd Property\nEnd Class\nSub Main()\nDim table As Table\nSet table = New Table\nPrint table.At(1)\ntable.At(1) = 42\ntable.At(2) = 7\nPrint table.At(1)\nPrint table.At(2)\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-class-indexed-property-let-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"0\n42\n7\n");
+}
+
+#[test]
+fn indexed_property_let_rejects_mismatched_indices(){
+    for declaration in ["Public Property Let At(ByVal newValue As Long)","Public Property Let At(ByVal row As Long, ByVal column As Long, ByVal newValue As Long)"]{
+        let source=format!("Class Table\nPublic Property Get At(ByVal index As Long) As Long\nAt = index\nEnd Property\n{declaration}\nEnd Property\nEnd Class\nSub Main()\nEnd Sub\n");
+        assert!(xpscriptext::compile(&source).unwrap_err().contains("Property accessor index signature mismatch"));
+    }
+    let source="Class Table\nPublic Property Get At(ByVal index As Long) As Long\nAt = index\nEnd Property\nPublic Property Let At(ByVal index As Long, ByVal newValue As Long)\nEnd Property\nEnd Class\nSub Main()\nDim table As Table\nSet table = New Table\ntable.At(1, 2) = 3\nEnd Sub\n";
+    let err=xpscriptext::compile(source).unwrap_err();
+    assert!(err.to_lowercase().contains("wrong argument count for property let at"),"{err}");
 }
 
 #[test]

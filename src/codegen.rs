@@ -944,6 +944,32 @@ fn statement(stmt: &Stmt, line: usize, p: &Procedure, scope: &mut Scope, procs: 
             format!("put(&{slot},T::{ty:?},{value});")
         }
         Stmt::MemberArrayAssign(name,path,subscripts,e)=>{
+            if scope.objects.contains_key(name)&&!path.is_empty(){
+                let property=path.last().unwrap();
+                let receiver_path=if path.len()==1{name.clone()}else{format!("{name}.{}",path[..path.len()-1].join("."))};
+                let (class,receiver)=scope.reference_path(&receiver_path)?;
+                match scope.class_property(class,property,ClassPropertyKind::Let){
+                    Ok((owner,method))=>{
+                        let index_count=method.procedure.params.len().saturating_sub(1);
+                        if index_count!=subscripts.len(){return Err(crate::debug::diagnostic(format!("wrong argument count for Property Let {property}")));}
+                        let mut args=format!("Some(object_required({receiver}))");
+                        for (param,arg) in method.procedure.params[..index_count].iter().zip(subscripts){
+                            check_record_assignment(param.ty,arg,scope,procs)?;
+                            if param.ty!=Ty::Variant&&matches!(arg,Expr::Null){return Err(crate::debug::diagnostic("Null requires a Variant Property Let argument"));}
+                            let code=if param.ty==Ty::Currency{currency_expr(arg,scope,procs)?}else{expr_mode(arg,scope,procs,param.ty==Ty::Variant)?};
+                            args.push_str(&format!(",slot(assign_value(T::{:?},{code}))",param.ty));
+                        }
+                        let value_param=method.procedure.params.last().ok_or_else(||crate::debug::diagnostic("Property Let requires a value parameter"))?;
+                        check_record_assignment(value_param.ty,e,scope,procs)?;
+                        if value_param.ty!=Ty::Variant&&matches!(e,Expr::Null){return Err(crate::debug::diagnostic("Null requires a Variant Property Let target"));}
+                        let code=if value_param.ty==Ty::Currency{currency_expr(e,scope,procs)?}else{expr_mode(e,scope,procs,value_param.ty==Ty::Variant)?};
+                        args.push_str(&format!(",slot(assign_value(T::{:?},{code}))",value_param.ty));
+                        return Ok(format!("class_{owner}_set_{property}({args});"));
+                    }
+                    Err(error) if error.contains("private Class method")||error.contains("protected Class method")=>return Err(error),
+                    Err(_)=>{}
+                }
+            }
             let (indices,ty)=scope.array_member(name,path)?;
             check_record_assignment(ty,e,scope,procs)?;
             if ty!=Ty::Variant&&matches!(e,Expr::Null){return Err(crate::debug::diagnostic("Null requires a Variant target"));}
