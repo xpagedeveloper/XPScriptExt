@@ -1,6 +1,6 @@
 # InStrBP
 
-Search for text beginning at an optional character position and return the one-based byte position of the match in the program charset, or zero.
+Return a one-based byte match position in the program charset, starting at a character position. Return zero when no match is found.
 
 ## Syntax
 
