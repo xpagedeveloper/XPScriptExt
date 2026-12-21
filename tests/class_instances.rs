@@ -781,6 +781,29 @@ fn abstract_function_uses_protected_virtual_hook(){
     assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"42\n");
 }
+
+#[test]
+fn virtual_property_accessors_dispatch_to_concrete_class(){
+    let source="Class Base\nPublic Value As Long\nPublic Virtual Property Get Score() As Long\nScore = Value\nEnd Property\nPublic Virtual Property Let Score(ByVal amount As Long)\nValue = amount\nEnd Property\nEnd Class\nClass Child Extend Base\nPublic Override Property Get Score() As Long\nScore = Value + 1\nEnd Property\nPublic Override Property Let Score(ByVal amount As Long)\nValue = amount + 10\nEnd Property\nEnd Class\nSub Main()\nDim item As Base\nSet item = New Child\nitem.Score = 31\nPrint item.Score\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-virtual-property-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"42\n");
+}
+
+#[test]
+fn virtual_property_accessors_reject_bad_overrides(){
+    for (declaration,expected) in [
+        ("Public Override Property Get Score() As String\nScore = \"x\"\nEnd Property","Override signature mismatch"),
+        ("Public Override Property Get Score() As Long\nScore = 1\nEnd Property\nPublic Override Property Let Score(ByVal amount As String)\nEnd Property","Property accessor type mismatch"),
+    ]{
+        let source=format!("Class Base\nPublic Virtual Property Get Score() As Long\nScore = 1\nEnd Property\nPublic Virtual Property Let Score(ByVal amount As Long)\nEnd Property\nEnd Class\nClass Child Extend Base\n{declaration}\nEnd Class\nSub Main()\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected),"{err}");
+    }
+}
 #[test]
 fn abstract_override_rejects_signature_and_visibility_changes(){
     for (declaration,expected) in [
