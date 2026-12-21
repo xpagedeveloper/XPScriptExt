@@ -120,8 +120,8 @@ fn allow_reference_graph_declarations_without_allocating_objects(){
 #[test]
 fn unsupported_class_methods_and_properties_have_explicit_diagnostics() {
     for (declaration, expected) in [
-        ("Public Property Let Value(ByVal item As Long)\nEnd Property", "Property Let requires a matching Property Get"),
-        ("Public Property Set Value(ByVal item As Variant)\nEnd Property", "Property Set is not supported yet"),
+        ("Public Property Let Value(ByVal assigned As Long)\nEnd Property", "Property Let requires a matching Property Get"),
+        ("Public Property Set ObjectRef(ByVal item As Variant)\nEnd Property", "Property Set parameter must be a Class reference"),
         ("Public Property Get Value(ByRef item As Long) As Long\nEnd Property", "Property Get parameters must be ByVal scalar values"),
         ("Public Property Let Value(item As Long)\nEnd Property", "Property Let requires a ByVal value parameter"),
     ] {
@@ -177,6 +177,33 @@ fn property_let_requires_matching_get_signature_and_visibility(){
         let err=xpscriptext::compile(&format!("Class Counter\n{accessors}\nEnd Class\nSub Main()\nEnd Sub\n")).unwrap_err();
         assert!(err.to_lowercase().contains(&expected.to_lowercase()),"{err}");
     }
+}
+
+#[test]
+fn property_set_assigns_class_references_and_inherits(){
+    let source="Class Child\nPublic Value As Long\nEnd Class\nClass Holder\nPrivate Stored As Child\nPublic Property Set ChildRef(ByVal assigned As Child)\nSet Stored = assigned\nEnd Property\nPublic Property Get ChildValue() As Long\nChildValue = Stored.Value\nEnd Property\nEnd Class\nClass Extended Extend Holder\nEnd Class\nSub Main()\nDim holder As Holder\nDim child As Child\nSet holder = New Extended\nSet child = New Child\nchild.Value = 42\nSet holder.ChildRef = child\nPrint holder.ChildValue\nSet holder.ChildRef = New Child\nPrint holder.ChildValue\nSet holder.ChildRef = Nothing\nEnd Sub\n";
+    let path=std::env::temp_dir().join(format!("xpscriptext-class-property-set-{}.xps",std::process::id()));
+    std::fs::write(&path,source).unwrap();
+    let output=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).replace("\r\n","\n"),"42\n0\n");
+}
+
+#[test]
+fn property_set_rejects_invalid_class_values(){
+    for (value,expected) in [("other","incompatible Class assignment"),("New Other","incompatible Class assignment")]{
+        let source=format!("Class Item\nEnd Class\nClass Other\nEnd Class\nClass Holder\nPublic Property Set ObjectRef(ByVal target As Item)\nEnd Property\nEnd Class\nSub Main()\nDim holder As Holder\nDim other As Other\nSet holder = New Holder\nSet other = New Other\nSet holder.ObjectRef = {value}\nEnd Sub\n");
+        let err=xpscriptext::compile(&source).unwrap_err();
+        assert!(err.contains(expected),"{err}");
+    }
+    for declaration in ["ByRef assigned As Item","ByVal assigned As Long"]{
+        let source=format!("Class Item\nEnd Class\nClass Holder\nPublic Property Set ObjectRef({declaration})\nEnd Property\nEnd Class\nSub Main()\nEnd Sub\n");
+        assert!(xpscriptext::compile(&source).unwrap_err().contains("Property Set"));
+    }
+    let source="Class Item\nEnd Class\nClass Holder\nPrivate Property Set ObjectRef(ByVal assigned As Item)\nEnd Property\nEnd Class\nSub Main()\nDim holder As Holder\nDim item As Item\nSet holder = New Holder\nSet item = New Item\nSet holder.ObjectRef = item\nEnd Sub\n";
+    let err=xpscriptext::compile(source).unwrap_err();
+    assert!(err.to_lowercase().contains("private class method objectref"),"{err}");
 }
 
 #[test]
