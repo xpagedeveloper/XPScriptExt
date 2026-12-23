@@ -119,6 +119,7 @@ Current implemented functions and statements, with complete runnable programs an
 | [InStrC](instrc.md) | `InStrC(start, text, find)` | Integer | Search from a one-based Unicode character position and return a one-based match position. |
 | [LCase](lcase.md) | `LCase(text)` | String | Convert text to lowercase. |
 | [Left](left.md) | `Left(text, count)` | String | Return leading text. |
+- [LeftC](leftc.md)
 | [LeftB](leftb.md) | `LeftB(text, count)` | String | Return leading bytes in the program charset decoded as text. |
 | [LeftBP](leftbp.md) | `LeftBP(text, count)` | String | Return leading complete characters within a byte count in the program charset. |
 | [Len](len.md) | `Len(text)` | Integer | Count UTF-16 code units in scalar text. |
