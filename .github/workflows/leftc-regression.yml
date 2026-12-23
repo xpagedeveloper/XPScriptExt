@@ -1,0 +1,15 @@
+name: LeftC regression
+on:
+  push:
+    branches: [feature/leftc]
+    paths: ['src/**', 'tests/builtins.rs', '.github/workflows/leftc-regression.yml']
+permissions:
+  contents: read
+jobs:
+  leftc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo +stable test --locked --test builtins leftc_
