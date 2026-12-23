@@ -3,6 +3,10 @@
 fn count(v: &V) -> usize {
     integer(v).max(0).try_into().unwrap_or(usize::MAX)
 }
+fn is_column_start(c: char) -> bool {
+    !matches!(c, '\u{0300}'..='\u{036f}' | '\u{0e31}' | '\u{0e34}'..='\u{0e3a}' | '\u{0e47}'..='\u{0e4e}')
+}
+
 fn slice_text(s: &str, start: usize, n: usize) -> String {
     let units: Vec<u16> = s.encode_utf16().collect();
     let start = start.min(units.len());
@@ -169,12 +173,19 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         "len" => V::Integer(i32::try_from(text(a).encode_utf16().count()).unwrap_or_else(|_|script_error(6,"Integer overflow"))),
         "lenc" => {
             if matches!(a, V::Null) { script_error(94, "Invalid use of Null"); }
-            let columns = text(a).chars().filter(|c| !matches!(*c,
-                '\u{0300}'..='\u{036f}' | '\u{0e31}' | '\u{0e34}'..='\u{0e3a}' | '\u{0e47}'..='\u{0e4e}'
-            )).count();
+            let columns = text(a).chars().filter(|c| is_column_start(*c)).count();
             V::Integer(i32::try_from(columns).unwrap_or_else(|_| script_error(6, "Integer overflow")))
         }
         "lenb" => V::Integer(i32::try_from(encode_text(&text(a),PROGRAM_CHARSET).len()).unwrap_or_else(|_|script_error(6,"Integer overflow"))),
+        "leftc" => {
+            if matches!(a, V::Null) { script_error(94, "Invalid use of Null"); }
+            let n = count(&args[1]);
+            let s = text(a);
+            if n == 0 { return V::Str(String::new()); }
+            let end = s.char_indices().filter(|(_, c)| is_column_start(*c))
+                .nth(n).map(|(i, _)| i).unwrap_or(s.len());
+            V::Str(s[..end].to_owned())
+        }
         "left" => V::Str(slice_text(&text(a), 0, count(&args[1]))),
         "right" => {
             let s = text(a);

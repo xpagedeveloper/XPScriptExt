@@ -17,7 +17,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `Left` — initial implementation; parity verification pending
 - [ ] `LeftB` — initial implementation; parity verification pending
 - [x] `LeftBP` — initial complete-character byte-prefix behavior with positive/negative UTF-8 and UTF-16 tests and docs. Uses the selected program charset rather than host encoding; full parity remains pending.
-- [ ] `LeftC` — pending
+- [ ] `LeftC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
 - [ ] `Len` — initial implementation; parity verification pending
 - [ ] `LenB` — initial implementation; parity verification pending
 - [x] `LenBP` — scalar and logical Type sizing implemented; targeted native regression tests passed. Reference Type layout parity remains unverified.
@@ -299,7 +299,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `Left` — initial implementation; parity verification pending
 - [ ] `LeftB` — initial implementation; parity verification pending
 - [x] `LeftBP` — initial complete-character byte-prefix behavior with positive/negative UTF-8 and UTF-16 tests and docs. Uses the selected program charset rather than host encoding; full parity remains pending.
-- [ ] `LeftC` — pending
+- [ ] `LeftC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
 - [ ] `Len` — initial implementation; parity verification pending
 - [ ] `LenB` — initial implementation; parity verification pending
 - [ ] `LenBP` — pending
