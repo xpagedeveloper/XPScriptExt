@@ -314,3 +314,20 @@ fn lenbp_nested_type_widths() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "30\n");
 }
+
+#[test]
+fn lenc_character_columns() {
+    let path = std::env::temp_dir().join(format!("xps-lenc-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nDim v As Variant\nPrint LenC(\"ABC\")\nPrint LenC(\"åäö\")\nPrint LenC(\"ก้\")\nPrint LenC(\"á\")\nPrint LenC(\"😀\")\nPrint LenC(\"\")\nPrint LenC(v)\nOn Error Resume Next\nPrint LenC(Null)\nPrint Err\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "3\n3\n1\n1\n1\n0\n0\n94\n");
+}
+
+#[test]
+fn lenc_invalid_arity() {
+    for expression in ["LenC()", "LenC(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}
