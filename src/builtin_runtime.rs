@@ -116,11 +116,13 @@ fn align_text(s: &str, width: usize, right: bool) -> String {
     if right { padding + s } else { s.to_owned() + &padding }
 }
 
-fn lenbp(value: &V, variant: bool) -> V {
-    let size = match value {
+fn lenbp_size(value: &V, variant: bool, member: bool) -> usize {
+    match value {
         V::Null => script_error(94, "Invalid use of Null"),
         V::Empty => 0,
-        V::Array(_) | V::List(_) | V::Record(..) => script_error(13, "LenBP requires a scalar"),
+        V::Record(_, fields) if !variant => fields.iter().map(|field| lenbp_size(field, false, true)).try_fold(0usize, usize::checked_add).unwrap_or_else(|| script_error(6, "Integer overflow")),
+        V::Array(array) if member => array.borrow().data.iter().map(|field| lenbp_size(field, false, true)).try_fold(0usize, usize::checked_add).unwrap_or_else(|| script_error(6, "Integer overflow")),
+        V::Array(_) | V::List(_) | V::Record(..) => script_error(13, "LenBP requires a scalar or Type value"),
         _ if variant => encode_text(&text(value), PROGRAM_CHARSET).len(),
         V::Str(s) => encode_text(s, PROGRAM_CHARSET).len(),
         V::Byte(_) => 1,
@@ -128,8 +130,11 @@ fn lenbp(value: &V, variant: bool) -> V {
         V::Long(_) | V::Double(_) | V::Date(_) => 8,
         V::Bool(_) => 2,
         V::Currency(_) => 16,
-    };
-    V::Integer(i32::try_from(size).unwrap_or_else(|_| script_error(6, "Integer overflow")))
+    }
+}
+
+fn lenbp(value: &V, variant: bool) -> V {
+    V::Integer(i32::try_from(lenbp_size(value, variant, false)).unwrap_or_else(|_| script_error(6, "Integer overflow")))
 }
 
 fn builtin(name: &str, args: Vec<V>) -> V {
