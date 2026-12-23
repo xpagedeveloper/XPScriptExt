@@ -304,3 +304,13 @@ fn lenbp_empty_and_scalar_widths() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "0\n1\n4\n8\n");
 }
+
+#[test]
+fn lenbp_nested_type_widths() {
+    let path = std::env::temp_dir().join(format!("xps-lenbp-type-{}.xps", std::process::id()));
+    std::fs::write(&path, "Type Inner\n    number As Integer\nEnd Type\nType Outer\n    child As Inner\n    values(0 To 2) As Long\n    label As String\nEnd Type\nSub Main()\nDim item As Outer\nitem.label = \"å\"\nPrint LenBP(item)\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "30\n");
+}
