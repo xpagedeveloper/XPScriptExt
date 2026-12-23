@@ -1,10 +1,16 @@
 # LenC
 
-`LenC(stringExpr) As Integer`
+```text
+LenC(stringExpr)
+```
+
+Return type: `Integer`
+
+Return the number of character columns in text.
 
 Returns the number of logical character columns. Empty returns zero; Null raises error 94. The current implementation counts Unicode scalar values except combining marks in U+0300–U+036F and selected Thai marks. It is not a terminal display-width or full grapheme segmentation algorithm. Exact LotusScript runtime parity remains unverified.
 
-```vb
+```xps
 Sub Main()
     Print LenC("ก้")
 End Sub
