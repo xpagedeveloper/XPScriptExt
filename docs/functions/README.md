@@ -123,6 +123,7 @@ Current implemented functions and statements, with complete runnable programs an
 | [LeftBP](leftbp.md) | `LeftBP(text, count)` | String | Return leading complete characters within a byte count in the program charset. |
 | [Len](len.md) | `Len(text)` | Integer | Count UTF-16 code units in scalar text. |
 | [LenB](lenb.md) | `LenB(text)` | Integer | Count bytes in the program charset in scalar text. |
+| [LenBP](lenbp.md) | `LenBP(value)` | Integer | Return the byte length of text or the storage width of a scalar. |
 | [LSet](lset.md) | `LSet(text, width)` | String | Pad or truncate text on the right to a UTF-16 width. |
 | [LTrim](ltrim.md) | `LTrim(text)` | String | Remove leading whitespace. |
 | [Mid](mid.md) | `Mid(text, start [, count])` | String | Return text from a one-based position. |
