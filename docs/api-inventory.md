@@ -71,3 +71,5 @@ Single Class inheritance uses the Extend declaration keyword and existing Set, N
 Inherited Sub and Function resolution and Protected member visibility add no callable builtin or catalog entry. Linux CI run 50532903396 passed. See classes.md for static dispatch and visibility semantics.
 
 Class Virtual and Override are language modifiers, not additional built-in APIs. Native Linux regression coverage verifies dispatch and override validation.
+
+LenBP is registered as an Integer-returning scalar function. Text uses the program charset; numeric scalars use language storage widths. Full reference parity and native verification remain pending.

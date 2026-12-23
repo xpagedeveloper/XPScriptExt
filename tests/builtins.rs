@@ -271,3 +271,46 @@ fn invalid_condition_values() {
         assert!(String::from_utf8_lossy(&out.stderr).contains("invalid Boolean condition"),"{e}: {}",String::from_utf8_lossy(&out.stderr));
     }
 }
+
+
+#[test]
+fn lenbp_scalar_and_charset_lengths() {
+    for (name, directive, expected) in [
+        ("utf8", "", "6\n4\n0\n4\n8\n3\n94\n"),
+        ("utf16", "Option Charset \"utf-16le\"\n", "6\n4\n0\n4\n8\n6\n94\n"),
+    ] {
+        let path = std::env::temp_dir().join(format!("xps-lenbp-{name}-{}.xps", std::process::id()));
+        std::fs::write(&path, format!("{directive}Sub Main()\nDim i As Integer\nDim l As Long\nDim v As Variant\ni = 123\nl = 123\nv = i\nPrint LenBP(\"åäö\")\nPrint LenBP(\"😀\")\nPrint LenBP(\"\")\nPrint LenBP(i)\nPrint LenBP(l)\nPrint LenBP(v)\nOn Error Resume Next\nPrint LenBP(Null)\nPrint Err\nEnd Sub\n")).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+        let _ = std::fs::remove_file(path);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), expected);
+    }
+}
+
+#[test]
+fn lenbp_invalid_arity() {
+    for expression in ["LenBP()", "LenBP(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}
+
+#[test]
+fn lenbp_empty_and_scalar_widths() {
+    let path = std::env::temp_dir().join(format!("xps-lenbp-widths-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nDim v As Variant\nDim b As Byte\nDim s As Single\nDim d As Double\nPrint LenBP(v)\nPrint LenBP(b)\nPrint LenBP(s)\nPrint LenBP(d)\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "0\n1\n4\n8\n");
+}
+
+#[test]
+fn lenbp_nested_type_widths() {
+    let path = std::env::temp_dir().join(format!("xps-lenbp-type-{}.xps", std::process::id()));
+    std::fs::write(&path, "Type Inner\n    number As Integer\nEnd Type\nType Outer\n    child As Inner\n    values(0 To 2) As Long\n    label As String\nEnd Type\nSub Main()\nDim item As Outer\nitem.label = \"å\"\nPrint LenBP(item)\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "30\n");
+}

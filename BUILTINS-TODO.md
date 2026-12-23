@@ -20,7 +20,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `LeftC` — pending
 - [ ] `Len` — initial implementation; parity verification pending
 - [ ] `LenB` — initial implementation; parity verification pending
-- [ ] `LenBP` — pending
+- [x] `LenBP` — scalar and logical Type sizing implemented; targeted native regression tests passed. Reference Type layout parity remains unverified.
 - [ ] `LenC` — pending
 - [ ] `LTrim` — initial implementation; parity verification pending
 - [ ] `Mid` — initial implementation; parity verification pending
