@@ -2,15 +2,15 @@ name: Linux compiler tests
 on:
   workflow_dispatch:
   push:
-    branches-ignore:
-      - main
+    branches:
+      - '**'
 permissions:
   contents: read
-# Commit messages beginning with `ci: verify` run the merge-readiness suite.
+# Always verify main; other branches opt in with `ci: verify`.
 jobs:
   compile-test:
     if: >-
-      ${{ github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'ci: verify') }}
+      ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.event.head_commit.message, 'ci: verify') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
