@@ -14,7 +14,7 @@ LenBP(value)
 
 ## Behavior
 
-Strings and scalar Variant expressions use the program charset (UTF-8 by default). Numeric scalar values use their language storage widths. Empty returns zero. Null raises error 94. Arrays, lists and user-defined Type values are not supported by this initial implementation. Full reference parity remains pending.
+Strings and scalar Variant expressions use the program charset (UTF-8 by default). Numeric scalar values use their language storage widths. Empty returns zero. Null raises error 94. Type values use the sum of their member sizes, including nested Type values and array members, without host memory padding. Top-level arrays and lists are rejected. This logical size policy has not been verified against the reference runtime.
 
 ## Example
 
