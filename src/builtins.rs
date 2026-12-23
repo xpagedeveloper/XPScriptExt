@@ -20,6 +20,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "Len", min: 1, max: 1, parameters: "text", returns: "Integer", description: "Count UTF-16 code units in scalar text.", section: "string", conversion: None },
     Builtin { name: "LenB", min: 1, max: 1, parameters: "text", returns: "Integer", description: "Count bytes in the program charset in scalar text.", section: "string", conversion: None },
     Builtin { name: "LenBP", min: 1, max: 1, parameters: "value", returns: "Integer", description: "Return the byte length of text or the storage width of a scalar.", section: "string", conversion: None },
+    Builtin { name: "LenC", min: 1, max: 1, parameters: "stringExpr", returns: "Integer", description: "Return the number of character columns in text.", section: "string", conversion: None },
     Builtin { name: "Left", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return leading text.", section: "string", conversion: None },
     Builtin { name: "Right", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return trailing text.", section: "string", conversion: None },
     Builtin { name: "Mid", min: 2, max: 3, parameters: "text, start [, count]", returns: "String", description: "Return text from a one-based position.", section: "string", conversion: None },

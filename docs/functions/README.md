@@ -124,6 +124,7 @@ Current implemented functions and statements, with complete runnable programs an
 | [Len](len.md) | `Len(text)` | Integer | Count UTF-16 code units in scalar text. |
 | [LenB](lenb.md) | `LenB(text)` | Integer | Count bytes in the program charset in scalar text. |
 | [LenBP](lenbp.md) | `LenBP(value)` | Integer | Return the byte length of text or the storage width of a scalar. |
+| [LenC](lenc.md) | `LenC(stringExpr)` | Integer | Return the number of character columns in text. |
 | [LSet](lset.md) | `LSet(text, width)` | String | Pad or truncate text on the right to a UTF-16 width. |
 | [LTrim](ltrim.md) | `LTrim(text)` | String | Remove leading whitespace. |
 | [Mid](mid.md) | `Mid(text, start [, count])` | String | Return text from a one-based position. |
