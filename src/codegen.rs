@@ -1587,6 +1587,9 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
             return Ok(format!("coerce(T::{ty:?}, {})", if ty==Ty::Currency {currency_expr(&args[0],scope,procs)?}else{expr(&args[0], scope, procs)?}));
         }
         let values = args.iter().map(|a| expr(a, scope, procs)).collect::<Result<Vec<_>, _>>()?;
+        if n == "lenbp" {
+            return Ok(format!("lenbp(&({}), {})", values[0], dynamic(&args[0], scope, procs)));
+        }
         return Ok(format!("builtin({n:?}, vec![{}])", values.join(", ")));
     }
     Err(crate::debug::diagnostic(format!("unknown procedure or builtin {n}")))
