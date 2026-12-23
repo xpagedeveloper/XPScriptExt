@@ -16,6 +16,8 @@
 - Prefer Rust standard library and existing helpers when correct. New dependencies need a justified purpose, license and security review. Do not substitute shortcuts for required compatibility, validation, error handling or security.
 - Report actual CI results, remaining limitations and unverified platforms. Never represent pending work as complete.
 
+During feature development, run only regression tests for the function being changed. Run the full compiler verification suite at the merge gate.
+
 ## Ponytail
 
 Use the repository-local [Ponytail skill](.agents/skills/ponytail/SKILL.md) for coding, review and refactoring. Use full mode when choosing implementations, dependencies, refactoring approaches and reviews. Project requirements and explicit user instructions take precedence over the generic skill where they differ. No lifecycle hooks or global agent installation are required.
