@@ -26,6 +26,22 @@ fn decode_slice(bytes: &[u8], c: Charset) -> String {
         _ => decode_text(bytes,c),
     }
 }
+fn byte_prefix(bytes:&[u8], c:Charset, count:usize)->String {
+    let mut end=count.min(bytes.len());
+    match c {
+        Charset::Utf8=>if let Err(error)=std::str::from_utf8(&bytes[..end]){if error.error_len().is_none(){end=error.valid_up_to();}},
+        Charset::Utf16Le|Charset::Utf16Be=>{
+            end-=end%2;
+            if end>=2{
+                let pair=[bytes[end-2],bytes[end-1]];
+                let last=if matches!(c,Charset::Utf16Le){u16::from_le_bytes(pair)}else{u16::from_be_bytes(pair)};
+                if (0xd800..=0xdbff).contains(&last){end-=2;}
+            }
+        }
+        _=>{}
+    }
+    decode_slice(&bytes[..end],c)
+}
 const B64_ALPHABET: &[u8;64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 fn base64_encode(bytes: &[u8]) -> String {
     let mut out=String::with_capacity(bytes.len().div_ceil(3)*4);

@@ -66,6 +66,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "Oct", min: 1, max: 1, parameters: "number", returns: "String", description: "Return octal text.", section: "numeric", conversion: None },
     Builtin { name: "Round", min: 1, max: 2, parameters: "number [, digits]", returns: "Double", description: "Round to nearest, ties to even, with 0 to 15 digits.", section: "numeric", conversion: None },
     Builtin { name: "LeftB", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return leading bytes in the program charset decoded as text.", section: "string", conversion: None },
+    Builtin { name: "LeftBP", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return leading complete characters within a byte count in the program charset.", section: "string", conversion: None },
     Builtin { name: "RightB", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return trailing bytes in the program charset decoded as text.", section: "string", conversion: None },
     Builtin { name: "MidB", min: 2, max: 3, parameters: "text, start [, count]", returns: "String", description: "Return text from a one-based byte offset in the program charset.", section: "string", conversion: None },
     Builtin { name: "InStrB", min: 2, max: 3, parameters: "[start,] text, find", returns: "Integer", description: "Return a one-based byte match position in the program charset or zero.", section: "string", conversion: None },
