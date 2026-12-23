@@ -1,0 +1,20 @@
+name: LenC regression
+on:
+  push:
+    branches: [feature/lenc]
+    paths:
+      - 'src/**'
+      - 'tests/builtins.rs'
+      - '.github/workflows/lenc-regression.yml'
+permissions:
+  contents: read
+jobs:
+  lenc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal
+      - name: LenC regression tests
+        run: cargo +stable test --locked --test builtins lenc_
