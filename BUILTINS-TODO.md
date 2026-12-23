@@ -21,7 +21,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `Len` — initial implementation; parity verification pending
 - [ ] `LenB` — initial implementation; parity verification pending
 - [x] `LenBP` — scalar and logical Type sizing implemented; targeted native regression tests passed. Reference Type layout parity remains unverified.
-- [ ] `LenC` — initial column implementation; native verification and reference parity pending.
+- [ ] `LenC` — initial column implementation; targeted native regression tests passed; reference parity pending.
 - [ ] `LTrim` — initial implementation; parity verification pending
 - [ ] `Mid` — initial implementation; parity verification pending
 - [ ] `MidB` — initial implementation; parity verification pending
@@ -303,7 +303,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `Len` — initial implementation; parity verification pending
 - [ ] `LenB` — initial implementation; parity verification pending
 - [ ] `LenBP` — pending
-- [ ] `LenC` — initial column implementation; native verification and reference parity pending.
+- [ ] `LenC` — initial column implementation; targeted native regression tests passed; reference parity pending.
 - [ ] `LTrim` — initial implementation; parity verification pending
 - [ ] `Mid` — initial implementation; parity verification pending
 - [ ] `MidB` — initial implementation; parity verification pending
