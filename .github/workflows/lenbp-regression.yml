@@ -1,0 +1,24 @@
+name: LenBP regression
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/lenbp
+    paths:
+      - '.github/workflows/lenbp-regression.yml'
+      - 'src/**'
+      - 'tests/builtins.rs'
+permissions:
+  contents: read
+jobs:
+  lenbp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal --component cargo
+      - name: LenBP regression tests
+        run: cargo +stable test --locked --test builtins lenbp_
