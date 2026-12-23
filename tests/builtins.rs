@@ -271,3 +271,19 @@ fn invalid_condition_values() {
         assert!(String::from_utf8_lossy(&out.stderr).contains("invalid Boolean condition"),"{e}: {}",String::from_utf8_lossy(&out.stderr));
     }
 }
+
+
+#[test]
+fn lenbp_scalar_and_charset_lengths() {
+    for (name, directive, expected) in [
+        ("utf8", "", "6\n4\n0\n4\n8\n3\n94\n"),
+        ("utf16", "Option Charset \"utf-16le\"\n", "6\n4\n0\n4\n8\n6\n94\n"),
+    ] {
+        let path = std::env::temp_dir().join(format!("xps-lenbp-{name}-{}.xps", std::process::id()));
+        std::fs::write(&path, format!("{directive}Sub Main()\nDim i As Integer\nDim l As Long\nDim v As Variant\ni = 123\nl = 123\nv = i\nPrint LenBP(\"åäö\")\nPrint LenBP(\"😀\")\nPrint LenBP(\"\")\nPrint LenBP(i)\nPrint LenBP(l)\nPrint LenBP(v)\nOn Error Resume Next\nPrint LenBP(Null)\nPrint Err\nEnd Sub\n")).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+        let _ = std::fs::remove_file(path);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), expected);
+    }
+}
