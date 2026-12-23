@@ -72,4 +72,6 @@ Inherited Sub and Function resolution and Protected member visibility add no cal
 
 Class Virtual and Override are language modifiers, not additional built-in APIs. Native Linux regression coverage verifies dispatch and override validation.
 
-LenBP is registered as an Integer-returning scalar function. Text uses the program charset; numeric scalars use language storage widths. Full reference parity and native verification remain pending.
+LenBP is registered as an Integer-returning scalar function. Text uses the program charset; numeric scalars use language storage widths. Targeted native regression tests passed; reference Type layout parity remains unverified.
+
+LenC returns Integer and counts logical character columns with initial Thai and combining-mark coverage. Native verification and full reference parity remain pending.
