@@ -331,3 +331,20 @@ fn lenc_invalid_arity() {
         assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
     }
 }
+
+#[test]
+fn leftc_logical_columns() {
+    let path = std::env::temp_dir().join(format!("xps-leftc-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nPrint LeftC(\"ABC\", 2)\nPrint LeftC(\"ก้ข\", 1)\nPrint LeftC(\"áb\", 1)\nPrint LeftC(\"😀b\", 1)\nPrint LeftC(\"ABC\", 0)\nPrint LeftC(\"ABC\", 9)\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "AB\nก้\ná\n😀\n\nABC\n");
+}
+
+#[test]
+fn leftc_invalid_arity() {
+    for expression in ["LeftC()", "LeftC(1)", "LeftC(1, 2, 3)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}
