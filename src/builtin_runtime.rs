@@ -116,6 +116,22 @@ fn align_text(s: &str, width: usize, right: bool) -> String {
     if right { padding + s } else { s.to_owned() + &padding }
 }
 
+fn lenbp(value: &V, variant: bool) -> V {
+    let size = match value {
+        V::Null => script_error(94, "Invalid use of Null"),
+        V::Empty => 0,
+        V::Array(_) | V::List(_) | V::Record(..) => script_error(13, "LenBP requires a scalar"),
+        _ if variant => encode_text(&text(value), PROGRAM_CHARSET).len(),
+        V::Str(s) => encode_text(s, PROGRAM_CHARSET).len(),
+        V::Byte(_) => 1,
+        V::Integer(_) | V::Single(_) => 4,
+        V::Long(_) | V::Double(_) | V::Date(_) => 8,
+        V::Bool(_) => 2,
+        V::Currency(_) => 16,
+    };
+    V::Integer(i32::try_from(size).unwrap_or_else(|_| script_error(6, "Integer overflow")))
+}
+
 fn builtin(name: &str, args: Vec<V>) -> V {
     if matches!(name,"array"|"arrayappend"|"arraygetindex"|"arrayreplace"|"arrayunique"|"arrayslice"|"arraysplice"|"arraysort"|"join")
         && args.iter().any(|value|match value{
