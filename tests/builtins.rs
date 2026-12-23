@@ -287,3 +287,20 @@ fn lenbp_scalar_and_charset_lengths() {
         assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), expected);
     }
 }
+
+#[test]
+fn lenbp_invalid_arity() {
+    for expression in ["LenBP()", "LenBP(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}
+
+#[test]
+fn lenbp_empty_and_scalar_widths() {
+    let path = std::env::temp_dir().join(format!("xps-lenbp-widths-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nDim v As Variant\nDim b As Byte\nDim s As Single\nDim d As Double\nPrint LenBP(v)\nPrint LenBP(b)\nPrint LenBP(s)\nPrint LenBP(d)\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "0\n1\n4\n8\n");
+}
