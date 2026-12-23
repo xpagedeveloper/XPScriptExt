@@ -187,6 +187,17 @@ fn builtin(name: &str, args: Vec<V>) -> V {
             V::Str(s[..end].to_owned())
         }
         "left" => V::Str(slice_text(&text(a), 0, count(&args[1]))),
+        "rightc" => {
+            if matches!(a, V::Null) { script_error(94, "Invalid use of Null"); }
+            let n = count(&args[1]);
+            let s = text(a);
+            if n == 0 { return V::Str(String::new()); }
+            let columns = s.chars().filter(|c| is_column_start(*c)).count();
+            if n >= columns { return V::Str(s); }
+            let start = s.char_indices().filter(|(_, c)| is_column_start(*c))
+                .nth(columns - n).map(|(i, _)| i).unwrap_or(s.len());
+            V::Str(s[start..].to_owned())
+        }
         "right" => {
             let s = text(a);
             let len = s.encode_utf16().count();
