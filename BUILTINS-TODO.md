@@ -20,7 +20,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `LeftC` — pending
 - [ ] `Len` — initial implementation; parity verification pending
 - [ ] `LenB` — initial implementation; parity verification pending
-- [ ] `LenBP` — pending
+- [ ] `LenBP` — initial scalar implementation and regression tests added; native verification and full reference parity pending.
 - [ ] `LenC` — pending
 - [ ] `LTrim` — initial implementation; parity verification pending
 - [ ] `Mid` — initial implementation; parity verification pending
