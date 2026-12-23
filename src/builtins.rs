@@ -67,6 +67,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "Bin", min: 1, max: 1, parameters: "number", returns: "String", description: "Return binary text.", section: "numeric", conversion: None },
     Builtin { name: "Oct", min: 1, max: 1, parameters: "number", returns: "String", description: "Return octal text.", section: "numeric", conversion: None },
     Builtin { name: "Round", min: 1, max: 2, parameters: "number [, digits]", returns: "Double", description: "Round to nearest, ties to even, with 0 to 15 digits.", section: "numeric", conversion: None },
+    Builtin { name: "LeftC", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return leading logical character columns.", section: "string", conversion: None },
     Builtin { name: "LeftB", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return leading bytes in the program charset decoded as text.", section: "string", conversion: None },
     Builtin { name: "LeftBP", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return leading complete characters within a byte count in the program charset.", section: "string", conversion: None },
     Builtin { name: "RightB", min: 2, max: 2, parameters: "text, count", returns: "String", description: "Return trailing bytes in the program charset decoded as text.", section: "string", conversion: None },
