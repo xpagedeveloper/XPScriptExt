@@ -199,6 +199,15 @@ fn builtin(name: &str, args: Vec<V>) -> V {
             };
             V::Str(s[start_byte..end_byte].to_owned())
         }
+        "rightc" => {
+            if matches!(a, V::Null) { script_error(94, "Invalid use of Null"); }
+            let n = count(&args[1]);
+            if n == 0 { return V::Str(String::new()); }
+            let s = text(a);
+            let starts: Vec<usize> = s.char_indices().filter(|(_, c)| is_column_start(*c)).map(|(i, _)| i).collect();
+            let start = starts.len().checked_sub(n).map(|idx| starts[idx]).unwrap_or(0);
+            V::Str(s[start..].to_owned())
+        }
         "left" => V::Str(slice_text(&text(a), 0, count(&args[1]))),
         "right" => {
             let s = text(a);
