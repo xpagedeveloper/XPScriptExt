@@ -136,6 +136,7 @@ Current implemented functions and statements, with complete runnable programs an
 | [Right](right.md) | `Right(text, count)` | String | Return trailing text. |
 | [RightB](rightb.md) | `RightB(text, count)` | String | Return trailing bytes in the program charset decoded as text. |
 | [RightBP](rightbp.md) | `RightBP(text, count)` | String | Return trailing complete characters within a byte count in the program charset. |
+| [RightC](rightc.md) | `RightC(text, count)` | String | Return trailing logical character columns. |
 | [RSet](rset.md) | `RSet(text, width)` | String | Pad or truncate text on the left to a UTF-16 width. |
 | [RTrim](rtrim.md) | `RTrim(text)` | String | Remove trailing whitespace. |
 | [Space](space.md) | `Space(count)` | String | Return repeated spaces. |
