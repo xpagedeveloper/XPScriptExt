@@ -81,3 +81,4 @@ LeftC returns leading logical character columns using the shared LenC predicate.
 MidBP returns complete characters from a one-based byte offset within an optional byte count in the program charset. Targeted regression tests passed; full reference parity remains pending.
 
 MidC returns logical character columns from a one-based column offset using the shared LenC predicate. Targeted regression tests passed; full reference parity remains pending.
+RightBP returns trailing complete characters within a byte count in the program charset. Targeted regression tests passed; full reference parity remains pending.
