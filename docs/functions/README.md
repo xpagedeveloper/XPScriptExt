@@ -131,6 +131,7 @@ Current implemented functions and statements, with complete runnable programs an
 | [Mid](mid.md) | `Mid(text, start [, count])` | String | Return text from a one-based position. |
 | [MidB](midb.md) | `MidB(text, start [, count])` | String | Return text from a one-based byte offset in the program charset. |
 | [MidBP](midbp.md) | `MidBP(text, start [, count])` | String | Return complete characters from a one-based byte offset within an optional byte count in the program charset. |
+| [MidC](midc.md) | `MidC(text, start [, count])` | String | Return logical character columns from a one-based column offset. |
 | [Replace](replace.md) | `Replace(text, find, replacement [, start [, count [, compare]]])` | String | Replace matching scalar text, retaining the prefix. |
 | [Right](right.md) | `Right(text, count)` | String | Return trailing text. |
 | [RightB](rightb.md) | `RightB(text, count)` | String | Return trailing bytes in the program charset decoded as text. |

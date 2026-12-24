@@ -26,7 +26,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `Mid` — initial implementation; parity verification pending
 - [ ] `MidB` — initial implementation; parity verification pending
 - [x] `MidBP` — initial complete-character byte-slice implementation with positive/negative UTF-8 and UTF-16LE tests and docs; full reference parity pending.
-- [ ] `MidC` — pending
+- [x] `MidC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
 - [ ] `Replace` — initial implementation; parity verification pending
 - [ ] `Right` — initial implementation; parity verification pending
 - [ ] `RightB` — initial implementation; parity verification pending
