@@ -42,6 +42,22 @@ fn byte_prefix(bytes:&[u8], c:Charset, count:usize)->String {
     }
     decode_slice(&bytes[..end],c)
 }
+fn byte_mid_prefix(bytes:&[u8], c:Charset, mut start:usize, count:usize)->String {
+    match c {
+        Charset::Utf8 => while start < bytes.len() && (bytes[start] & 0b1100_0000) == 0b1000_0000 { start += 1; },
+        Charset::Utf16Le | Charset::Utf16Be => {
+            if start % 2 != 0 { start += 1; }
+            if start + 1 < bytes.len() {
+                let pair = [bytes[start], bytes[start + 1]];
+                let first = if matches!(c, Charset::Utf16Le) { u16::from_le_bytes(pair) } else { u16::from_be_bytes(pair) };
+                if (0xdc00..=0xdfff).contains(&first) { start += 2; }
+            }
+        }
+        _ => {}
+    }
+    if start >= bytes.len() { return String::new(); }
+    byte_prefix(&bytes[start..], c, count)
+}
 const B64_ALPHABET: &[u8;64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 fn base64_encode(bytes: &[u8]) -> String {
     let mut out=String::with_capacity(bytes.len().div_ceil(3)*4);
