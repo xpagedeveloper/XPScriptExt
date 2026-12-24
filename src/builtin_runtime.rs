@@ -243,6 +243,13 @@ fn builtin(name: &str, args: Vec<V>) -> V {
             };
             V::Str(repeat_char(ch,count(a)))
         }
+        "ustring" => {
+            let ch = match &args[1] {
+                v if integral(v).is_some() => char::from_u32(u32::try_from(integer(v)).unwrap_or_else(|_|script_error(5,"invalid Unicode scalar"))).unwrap_or_else(||script_error(5,"invalid Unicode scalar")),
+                v => text(v).chars().next().unwrap_or('\0'),
+            };
+            V::Str(repeat_char(ch,count(a)))
+        }
         "replace" => V::Str(replace_text(&args)),
         "instr" => {
             // XPscript supports 2 arguments, or explicit start with 3/4.

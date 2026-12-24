@@ -154,6 +154,7 @@ Current implemented functions and statements, with complete runnable programs an
 | [UCase](ucase.md) | `UCase(text)` | String | Convert text to uppercase. |
 | [UChr](uchr.md) | `UChr(codePoint)` | String | Convert a Unicode scalar to text. |
 | [Uni](uni.md) | `Uni(text)` | Integer | Return first Unicode scalar or zero. |
+| [UString](ustring.md) | `UString(count, character)` | String | Repeat the first Unicode scalar or integer Unicode code point. |
 
 [Include](../source-includes.md) | [Option Charset](../text-encoding.md) | [API JSON](../api.json)
 

@@ -47,7 +47,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `UCase` — initial implementation; parity verification pending
 - [ ] `UChr` — initial implementation; parity verification pending
 - [ ] `Uni` — initial implementation; parity verification pending
-- [ ] `UString` — pending
+- [x] `UString` — initial Unicode scalar repeat implementation with positive/negative tests and docs; full reference parity pending.
 - [ ] `Val` — initial implementation; parity verification pending
 
 ## Numeric

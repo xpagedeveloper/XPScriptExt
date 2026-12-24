@@ -52,6 +52,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "UChr", min: 1, max: 1, parameters: "codePoint", returns: "String", description: "Convert a Unicode scalar to text.", section: "string", conversion: None },
     Builtin { name: "Uni", min: 1, max: 1, parameters: "text", returns: "Integer", description: "Return first Unicode scalar or zero.", section: "string", conversion: None },
     Builtin { name: "String", min: 2, max: 2, parameters: "count, character", returns: "String", description: "Repeat the first character or integer character code.", section: "string", conversion: None },
+    Builtin { name: "UString", min: 2, max: 2, parameters: "count, character", returns: "String", description: "Repeat the first Unicode scalar or integer Unicode code point.", section: "string", conversion: None },
     Builtin { name: "Replace", min: 3, max: 6, parameters: "text, find, replacement [, start [, count [, compare]]]", returns: "String", description: "Replace matching scalar text, retaining the prefix.", section: "string", conversion: None },
     Builtin { name: "InStr", min: 2, max: 4, parameters: "[start,] text, find [, compare]", returns: "Integer", description: "Return a one-based match position or zero.", section: "string", conversion: None },
     Builtin { name: "StrCompare", min: 2, max: 3, parameters: "left, right [, compare]", returns: "Integer", description: "Compare two strings; return -1, 0 or 1.", section: "string", conversion: None },
