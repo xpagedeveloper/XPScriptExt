@@ -287,6 +287,11 @@ fn builtin(name: &str, args: Vec<V>) -> V {
             let n=args.get(2).map(byte_count).unwrap_or(usize::MAX);
             V::Str(byte_slice(&encode_text(&text(a),PROGRAM_CHARSET),start,n))
         }
+        "midbp" => {
+            let start=byte_count(&args[1]).saturating_sub(1);
+            let n=args.get(2).map(byte_count).unwrap_or(usize::MAX);
+            V::Str(byte_mid_prefix(&encode_text(&text(a),PROGRAM_CHARSET),PROGRAM_CHARSET,start,n))
+        }
         "instrb" => {
             let (start,s,n)=if args.len()==2 {(0,text(a),text(&args[1]))}
                 else {(byte_count(a).saturating_sub(1),text(&args[1]),text(&args[2]))};

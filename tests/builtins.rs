@@ -348,3 +348,20 @@ fn leftc_invalid_arity() {
         assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
     }
 }
+
+#[test]
+fn midbp_complete_characters() {
+    let path = std::env::temp_dir().join(format!("xps-midbp-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nPrint MidBP(\"åx\", 1, 1)\nPrint MidBP(\"åx\", 1, 2)\nPrint MidBP(\"åx\", 2)\nPrint MidBP(\"åx\", 3)\nPrint MidBP(\"åx\", 4)\nPrint MidBP(\"åx\", 1, -1)\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "\nå\nx\nx\n\n\n");
+}
+
+#[test]
+fn midbp_invalid_arity() {
+    for expression in ["MidBP()", "MidBP(1)", "MidBP(1, 2, 3, 4)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}

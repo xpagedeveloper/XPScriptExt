@@ -25,7 +25,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `LTrim` — initial implementation; parity verification pending
 - [ ] `Mid` — initial implementation; parity verification pending
 - [ ] `MidB` — initial implementation; parity verification pending
-- [ ] `MidBP` — pending
+- [x] `MidBP` — initial complete-character byte-slice implementation with positive/negative UTF-8 and UTF-16LE tests and docs; full reference parity pending.
 - [ ] `MidC` — pending
 - [ ] `Replace` — initial implementation; parity verification pending
 - [ ] `Right` — initial implementation; parity verification pending
