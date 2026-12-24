@@ -365,3 +365,20 @@ fn midbp_invalid_arity() {
         assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
     }
 }
+
+#[test]
+fn midc_logical_columns() {
+    let path = std::env::temp_dir().join(format!("xps-midc-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nPrint MidC(\"ก้ขค\", 1, 1)\nPrint MidC(\"ก้ขค\", 2, 1)\nPrint MidC(\"ก้ขค\", 2)\nPrint MidC(\"áb\", 1, 1)\nPrint MidC(\"😀b\", 2)\nPrint MidC(\"ABC\", 2, 0)\nPrint MidC(\"ABC\", 9)\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "ก้\nข\nขค\ná\nb\n\n\n");
+}
+
+#[test]
+fn midc_invalid_arity() {
+    for expression in ["MidC()", "MidC(1)", "MidC(1, 2, 3, 4)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}

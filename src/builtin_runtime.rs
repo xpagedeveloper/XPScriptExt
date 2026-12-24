@@ -186,6 +186,19 @@ fn builtin(name: &str, args: Vec<V>) -> V {
                 .nth(n).map(|(i, _)| i).unwrap_or(s.len());
             V::Str(s[..end].to_owned())
         }
+        "midc" => {
+            if matches!(a, V::Null) { script_error(94, "Invalid use of Null"); }
+            let start = count(&args[1]).saturating_sub(1);
+            let s = text(a);
+            let mut cols = s.char_indices().filter(|(_, c)| is_column_start(*c)).map(|(i, _)| i);
+            let Some(start_byte) = cols.nth(start) else { return V::Str(String::new()); };
+            let end_byte = match args.get(2).map(count) {
+                None => s.len(),
+                Some(0) => return V::Str(String::new()),
+                Some(n) => cols.nth(n - 1).unwrap_or(s.len()),
+            };
+            V::Str(s[start_byte..end_byte].to_owned())
+        }
         "left" => V::Str(slice_text(&text(a), 0, count(&args[1]))),
         "right" => {
             let s = text(a);
