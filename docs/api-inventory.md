@@ -84,3 +84,4 @@ MidC returns logical character columns from a one-based column offset using the 
 RightBP returns trailing complete characters within a byte count in the program charset. Targeted regression tests passed; full reference parity remains pending.
 RightC returns trailing logical character columns using the shared LenC predicate. Targeted regression tests passed; full reference parity remains pending.
 UString repeats a Unicode scalar or integer Unicode code point. Targeted regression tests passed; full reference parity remains pending.
+IsList returns True for declared List variables and False for scalars, arrays, Variant values, and Class references. Targeted regression tests passed; full reference parity remains pending.

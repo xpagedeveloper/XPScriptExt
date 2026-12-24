@@ -137,6 +137,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "LBound", min: 1, max: 2, parameters: "array [, dimension]", returns: "Integer", description: "Return the lower bound of an allocated array dimension.", section: "array", conversion: None },
     Builtin { name: "UBound", min: 1, max: 2, parameters: "array [, dimension]", returns: "Integer", description: "Return the upper bound of an allocated array dimension.", section: "array", conversion: None },
     Builtin { name: "IsArray", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test whether a value contains an array.", section: "array", conversion: None },
+    Builtin { name: "IsList", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test whether a value is a list.", section: "conversion", conversion: None },
     Builtin { name: "IsElement", min: 1, max: 1, parameters: "list(tag)", returns: "Boolean", description: "Test whether a list contains a tag without reading its value.", section: "list", conversion: None },
     Builtin { name: "ListTag", min: 1, max: 1, parameters: "item", returns: "String", description: "Return the string tag of an active list ForAll alias.", section: "list", conversion: None },
     Builtin { name: "ListCount", min: 1, max: 1, parameters: "list", returns: "Long", description: "Return the number of entries in a list.", section: "list", conversion: None },
