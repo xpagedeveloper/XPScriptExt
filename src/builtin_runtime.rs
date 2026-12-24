@@ -295,6 +295,11 @@ fn builtin(name: &str, args: Vec<V>) -> V {
             let start=bytes.len().saturating_sub(byte_count(&args[1]));
             V::Str(byte_slice(&bytes,start,usize::MAX))
         }
+        "rightbp" => {
+            let bytes=encode_text(&text(a),PROGRAM_CHARSET);
+            let start=bytes.len().saturating_sub(byte_count(&args[1]));
+            V::Str(byte_mid_prefix(&bytes,PROGRAM_CHARSET,start,usize::MAX))
+        }
         "midb" => {
             let start=byte_count(&args[1]).saturating_sub(1);
             let n=args.get(2).map(byte_count).unwrap_or(usize::MAX);

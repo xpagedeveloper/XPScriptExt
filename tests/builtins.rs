@@ -379,6 +379,18 @@ fn midc_logical_columns() {
 #[test]
 fn midc_invalid_arity() {
     for expression in ["MidC()", "MidC(1)", "MidC(1, 2, 3, 4)"] {
+fn rightbp_complete_characters() {
+    let path = std::env::temp_dir().join(format!("xps-rightbp-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nPrint RightBP(\"åx\", 0)\nPrint RightBP(\"åx\", 1)\nPrint RightBP(\"åx\", 2)\nPrint RightBP(\"åx\", 3)\nPrint RightBP(\"åx\", -1)\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "\nx\nx\nåx\n\n");
+}
+
+#[test]
+fn rightbp_invalid_arity() {
+    for expression in ["RightBP()", "RightBP(1)", "RightBP(1, 2, 3)"] {
         assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
     }
 }

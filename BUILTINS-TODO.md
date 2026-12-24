@@ -30,7 +30,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `Replace` — initial implementation; parity verification pending
 - [ ] `Right` — initial implementation; parity verification pending
 - [ ] `RightB` — initial implementation; parity verification pending
-- [ ] `RightBP` — pending
+- [x] `RightBP` — initial complete-character byte-suffix implementation with positive/negative tests and docs; full reference parity pending.
 - [ ] `RightC` — pending
 - [ ] `RTrim` — initial implementation; parity verification pending
 - [ ] `Space` — initial implementation; parity verification pending
