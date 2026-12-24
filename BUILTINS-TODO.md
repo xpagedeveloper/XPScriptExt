@@ -105,7 +105,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `ArrayGetIndex` — initial implementation; Linux verified; full reference parity pending
 - [x] `ArrayReplace` — initial implementation; Linux verified; full reference parity pending
 - [x] `ArrayUnique` — initial implementation; Linux verified; full reference parity pending
-- [ ] `Implode` — pending
+- [x] `Implode` — initial implementation via shared Join runtime with positive/negative tests and docs; full reference parity pending.
 - [x] `Join` — initial implementation; Linux verified; full reference parity pending
 - [ ] `LBound` — pending
 - [ ] `ListTag` — initial list ForAll alias implementation; parity verification pending

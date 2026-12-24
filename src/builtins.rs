@@ -143,6 +143,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "ListCount", min: 1, max: 1, parameters: "list", returns: "Long", description: "Return the number of entries in a list.", section: "list", conversion: None },
     Builtin { name: "Split", min: 1, max: 4, parameters: "text [, delimiter [, count [, compare]]]", returns: "String array", description: "Split text into an allocated string array.", section: "array", conversion: None },
     Builtin { name: "Join", min: 1, max: 2, parameters: "values [, delimiter]", returns: "String", description: "Join array elements using a delimiter.", section: "array", conversion: None },
+    Builtin { name: "Implode", min: 1, max: 2, parameters: "values [, delimiter]", returns: "String", description: "Join array elements using a delimiter.", section: "array", conversion: None },
     Builtin { name: "Array", min: 0, max: 32768, parameters: "value1, value2, ...", returns: "Variant", description: "Create an allocated Variant array from values.", section: "array", conversion: None },
     Builtin { name: "ArrayAppend", min: 2, max: 2, parameters: "array, value", returns: "Variant", description: "Return a Variant array with appended values.", section: "array", conversion: None },
     Builtin { name: "ArrayGetIndex", min: 2, max: 3, parameters: "array, value [, compare]", returns: "Variant", description: "Return the first matching array index or Null.", section: "array", conversion: None },
