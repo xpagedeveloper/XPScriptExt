@@ -167,6 +167,7 @@ Current implemented functions and statements, with complete runnable programs an
 | [LBound](lbound.md) | `LBound(array [, dimension])` | Integer | Return the lower bound of an allocated array dimension. |
 | [UBound](ubound.md) | `UBound(array [, dimension])` | Integer | Return the upper bound of an allocated array dimension. |
 | [IsArray](isarray.md) | `IsArray(value)` | Boolean | Test whether a value contains an array. |
+| [IsList](islist.md) | `IsList(value)` | Boolean | Test whether a value is a list. |
 | [IsElement](iselement.md) | `IsElement(list(tag))` | Boolean | Test whether a list contains a tag without reading its value. |
 | [ListTag](listtag.md) | `ListTag(item)` | String | Return the string tag of an active list ForAll alias. |
 | [ListCount](listcount.md) | `ListCount(list)` | Long | Return the number of entries in a list. |

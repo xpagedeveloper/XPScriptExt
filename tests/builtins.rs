@@ -415,6 +415,18 @@ fn ustring_unicode_scalar() {
 #[test]
 fn ustring_invalid_arity() {
     for expression in ["UString()", "UString(1)", "UString(1, 2, 3)"] {
+fn islist_inspection() {
+    let path = std::env::temp_dir().join(format!("xps-islist-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nDim items List As Integer\nDim arr(1) As Integer\nDim x As Integer\nPrint IsList(items)\nPrint IsList(arr)\nPrint IsList(x)\nPrint IsList(123)\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "True\nFalse\nFalse\nFalse\n");
+}
+
+#[test]
+fn islist_invalid_arity() {
+    for expression in ["IsList()", "IsList(1, 2)"] {
         assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
     }
 }

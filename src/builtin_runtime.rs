@@ -366,6 +366,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         "isobject" => V::Bool(matches!(a,V::Record(..))),
         "isscalar" => V::Bool(!matches!(a,V::Array(_)|V::List(_)|V::Record(..))),
         "isarray" => V::Bool(matches!(a,V::Array(_))),
+        "islist" => V::Bool(false),
         "lbound"|"ubound"=>V::Integer(array_bound(a,args.get(1),name=="ubound")),
         "isnull" => V::Bool(matches!(a,V::Null)),
         "isempty" | "isunknown" => V::Bool(matches!(a,V::Empty)),

@@ -1555,12 +1555,17 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
                 // Class references are separate from scalar V values. Inspect without dereferencing.
                 return match n{
                     "isobject"=>Ok("V::Bool(true)".into()),
-                    "isscalar"|"isarray"|"isnull"|"isempty"|"isunknown"|"isnumeric"|"isdate"=>Ok("V::Bool(false)".into()),
+                    "isscalar"|"isarray"|"islist"|"isnull"|"isempty"|"isunknown"|"isnumeric"|"isdate"=>Ok("V::Bool(false)".into()),
                     "typename"=>Ok(format!("V::Str({}.as_ref().map(|object|[{}][object_class(object)]).unwrap_or(\"OBJECT\").to_owned())",
                         scope.object_read(name),scope.classes.iter().map(|class|format!("{:?}",class.name.to_ascii_uppercase())).collect::<Vec<_>>().join(","))),
                     "datatype"=>Ok(format!("V::Integer(if {}.is_some(){{34}}else{{9}})",scope.object_read(name))),
                     _=>Err(crate::debug::diagnostic(format!("{} does not accept a Class reference",b.name))),
                 };
+            }
+        }
+        if n=="islist" {
+            if let [Expr::Var(name)]=args {
+                if scope.list_type(name).is_some() { return Ok("V::Bool(true)".into()); }
             }
         }
         if n=="listcount" {

@@ -91,7 +91,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `IsDefined` — pending
 - [ ] `IsElement` — initial list membership implementation; parity verification pending
 - [ ] `IsEmpty` — initial implementation; parity verification pending
-- [ ] `IsList` — pending
+- [x] `IsList` — initial list inspection implementation with positive/negative tests and docs; full reference parity pending.
 - [ ] `IsNull` — initial implementation; parity verification pending
 - [ ] `IsNumeric` — initial implementation; parity verification pending
 - [x] `IsObject` — implemented for Class variables and Type records; approved indexed Type-array difference verified in Linux CI 50012361727, PR #56
