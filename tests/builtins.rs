@@ -403,6 +403,18 @@ fn rightc_logical_columns() {
 #[test]
 fn rightc_invalid_arity() {
     for expression in ["RightC()", "RightC(1)", "RightC(1, 2, 3)"] {
+fn ustring_unicode_scalar() {
+    let path = std::env::temp_dir().join(format!("xps-ustring-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nPrint UString(3, \"😀x\")\nPrint UString(2, 128512)\nPrint UString(0, \"A\")\nOn Error Resume Next\nPrint UString(1, -1)\nPrint Err\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "😀😀😀\n😀😀\n\n5\n");
+}
+
+#[test]
+fn ustring_invalid_arity() {
+    for expression in ["UString()", "UString(1)", "UString(1, 2, 3)"] {
         assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
     }
 }
