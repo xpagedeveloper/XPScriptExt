@@ -9,6 +9,15 @@ fn asc_returns_the_first_utf16_code_unit_or_zero_for_empty_text(){
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"65\n233\n55357\n0\n");
 }
 #[test]
+fn chr_converts_utf16_units_and_rejects_out_of_range_codes(){
+    let path=std::env::temp_dir().join(format!("xps-chr-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint Chr(65)\nPrint Chr(233)\nPrint Chr(55296)\nOn Error Resume Next\nPrint Chr(65536)\nPrint Err\nPrint Chr(-1)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"A\né\n�\n5\n5\n");
+}
+#[test]
 fn builtin_native_regression() {
     let cli = env!("CARGO_BIN_EXE_xpscriptext");
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/builtins.xps");
