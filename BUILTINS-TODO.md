@@ -9,7 +9,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `Asc` — initial UTF-16 code-unit result implementation with positive and empty-input tests and docs; supplementary characters return the leading surrogate, while `Uni` returns a Unicode scalar. Full LotusScript parity remains pending.
 - [x] `Chr` — UTF-16 code-unit conversion with replacement for isolated surrogates, range-error behavior, and positive/negative tests and docs; full LotusScript parity remains pending.
 - [x] `FullTrim` — scalar LotusScript whitespace rules for spaces, tabs and newlines, with positive and Unicode-whitespace boundary tests and docs. LotusScript array overload remains pending.
-- [ ] `InStr` — initial implementation; parity verification pending
+- [x] `InStr` — one-based UTF-16 search with LotusScript empty-input and start-range rules, and positive/negative tests and docs. HCL pitch-insensitive modes, non-ASCII case folding and Option Compare remain pending.
 - [ ] `InStrB` — initial implementation; parity verification pending
 - [x] `InStrBP` — initial character-start and byte-result implementation with positive/negative tests and docs. Uses the selected program charset rather than a host platform encoding; full parity remains pending.
 - [x] `InStrC` — initial Unicode scalar search with positive/negative tests and docs; HCL column/grapheme parity remains pending.
@@ -291,7 +291,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `Asc` — initial UTF-16 code-unit result implementation with positive and empty-input tests and docs; supplementary characters return the leading surrogate, while `Uni` returns a Unicode scalar. Full LotusScript parity remains pending.
 - [x] `Chr` — UTF-16 code-unit conversion with replacement for isolated surrogates, range-error behavior, and positive/negative tests and docs; full LotusScript parity remains pending.
 - [x] `FullTrim` — scalar LotusScript whitespace rules for spaces, tabs and newlines, with positive and Unicode-whitespace boundary tests and docs. LotusScript array overload remains pending.
-- [ ] `InStr` — initial implementation; parity verification pending
+- [x] `InStr` — one-based UTF-16 search with LotusScript empty-input and start-range rules, and positive/negative tests and docs. HCL pitch-insensitive modes, non-ASCII case folding and Option Compare remain pending.
 - [ ] `InStrB` — initial implementation; parity verification pending
 - [x] `InStrBP` — initial character-start and byte-result implementation with positive/negative tests and docs. Uses the selected program charset rather than a host platform encoding; full parity remains pending.
 - [x] `InStrC` — initial Unicode scalar search with positive/negative tests and docs; HCL column/grapheme parity remains pending.

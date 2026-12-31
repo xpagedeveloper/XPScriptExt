@@ -14,7 +14,7 @@ InStr([start,] text, find [, compare])
 
 ## Behavior
 
-Two arguments start at 1. Three arguments specify start, text, find; a fourth selects compare mode 0 or 1. Positions count UTF-16 units.
+Two arguments start at 1. Three arguments specify a positive one-based start, text and find; a fourth selects compare mode 0 or 1. A nonpositive start raises script error 5. An empty source returns 0, an empty find returns the start when it is in range, and a start beyond the source returns 0. Positions count UTF-16 code units. Mode 1 folds ASCII letters only; HCL LotusScript's pitch-insensitive modes 4 and 5 and module-level Option Compare are not implemented yet.
 
 ## Example
 
