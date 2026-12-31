@@ -253,11 +253,13 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         "replace" => V::Str(replace_text(&args)),
         "instr" => {
             // XPscript supports 2 arguments, or explicit start with 3/4.
-            let (start, source, needle, mode) = if args.len()==2 {(0,&args[0],&args[1],None)}
-                else {(count(a).saturating_sub(1),&args[1],&args[2],args.get(3))};
+            let (begin, source, needle, mode) = if args.len()==2 {(1,&args[0],&args[1],None)}
+                else {(integer(a),&args[1],&args[2],args.get(3))};
+            if begin<1 {script_error(5,"InStr start must be positive");}
             let h:Vec<u16>=text(source).encode_utf16().collect();
             let n:Vec<u16>=text(needle).encode_utf16().collect();
-            if start>h.len(){script_error(5,"InStr start out of range");}
+            let start=usize::try_from(begin-1).unwrap_or(usize::MAX);
+            if h.is_empty() || start>=h.len() {return V::Integer(0);}
             V::Integer(find_units(&h,&n,start,compare_mode(mode)).map(|i|i32::try_from(i+1).unwrap_or_else(|_|script_error(6,"Integer overflow"))).unwrap_or(0))
         }
         "instrc" => {
