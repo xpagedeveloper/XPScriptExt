@@ -224,7 +224,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         "ltrim" => V::Str(text(a).trim_start().to_owned()),
         "rtrim" => V::Str(text(a).trim_end().to_owned()),
         "trim" => V::Str(text(a).trim().to_owned()),
-        "fulltrim" => V::Str(text(a).split_whitespace().collect::<Vec<_>>().join(" ")),
+        "fulltrim" => V::Str(text(a).split(|c: char| matches!(c, ' ' | '\t' | '\r' | '\n')).filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ")),
         "space" => {
             let n = count(a);
             if n>16*1024*1024{script_error(5,"Space exceeds bootstrap allocation limit");}
