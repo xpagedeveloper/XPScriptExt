@@ -1,5 +1,14 @@
 use std::process::Command;
 #[test]
+fn asc_returns_the_first_utf16_code_unit_or_zero_for_empty_text(){
+    let path=std::env::temp_dir().join(format!("xps-asc-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint Asc(\"A\")\nPrint Asc(\"éclair\")\nPrint Asc(\"😀\")\nPrint Asc(\"\")\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"65\n233\n55357\n0\n");
+}
+#[test]
 fn builtin_native_regression() {
     let cli = env!("CARGO_BIN_EXE_xpscriptext");
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/builtins.xps");
@@ -379,6 +388,11 @@ fn midc_logical_columns() {
 #[test]
 fn midc_invalid_arity() {
     for expression in ["MidC()", "MidC(1)", "MidC(1, 2, 3, 4)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}
+
+#[test]
 fn rightbp_complete_characters() {
     let path = std::env::temp_dir().join(format!("xps-rightbp-{}.xps", std::process::id()));
     std::fs::write(&path, "Sub Main()\nPrint RightBP(\"åx\", 0)\nPrint RightBP(\"åx\", 1)\nPrint RightBP(\"åx\", 2)\nPrint RightBP(\"åx\", 3)\nPrint RightBP(\"åx\", -1)\nEnd Sub\n").unwrap();
@@ -391,6 +405,11 @@ fn rightbp_complete_characters() {
 #[test]
 fn rightbp_invalid_arity() {
     for expression in ["RightBP()", "RightBP(1)", "RightBP(1, 2, 3)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}
+
+#[test]
 fn rightc_logical_columns() {
     let path = std::env::temp_dir().join(format!("xps-rightc-{}.xps", std::process::id()));
     std::fs::write(&path, "Sub Main()\nPrint RightC(\"ABC\", 2)\nPrint RightC(\"ขก้\", 1)\nPrint RightC(\"bá\", 1)\nPrint RightC(\"b😀\", 1)\nPrint RightC(\"ABC\", 0)\nPrint RightC(\"ABC\", 9)\nEnd Sub\n").unwrap();
@@ -403,6 +422,11 @@ fn rightc_logical_columns() {
 #[test]
 fn rightc_invalid_arity() {
     for expression in ["RightC()", "RightC(1)", "RightC(1, 2, 3)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}
+
+#[test]
 fn ustring_unicode_scalar() {
     let path = std::env::temp_dir().join(format!("xps-ustring-{}.xps", std::process::id()));
     std::fs::write(&path, "Sub Main()\nPrint UString(3, \"😀x\")\nPrint UString(2, 128512)\nPrint UString(0, \"A\")\nOn Error Resume Next\nPrint UString(1, -1)\nPrint Err\nEnd Sub\n").unwrap();
@@ -415,6 +439,11 @@ fn ustring_unicode_scalar() {
 #[test]
 fn ustring_invalid_arity() {
     for expression in ["UString()", "UString(1)", "UString(1, 2, 3)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}
+
+#[test]
 fn islist_inspection() {
     let path = std::env::temp_dir().join(format!("xps-islist-{}.xps", std::process::id()));
     std::fs::write(&path, "Sub Main()\nDim items List As Integer\nDim arr(1) As Integer\nDim x As Integer\nPrint IsList(items)\nPrint IsList(arr)\nPrint IsList(x)\nPrint IsList(123)\nEnd Sub\n").unwrap();
