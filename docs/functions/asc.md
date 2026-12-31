@@ -23,6 +23,9 @@ Save as `reference.xps` and run `xpscriptext run reference.xps`.
 ```xps
 Sub Main()
     Print Asc("A")
+    Print Asc("😀")
+    Print Asc("")
+    Print Uni("😀")
 End Sub
 ```
 
@@ -30,6 +33,9 @@ Expected output:
 
 ```text
 65
+55357
+0
+128512
 ```
 
 [Function index](README.md) | [API inventory](../api-inventory.md)

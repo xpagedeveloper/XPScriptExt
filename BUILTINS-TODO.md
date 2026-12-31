@@ -6,7 +6,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 
 ## String and encoding
 
-- [ ] `Asc` — initial implementation; parity verification pending
+- [x] `Asc` — initial UTF-16 code-unit result implementation with positive and empty-input tests and docs; supplementary characters return the leading surrogate, while `Uni` returns a Unicode scalar. Full LotusScript parity remains pending.
 - [ ] `Chr` — initial implementation; parity verification pending
 - [ ] `FullTrim` — initial implementation; parity verification pending
 - [ ] `InStr` — initial implementation; parity verification pending
@@ -288,7 +288,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 
 ## String and encoding
 
-- [ ] `Asc` — initial implementation; parity verification pending
+- [x] `Asc` — initial UTF-16 code-unit result implementation with positive and empty-input tests and docs; supplementary characters return the leading surrogate, while `Uni` returns a Unicode scalar. Full LotusScript parity remains pending.
 - [ ] `Chr` — initial implementation; parity verification pending
 - [ ] `FullTrim` — initial implementation; parity verification pending
 - [ ] `InStr` — initial implementation; parity verification pending
