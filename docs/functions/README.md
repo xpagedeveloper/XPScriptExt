@@ -112,7 +112,7 @@ Current implemented functions and statements, with complete runnable programs an
 | --- | --- | --- | --- |
 | [Asc](asc.md) | `Asc(text)` | Integer | Return first UTF-16 code unit or zero for empty text. |
 | [Chr](chr.md) | `Chr(code)` | String | Convert a UTF-16 code unit to text. |
-| [FullTrim](fulltrim.md) | `FullTrim(text)` | String | Collapse whitespace in scalar text. |
+| [FullTrim](fulltrim.md) | `FullTrim(text)` | String | Collapse spaces, tabs and newlines in scalar text. |
 | [InStr](instr.md) | `InStr([start,] text, find [, compare])` | Integer | Return a one-based match position or zero. |
 | [InStrB](instrb.md) | `InStrB([start,] text, find)` | Integer | Return a one-based byte match position in the program charset or zero. |
 | [InStrBP](instrbp.md) | `InStrBP([start,] text, find)` | Integer | Search from a character position and return a one-based byte match position in the program charset. |

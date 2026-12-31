@@ -29,7 +29,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "LTrim", min: 1, max: 1, parameters: "text", returns: "String", description: "Remove leading whitespace.", section: "string", conversion: None },
     Builtin { name: "RTrim", min: 1, max: 1, parameters: "text", returns: "String", description: "Remove trailing whitespace.", section: "string", conversion: None },
     Builtin { name: "Trim", min: 1, max: 1, parameters: "text", returns: "String", description: "Remove surrounding whitespace.", section: "string", conversion: None },
-    Builtin { name: "FullTrim", min: 1, max: 1, parameters: "text", returns: "String", description: "Collapse whitespace in scalar text.", section: "string", conversion: None },
+    Builtin { name: "FullTrim", min: 1, max: 1, parameters: "text", returns: "String", description: "Collapse spaces, tabs and newlines in scalar text.", section: "string", conversion: None },
     Builtin { name: "Space", min: 1, max: 1, parameters: "count", returns: "String", description: "Return repeated spaces.", section: "string", conversion: None },
     Builtin { name: "StrReverse", min: 1, max: 1, parameters: "text", returns: "String", description: "Reverse text by Unicode scalar.", section: "string", conversion: None },
     Builtin { name: "Abs", min: 1, max: 1, parameters: "number", returns: "Double", description: "Return absolute value.", section: "numeric", conversion: None },

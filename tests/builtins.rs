@@ -18,6 +18,15 @@ fn chr_converts_utf16_units_and_rejects_out_of_range_codes(){
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"A\né\n�\n5\n5\n");
 }
 #[test]
+fn fulltrim_collapses_lotuscript_whitespace_only(){
+    let path=std::env::temp_dir().join(format!("xps-fulltrim-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint FullTrim(\"  a \" & Chr(9) & \" b \" & Chr(13) & Chr(10) & \"c \" & Chr(10) & \" \" )\nPrint FullTrim(\"a  b\")\nPrint FullTrim(\"   \" )\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"a b c\na  b\n\n");
+}
+#[test]
 fn builtin_native_regression() {
     let cli = env!("CARGO_BIN_EXE_xpscriptext");
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/builtins.xps");
