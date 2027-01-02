@@ -447,6 +447,15 @@ fn lenc_character_columns() {
 }
 
 #[test]
+fn lenc_counts_logical_columns_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-lenc-columns-{}.xps",std::process::id()));
+    std::fs::write(&path,"Type Inner\n    number As Integer\nEnd Type\nSub Main()\nDim v As Variant\nDim item As Inner\nPrint LenC(\"ABC\")\nPrint LenC(\"ก้ข\")\nPrint LenC(\"e\u{302}\u{301}x\")\nPrint LenC(\"ế\")\nPrint LenC(\"\u{301}ab\")\nPrint LenC(\"中文x\")\nPrint LenC(\"👍🏽x\")\nPrint LenC(\"✈\u{fe0f}x\")\nPrint LenC(\"1\u{fe0f}\u{20e3}x\")\nPrint LenC(\"👨\u{200d}👩\u{200d}👧\")\nPrint LenC(\"🇸🇪\")\nPrint LenC(\"\u{1100}\u{1161}\u{11a8}\")\nPrint LenC(\"क\u{94d}ष\")\nPrint LenC(\"א\u{5b0}ב\")\nPrint LenC(\"ب\u{64b}ت\")\nPrint LenC(\"क\u{93e}ख\")\nPrint LenC(\"\")\nPrint LenC(12345)\nPrint LenC(True)\nPrint LenC(v)\nOn Error Resume Next\nPrint LenC(Null)\nPrint Err\nPrint LenC(Array(\"abc\"))\nPrint Err\nPrint LenC(item)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"3\n2\n2\n1\n3\n3\n2\n2\n2\n3\n2\n3\n2\n2\n2\n2\n0\n5\n4\n0\n94\n13\n13\n");
+}
+#[test]
 fn lenc_invalid_arity() {
     for expression in ["LenC()", "LenC(1, 2)"] {
         assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
