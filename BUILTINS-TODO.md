@@ -18,7 +18,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `LeftB` — raw byte prefix in the program charset with clamped signed 32-bit count, partial-character U+FFFD replacement, scalar coercion, and positive/negative tests and docs. Intentionally uses the program charset rather than XPscript host/Latin-1 encoding; HCL NULL propagation and full parity remain pending.
 - [x] `LeftBP` — initial complete-character byte-prefix behavior with positive/negative UTF-8 and UTF-16 tests and docs. Uses the selected program charset rather than host encoding; full parity remains pending.
 - [x] `LeftC` — logical columns are a base character plus following Unicode combining marks (Mn/Mc/Me, variation selectors, emoji modifiers), with clamped count, scalar coercion, Null propagation and positive/negative regression tests and docs. Full UAX #29 grapheme segmentation and exact HCL parity remain pending.
-- [ ] `Len` — initial implementation; parity verification pending
+- [x] `Len` — UTF-16 code-unit count of scalar text with supplementary/combining, scalar-coercion, empty/Null and array/Type-error regression tests and docs. Follows XPscript scalar-text semantics; HCL numeric storage size, NULL error and full parity remain pending.
 - [ ] `LenB` — initial implementation; parity verification pending
 - [x] `LenBP` — scalar and logical Type sizing implemented; targeted native regression tests passed. Reference Type layout parity remains unverified.
 - [ ] `LenC` — initial column implementation; targeted native regression tests passed; reference parity pending.
@@ -300,7 +300,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `LeftB` — raw byte prefix in the program charset with clamped signed 32-bit count, partial-character U+FFFD replacement, scalar coercion, and positive/negative tests and docs. Intentionally uses the program charset rather than XPscript host/Latin-1 encoding; HCL NULL propagation and full parity remain pending.
 - [x] `LeftBP` — initial complete-character byte-prefix behavior with positive/negative UTF-8 and UTF-16 tests and docs. Uses the selected program charset rather than host encoding; full parity remains pending.
 - [x] `LeftC` — logical columns are a base character plus following Unicode combining marks (Mn/Mc/Me, variation selectors, emoji modifiers), with clamped count, scalar coercion, Null propagation and positive/negative regression tests and docs. Full UAX #29 grapheme segmentation and exact HCL parity remain pending.
-- [ ] `Len` — initial implementation; parity verification pending
+- [x] `Len` — UTF-16 code-unit count of scalar text with supplementary/combining, scalar-coercion, empty/Null and array/Type-error regression tests and docs. Follows XPscript scalar-text semantics; HCL numeric storage size, NULL error and full parity remain pending.
 - [ ] `LenB` — initial implementation; parity verification pending
 - [ ] `LenBP` — pending
 - [ ] `LenC` — initial column implementation; targeted native regression tests passed; reference parity pending.
