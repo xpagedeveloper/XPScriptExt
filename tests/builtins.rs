@@ -81,6 +81,15 @@ fn ltrim_trim_rtrim_remove_unicode_whitespace_and_coerce_scalars(){
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[a b  ]\n[a]\n1\n1\n[]\n[]\n[a b]\n1\n[  a b]\n1\n[123]\n[True]\n[]\n[]\n13\n");
 }
 #[test]
+fn mid_returns_utf16_slice_with_clamped_start_and_count_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-mid-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint \"[\" & Mid(\"abcdef\",2,3) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",2) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",1) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",0) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",-3,2) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",7) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",99,2) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",2,0) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",2,-1) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",4,99) & \"]\"\nPrint \"[\" & Mid(\"\",1) & \"]\"\nPrint \"[\" & Mid(\"a\u{1f600}b\",2,2) & \"]\"\nPrint \"[\" & Mid(\"a\u{1f600}b\",2,1) & \"]\"\nPrint \"[\" & Mid(\"a\u{1f600}b\",3) & \"]\"\nPrint \"[\" & Mid(\"a\u{1f600}b\",4) & \"]\"\nPrint \"[\" & Mid(\"e\u{301}x\",2,1) & \"]\"\nPrint \"[\" & Mid(12345,2,2) & \"]\"\nPrint \"[\" & Mid(True,2,2) & \"]\"\nPrint \"[\" & Mid(v,1) & \"]\"\nPrint \"[\" & Mid(Null,1) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",2.5,2) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",3.5,2) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",1,3.5) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",\"2\",\"3\") & \"]\"\nPrint \"[\" & Mid(\"abcdef\",2147483648) & \"]\"\nPrint \"[\" & Mid(\"abc\",2,2147483648) & \"]\"\nOn Error Resume Next\nPrint Mid(Array(\"abc\"),1)\nPrint Err\nPrint Mid(\"abc\",Null)\nPrint Err\nPrint Mid(\"abc\",\"x\")\nPrint Err\nPrint Mid(\"abc\",1,Null)\nPrint Err\nPrint Mid(\"abc\",1,\"x\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[bcd]\n[bcdef]\n[abcdef]\n[abcdef]\n[ab]\n[]\n[]\n[]\n[]\n[def]\n[]\n[\u{1f600}]\n[\u{fffd}]\n[\u{fffd}b]\n[b]\n[\u{301}]\n[23]\n[ru]\n[]\n[]\n[bc]\n[de]\n[abcd]\n[bcd]\n[]\n[bc]\n13\n13\n13\n13\n13\n");
+}
+#[test]
 fn builtin_native_regression() {
     let cli = env!("CARGO_BIN_EXE_xpscriptext");
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/builtins.xps");

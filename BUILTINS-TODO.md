@@ -23,7 +23,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `LenBP` — scalar and logical Type sizing implemented; targeted native regression tests passed. Reference Type layout parity remains unverified.
 - [x] `LenC` — logical columns are a base character plus following Unicode combining marks (Mn/Mc/Me, variation selectors, emoji modifiers), with scalar coercion, Empty 0, Null error 94 and positive/negative regression tests and docs. Full UAX #29 grapheme segmentation and exact HCL parity remain pending.
 - [x] `LTrim` — leading Unicode-whitespace removal (space, tab, CR, LF, NBSP and other Unicode whitespace) with positive/negative tests and docs. Owner-approved deviation from HCL spaces-only LTrim, matching XPscript TrimStart; Trim/RTrim whitespace behavior regression-pinned, their full verification remains pending. HCL NULL propagation and full parity remain pending.
-- [ ] `Mid` — initial implementation; parity verification pending
+- [x] `Mid` — UTF-16 slice with clamped one-based start and count, scalar coercion, and positive/negative regression tests and docs. Split surrogate pairs return U+FFFD; HCL NULL propagation, the Mid statement and full parity remain pending.
 - [ ] `MidB` — initial implementation; parity verification pending
 - [x] `MidBP` — initial complete-character byte-slice implementation with positive/negative UTF-8 and UTF-16LE tests and docs; full reference parity pending.
 - [x] `MidC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
@@ -305,7 +305,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `LenBP` — scalar and logical Type sizing implemented; targeted native regression tests passed. Reference Type layout parity remains unverified.
 - [x] `LenC` — logical columns are a base character plus following Unicode combining marks (Mn/Mc/Me, variation selectors, emoji modifiers), with scalar coercion, Empty 0, Null error 94 and positive/negative regression tests and docs. Full UAX #29 grapheme segmentation and exact HCL parity remain pending.
 - [x] `LTrim` — leading Unicode-whitespace removal (space, tab, CR, LF, NBSP and other Unicode whitespace) with positive/negative tests and docs. Owner-approved deviation from HCL spaces-only LTrim, matching XPscript TrimStart; Trim/RTrim whitespace behavior regression-pinned, their full verification remains pending. HCL NULL propagation and full parity remain pending.
-- [ ] `Mid` — initial implementation; parity verification pending
+- [x] `Mid` — UTF-16 slice with clamped one-based start and count, scalar coercion, and positive/negative regression tests and docs. Split surrogate pairs return U+FFFD; HCL NULL propagation, the Mid statement and full parity remain pending.
 - [ ] `MidB` — initial implementation; parity verification pending
 - [ ] `MidBP` — pending
 - [ ] `MidC` — pending
