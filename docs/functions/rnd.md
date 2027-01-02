@@ -14,7 +14,7 @@ Rnd([number])
 
 ## Behavior
 
-Non-cryptographic generator. An optional numeric argument is validated but the generator still advances.
+Returns a non-cryptographic pseudorandom Double in the range 0 inclusive to 1 exclusive. `Randomize` with a seed makes the sequence deterministic: reseeding with the same value repeats it, while the exact sequence is platform-specific in HCL LotusScript and is not guaranteed to match another implementation. An optional numeric argument is validated (numeric strings, `True` and Empty are accepted) but, following XPscript, the generator advances regardless of its value, unlike VB where `Rnd(0)` repeats the last value and a negative argument reseeds. Null, a non-numeric string or an array argument raises script error 13.
 
 ## Example
 

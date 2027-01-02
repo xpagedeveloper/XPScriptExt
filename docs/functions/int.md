@@ -14,7 +14,7 @@ Int(number)
 
 ## Behavior
 
-Rounds toward negative infinity, unlike Fix.
+Rounds toward negative infinity, so negative values move down (`Int(-2.1)` is `-3`), unlike `Fix`, which truncates toward zero. Numeric strings are coerced, `True` is `-1` and Empty is `0`. Null, a non-numeric string or an array raises script error 13; HCL LotusScript NULL propagation remains pending.
 
 ## Example
 

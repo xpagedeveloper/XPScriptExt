@@ -14,7 +14,7 @@ Fraction(number)
 
 ## Behavior
 
-Return signed fractional part.
+Returns the signed fractional part: `Fraction(-2.5)` is `-0.5`, so `Fix(x) + Fraction(x)` reconstructs `x` (pairing with `Int` does not for negative values). Numeric strings are coerced, `False` and Empty are `0`. Null, a non-numeric string or an array raises script error 13; HCL LotusScript NULL propagation remains pending.
 
 ## Example
 
