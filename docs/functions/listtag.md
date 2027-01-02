@@ -14,7 +14,7 @@ ListTag(item)
 
 ## Behavior
 
-Returns the tag bound to a list element by an enclosing ForAll loop. The alias must be in scope and refer to a declared list, not an array or ordinary scalar. It does not read the element value.
+Returns the tag bound to a list element by an enclosing ForAll loop, in insertion order. Tags are case-sensitive, so `A` and `a` are distinct, and a numeric tag is stored and returned as its text form. Nested ForAll loops keep independent aliases. The alias must be in scope and refer to a declared list, not an array or ordinary scalar; other forms are compile-time errors. It does not read the element value, and assigning through the alias updates that element. An empty list performs no iterations.
 
 ## Example
 

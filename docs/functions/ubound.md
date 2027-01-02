@@ -14,7 +14,7 @@ UBound(array [, dimension])
 
 ## Behavior
 
-Dimension defaults to 1. The bound is inclusive. Unallocated arrays and invalid dimensions raise error 9.
+Dimension defaults to 1. The bound is inclusive and reflects explicit bounds, Option Base, ReDim and ReDim Preserve. A Variant alias reports the shared array bounds; an allocated empty array such as Array() or Split with count 0 has upper bound -1. The dimension is converted with ties-to-even rounding, so 1.5 selects dimension 2, and numeric text is accepted. Unallocated or erased dynamic arrays and dimensions outside 1..dimension-count raise error 9; non-array and Null input raise error 13.
 
 ## Example
 

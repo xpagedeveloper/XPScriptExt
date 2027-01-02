@@ -14,7 +14,7 @@ LBound(array [, dimension])
 
 ## Behavior
 
-Dimension defaults to 1. Dimensions are one-based; the returned bound can be zero or negative. Unallocated arrays and invalid dimensions raise error 9.
+Dimension defaults to 1. Dimensions are one-based; the returned bound can be zero or negative and reflects explicit bounds or Option Base. A Variant alias reports the shared array bounds, and an allocated empty array such as Array() has lower bound 0. The dimension is converted with ties-to-even rounding, so 1.5 selects dimension 2, and numeric text is accepted. Unallocated or erased dynamic arrays and dimensions outside 1..dimension-count raise error 9; non-array and Null input raise error 13.
 
 ## Example
 

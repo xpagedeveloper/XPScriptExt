@@ -204,7 +204,7 @@ fn lenbp(value: &V, variant: bool) -> V {
 }
 
 fn builtin(name: &str, args: Vec<V>) -> V {
-    if matches!(name,"array"|"arrayappend"|"arraygetindex"|"arrayreplace"|"arrayunique"|"arrayslice"|"arraysplice"|"arraysort"|"join")
+    if matches!(name,"array"|"arrayappend"|"arraygetindex"|"arrayreplace"|"arrayunique"|"arrayslice"|"arraysplice"|"arraysort"|"join"|"implode")
         && args.iter().any(|value|match value{
             V::Record(..)=>true,
             V::Array(array)=>matches!(array.borrow().element,T::Record(_)),
@@ -222,7 +222,7 @@ fn builtin(name: &str, args: Vec<V>) -> V {
     if name == "arraysplice" { return array_splice(&args); }
     if name == "arraysort" { return array_sort(&args); }
     if name == "split" { return split_array(&args); }
-    if name == "join" { return join_array(&args); }
+    if matches!(name,"join"|"implode") { return join_array(&args); }
     if matches!(name,"err"|"erl"|"error"|"error$"|"errfunc"|"errfile"){return error_builtin(name,&args);}
     if matches!(name,"week"|"weekofyear"|"weekday"|"weekdayname"|"monthname"|"dateadd"|"datediff"|"datepart"|"timer") {
         return calendar_builtin(name,&args);
