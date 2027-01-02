@@ -329,11 +329,13 @@ fn builtin(name: &str, args: Vec<V>) -> V {
             V::Str(byte_mid_prefix(&encode_text(&text(a),PROGRAM_CHARSET),PROGRAM_CHARSET,start,n))
         }
         "instrb" => {
-            let (start,s,n)=if args.len()==2 {(0,text(a),text(&args[1]))}
-                else {(byte_count(a).saturating_sub(1),text(&args[1]),text(&args[2]))};
+            let (begin,s,n)=if args.len()==2 {(1,text(a),text(&args[1]))}
+                else {(integer(a),text(&args[1]),text(&args[2]))};
+            if begin<1 {script_error(5,"InStrB start must be positive");}
             let hay=encode_text(&s,PROGRAM_CHARSET); let needle=encode_text(&n,PROGRAM_CHARSET);
-            let found=if needle.is_empty() {Some(start.min(hay.len()))}
-                else if start>hay.len(){None}
+            let start=usize::try_from(begin-1).unwrap_or(usize::MAX);
+            if hay.is_empty() || start>=hay.len() {return V::Integer(0);}
+            let found=if needle.is_empty() {Some(start)}
                 else {hay[start..].windows(needle.len()).position(|w|w==needle.as_slice()).map(|p|start+p)};
             V::Integer(found.map(|p|i32::try_from(p+1).unwrap_or_else(|_|script_error(6,"Integer overflow"))).unwrap_or(0))
         }

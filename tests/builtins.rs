@@ -36,6 +36,15 @@ fn instr_obeys_positive_start_and_empty_string_rules(){
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n1\n3\n0\n0\n4\n2\n5\n");
 }
 #[test]
+fn instrb_obeys_positive_byte_start_and_empty_string_rules(){
+    let path=std::env::temp_dir().join(format!("xps-instrb-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint InStrB(\"\",\"\")\nPrint InStrB(\"abc\",\"\")\nPrint InStrB(3,\"abc\",\"\")\nPrint InStrB(4,\"abc\",\"\")\nPrint InStrB(4,\"abc\",\"b\")\nPrint InStrB(\"åx\",\"x\")\nPrint InStrB(2,\"åx\",\"x\")\nOn Error Resume Next\nPrint InStrB(0,\"abc\",\"a\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n1\n3\n0\n0\n3\n3\n5\n");
+}
+#[test]
 fn builtin_native_regression() {
     let cli = env!("CARGO_BIN_EXE_xpscriptext");
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/builtins.xps");
