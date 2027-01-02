@@ -178,19 +178,28 @@ fn assign_value(t: T, v: V) -> V {
     coerce(t,v)
 }
 // XPscript's scalar type codes, not legacy LotusScript storage widths.
-fn type_info(v: &V) -> (&'static str, i32) {
-    match v {
+fn type_info(v: &V) -> (String, i32) {
+    let (name,code)=match v {
         V::Byte(_) => ("BYTE",17), V::Integer(_) => ("INTEGER",2), V::Long(_) => ("LONG",3),
         V::Single(_) => ("SINGLE",4), V::Double(_) => ("DOUBLE",5),
         V::Bool(_) => ("BOOLEAN",11), V::Str(_) => ("STRING",8),
-        V::Empty => ("EMPTY",0), V::Null => ("NULL",1), V::Currency(_) => ("CURRENCY",6), V::Date(_) => ("DATE",7), V::Array(_)=>("ARRAY",8192), V::List(_)=>script_error(13,"whole-list inspection is not supported yet"), V::Record(..)=>script_error(13,"Type inspection is not supported yet"),
-    }
+        V::Empty => ("EMPTY",0), V::Null => ("NULL",1), V::Currency(_) => ("CURRENCY",6), V::Date(_) => ("DATE",7), V::Array(_)=>("ARRAY",8192),
+        V::List(list)=>{
+            let element=match list.borrow().element {
+                T::Record(id)=>RECORD_NAMES[id].to_owned(),
+                ty=>format!("{ty:?}").to_ascii_uppercase(),
+            };
+            return (format!("{element} LIST"),2048);
+        },
+        V::Record(id,_)=>return (RECORD_NAMES[*id].to_owned(),34),
+    };
+    (name.to_owned(),code)
 }
 fn is_numeric(v: &V) -> bool {
     match v {
         V::Bool(_) | V::Empty | V::Null | V::Date(_) | V::Array(_) | V::List(_) | V::Record(..) => false,
         // Invariant decimal syntax; culture-specific NumberStyles.Any forms are pending.
-        V::Str(s) => s.trim().parse::<f64>().is_ok(),
+        V::Str(s) => s.trim().parse::<f64>().is_ok_and(|n|n.is_finite()),
         _ => true,
     }
 }

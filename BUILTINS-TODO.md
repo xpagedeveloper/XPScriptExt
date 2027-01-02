@@ -86,18 +86,18 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `CStr` — invariant scalar formatting, Empty/Null to empty text, Currency/Date rendering, array error and positive/negative tests and docs. HCL locale formatting and full parity remain pending.
 - [x] `CVar` — contained-type preservation for scalars, Empty/Null, Currency, Date and arrays with positive tests and docs. Object/List Variant parity remains pending.
 - [x] `DataType` — XPscript codes for Empty/Null/Byte/Integer/Long/Single/Double/Currency/Date/String/Boolean/Array plus Class/Nothing, with tests and docs. HCL element/list code sums remain pending.
-- [ ] `IsArray` — pending
-- [ ] `IsDate` — initial implementation; parity verification pending
-- [ ] `IsDefined` — pending
-- [ ] `IsElement` — initial list membership implementation; parity verification pending
-- [ ] `IsEmpty` — initial implementation; parity verification pending
+- [x] `IsArray` — array descriptor inspection across fixed/dynamic/Variant arrays, lists, Type and Class/Nothing values with positive/negative tests and docs; full reference parity pending.
+- [x] `IsDate` — Date and ISO date/time text inspection; numeric serials and non-date values return False, with positive/negative tests and docs. Locale parsing and full reference parity pending.
+- [x] `IsDefined` — implemented platform-constant name test (WINDOWS/WIN32/OLE, UNIX/LINUX, UNIX/MAC) with case/space normalization, coercion, positive/negative tests and docs; host-product constants and full reference parity pending.
+- [x] `IsElement` — list tag membership without element read, Empty/Null values, tag coercion and default case sensitivity with positive/negative tests and docs; Option Compare and full reference parity pending.
+- [x] `IsEmpty` — Empty Variant inspection distinct from Null/zero/empty text, arrays, lists and Class/Nothing with positive/negative tests and docs; full reference parity pending.
 - [x] `IsList` — initial list inspection implementation with positive/negative tests and docs; full reference parity pending.
-- [ ] `IsNull` — initial implementation; parity verification pending
-- [ ] `IsNumeric` — initial implementation; parity verification pending
+- [x] `IsNull` — Null inspection distinct from Empty, arrays, lists and Class/Nothing with positive/negative tests and docs; full reference parity pending.
+- [x] `IsNumeric` — numeric scalar and invariant finite decimal text inspection; Boolean/Date/Empty/Null/collections/Class return False, with positive/negative tests and docs. Culture-sensitive text and full reference parity pending.
 - [x] `IsObject` — implemented for Class variables and Type records; approved indexed Type-array difference verified in Linux CI 50012361727, PR #56
-- [ ] `IsScalar` — initial implementation; parity verification pending
-- [ ] `IsUnknown` — initial implementation; parity verification pending
-- [ ] `TypeName` — Class variables and Nothing supported, broader parity pending
+- [x] `IsScalar` — scalar inspection including Empty/Date/Currency; Null, arrays, lists, Type and Class/Nothing return False, with positive/negative tests and docs; full reference parity pending.
+- [x] `IsUnknown` — XPscript Empty-alias inspection distinct from Null/collections/Class with positive/negative tests and docs; HCL OLE IUNKNOWN and full reference parity pending.
+- [x] `TypeName` — uppercase scalar, ARRAY, element LIST, Type and Class/Nothing names with positive/negative tests and docs; full reference parity pending.
 
 ## Arrays and lists
 
@@ -368,18 +368,18 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `CStr` — invariant scalar formatting, Empty/Null to empty text, Currency/Date rendering, array error and positive/negative tests and docs. HCL locale formatting and full parity remain pending.
 - [x] `CVar` — contained-type preservation for scalars, Empty/Null, Currency, Date and arrays with positive tests and docs. Object/List Variant parity remains pending.
 - [x] `DataType` — XPscript codes for Empty/Null/Byte/Integer/Long/Single/Double/Currency/Date/String/Boolean/Array plus Class/Nothing, with tests and docs. HCL element/list code sums remain pending.
-- [ ] `IsArray` — pending
-- [ ] `IsDate` — initial implementation; parity verification pending
-- [ ] `IsDefined` — pending
-- [ ] `IsElement` — pending
-- [ ] `IsEmpty` — initial implementation; parity verification pending
+- [x] `IsArray` — array descriptor inspection across fixed/dynamic/Variant arrays, lists, Type and Class/Nothing values with positive/negative tests and docs; full reference parity pending.
+- [x] `IsDate` — Date and ISO date/time text inspection; numeric serials and non-date values return False, with positive/negative tests and docs. Locale parsing and full reference parity pending.
+- [x] `IsDefined` — implemented platform-constant name test (WINDOWS/WIN32/OLE, UNIX/LINUX, UNIX/MAC) with case/space normalization, coercion, positive/negative tests and docs; host-product constants and full reference parity pending.
+- [x] `IsElement` — list tag membership without element read, Empty/Null values, tag coercion and default case sensitivity with positive/negative tests and docs; Option Compare and full reference parity pending.
+- [x] `IsEmpty` — Empty Variant inspection distinct from Null/zero/empty text, arrays, lists and Class/Nothing with positive/negative tests and docs; full reference parity pending.
 - [ ] `IsList` — pending
-- [ ] `IsNull` — initial implementation; parity verification pending
-- [ ] `IsNumeric` — initial implementation; parity verification pending
+- [x] `IsNull` — Null inspection distinct from Empty, arrays, lists and Class/Nothing with positive/negative tests and docs; full reference parity pending.
+- [x] `IsNumeric` — numeric scalar and invariant finite decimal text inspection; Boolean/Date/Empty/Null/collections/Class return False, with positive/negative tests and docs. Culture-sensitive text and full reference parity pending.
 - [x] `IsObject` — implemented for Class variables and Type records; approved indexed Type-array difference verified in Linux CI 50012361727, PR #56
-- [ ] `IsScalar` — initial implementation; parity verification pending
-- [ ] `IsUnknown` — initial implementation; parity verification pending
-- [ ] `TypeName` — Class variables and Nothing supported, broader parity pending
+- [x] `IsScalar` — scalar inspection including Empty/Date/Currency; Null, arrays, lists, Type and Class/Nothing return False, with positive/negative tests and docs; full reference parity pending.
+- [x] `IsUnknown` — XPscript Empty-alias inspection distinct from Null/collections/Class with positive/negative tests and docs; HCL OLE IUNKNOWN and full reference parity pending.
+- [x] `TypeName` — uppercase scalar, ARRAY, element LIST, Type and Class/Nothing names with positive/negative tests and docs; full reference parity pending.
 
 ## Arrays and lists
 

@@ -14,7 +14,7 @@ IsElement(list(tag))
 
 ## Behavior
 
-Requires a declared list and one tag expression. The tag is evaluated once and normalized using the native string conversion. Returns True for a present tag even when its value is Empty or Null. Returns False for a missing tag. The indexed expression is not evaluated as an element read.
+Requires an indexed declared list element, `IsElement(list(tag))`; other argument forms are compile errors. The tag expression is evaluated once and coerced to text, and the element value is not read. Returns True for a present tag even when its value is Empty or Null, and False for a missing tag. Tags are case-sensitive by default; Option Compare NoCase list-tag behavior remains pending.
 
 ## Example
 
