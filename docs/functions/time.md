@@ -14,7 +14,7 @@ Time()
 
 ## Behavior
 
-Host-local time on the OLE Automation epoch (1899-12-30).
+Returns the current host-local time of day as a Date on the OLE Automation epoch date, 1899-12-30, matching XPscript `OaEpoch.Add(DateTime.Now.TimeOfDay)` and HCL's system-time value with date part 0/1899-12-30. `CDbl(Time())` is therefore in the range 0 to just under 1, and agrees with `Timer() / 86400` up to clock resolution and a possible midnight rollover between calls. Takes no arguments; the `Time` statement form is not implemented.
 
 ## Example
 

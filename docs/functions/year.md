@@ -14,7 +14,7 @@ Year(value)
 
 ## Behavior
 
-Return the year component of a Date.
+Returns the year component (1-9999) of a date/time value. Accepts a Date, an OLE Automation serial number, ISO date/time text, or a scalar coerced through the same conversion as `CDate`; Empty and serial 0 convert to the OLE epoch, so `Year(Empty)` and `Year(0)` are 1899, and negative serials keep their date part (`Year(-1.5)` is 1899). Null, invalid date text and arrays raise script error 13. HCL NULL propagation remains pending.
 
 ## Example
 

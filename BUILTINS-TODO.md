@@ -123,14 +123,14 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `Minute` — minute extraction without rounding from Date/OLE serial/ISO text, Empty coercion and error 13 tests and docs. Locale parsing remains pending.
 - [x] `Month` — month extraction from Date/OLE serial/ISO text with Empty/Boolean coercion and error 13 tests and docs. Locale parsing remains pending.
 - [x] `Now` — host-local current date/time, `Now`/`Now()` forms, consistency with `Date` and component ranges, positive/negative tests and docs. Native Windows/macOS clock verification remains pending.
-- [ ] `Second` — initial implementation; parity verification pending
-- [ ] `Time` — initial implementation; parity verification pending
-- [ ] `TimeNumber` — initial implementation; parity verification pending
-- [ ] `Timer` — initial implementation; parity verification pending
-- [ ] `TimeValue` — initial implementation; parity verification pending
-- [ ] `Today` — initial implementation; parity verification pending
-- [ ] `Weekday` — initial implementation; parity verification pending
-- [ ] `Year` — initial implementation; parity verification pending
+- [x] `Second` — second component (0-59) of Date/OA-serial/ISO-text values with fractional truncation, scalar coercion and error 13 for Null/invalid/array, with positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Time` — host-local time of day on the OLE epoch date (1899-12-30), serial in [0,1) consistent with Timer, with deterministic clock tests and docs. Time statement form and full parity remain pending.
+- [x] `TimeNumber` — normalized hour/minute/second offsets from the OLE epoch across day boundaries, ties-to-even rounding, numeric-text coercion and error 6/13 boundaries, with positive/negative tests and docs. Full parity remains pending.
+- [x] `Timer` — host-local seconds since midnight including fractional seconds, range/type/monotonicity and consistency with Time, with deterministic clock tests and docs. Full parity remains pending.
+- [x] `TimeValue` — time-of-day extraction onto the OLE epoch date from Date/OA-serial (incl. negative)/ISO date-time and time-only text, with error 13 boundaries, positive/negative tests and docs. Culture-specific parsing, HCL NULL propagation and full parity remain pending.
+- [x] `Today` — host-local calendar date at midnight, whole-day serial and consistency with DateValue(Now()), with deterministic clock tests and docs. Full parity remains pending.
+- [x] `Weekday` — weekday 1-7 with Sunday default and validated firstDayOfWeek (error 5 outside 1-7, unlike XPscript wrapping), OA-serial/ISO coercion and error 13 for Null/invalid, with positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Year` — year component (1-9999) of Date/OA-serial/ISO-text values incl. epoch and negative serials, scalar coercion and error 13 for Null/invalid/array, with positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
 
 ## File and environment
 
@@ -405,14 +405,14 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `Minute` — minute extraction without rounding from Date/OLE serial/ISO text, Empty coercion and error 13 tests and docs. Locale parsing remains pending.
 - [x] `Month` — month extraction from Date/OLE serial/ISO text with Empty/Boolean coercion and error 13 tests and docs. Locale parsing remains pending.
 - [x] `Now` — host-local current date/time, `Now`/`Now()` forms, consistency with `Date` and component ranges, positive/negative tests and docs. Native Windows/macOS clock verification remains pending.
-- [ ] `Second` — initial implementation; parity verification pending
-- [ ] `Time` — initial implementation; parity verification pending
-- [ ] `TimeNumber` — initial implementation; parity verification pending
-- [ ] `Timer` — initial implementation; parity verification pending
-- [ ] `TimeValue` — initial implementation; parity verification pending
-- [ ] `Today` — initial implementation; parity verification pending
-- [ ] `Weekday` — initial implementation; parity verification pending
-- [ ] `Year` — initial implementation; parity verification pending
+- [x] `Second` — second component (0-59) of Date/OA-serial/ISO-text values with fractional truncation, scalar coercion and error 13 for Null/invalid/array, with positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Time` — host-local time of day on the OLE epoch date (1899-12-30), serial in [0,1) consistent with Timer, with deterministic clock tests and docs. Time statement form and full parity remain pending.
+- [x] `TimeNumber` — normalized hour/minute/second offsets from the OLE epoch across day boundaries, ties-to-even rounding, numeric-text coercion and error 6/13 boundaries, with positive/negative tests and docs. Full parity remains pending.
+- [x] `Timer` — host-local seconds since midnight including fractional seconds, range/type/monotonicity and consistency with Time, with deterministic clock tests and docs. Full parity remains pending.
+- [x] `TimeValue` — time-of-day extraction onto the OLE epoch date from Date/OA-serial (incl. negative)/ISO date-time and time-only text, with error 13 boundaries, positive/negative tests and docs. Culture-specific parsing, HCL NULL propagation and full parity remain pending.
+- [x] `Today` — host-local calendar date at midnight, whole-day serial and consistency with DateValue(Now()), with deterministic clock tests and docs. Full parity remains pending.
+- [x] `Weekday` — weekday 1-7 with Sunday default and validated firstDayOfWeek (error 5 outside 1-7, unlike XPscript wrapping), OA-serial/ISO coercion and error 13 for Null/invalid, with positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Year` — year component (1-9999) of Date/OA-serial/ISO-text values incl. epoch and negative serials, scalar coercion and error 13 for Null/invalid/array, with positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
 
 ## File and environment
 
