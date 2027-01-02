@@ -15,7 +15,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `InStrC` — initial Unicode scalar search with positive/negative tests and docs; HCL column/grapheme parity remains pending.
 - [x] `LCase` — locale-independent Unicode lowercase with scalar coercion, empty/Null and array-error regression tests and docs. Intentionally differs from XPscript current-culture lowercase; HCL NULL propagation and full parity remain pending.
 - [x] `Left` — UTF-16 code-unit prefix with clamped count, scalar coercion, empty/Null and error regression tests and docs. Split surrogate pairs return U+FFFD; HCL NULL propagation and full parity remain pending.
-- [ ] `LeftB` — initial implementation; parity verification pending
+- [x] `LeftB` — raw byte prefix in the program charset with clamped signed 32-bit count, partial-character U+FFFD replacement, scalar coercion, and positive/negative tests and docs. Intentionally uses the program charset rather than XPscript host/Latin-1 encoding; HCL NULL propagation and full parity remain pending.
 - [x] `LeftBP` — initial complete-character byte-prefix behavior with positive/negative UTF-8 and UTF-16 tests and docs. Uses the selected program charset rather than host encoding; full parity remains pending.
 - [ ] `LeftC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
 - [ ] `Len` — initial implementation; parity verification pending
@@ -297,7 +297,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `InStrC` — initial Unicode scalar search with positive/negative tests and docs; HCL column/grapheme parity remains pending.
 - [x] `LCase` — locale-independent Unicode lowercase with scalar coercion, empty/Null and array-error regression tests and docs. Intentionally differs from XPscript current-culture lowercase; HCL NULL propagation and full parity remain pending.
 - [x] `Left` — UTF-16 code-unit prefix with clamped count, scalar coercion, empty/Null and error regression tests and docs. Split surrogate pairs return U+FFFD; HCL NULL propagation and full parity remain pending.
-- [ ] `LeftB` — initial implementation; parity verification pending
+- [x] `LeftB` — raw byte prefix in the program charset with clamped signed 32-bit count, partial-character U+FFFD replacement, scalar coercion, and positive/negative tests and docs. Intentionally uses the program charset rather than XPscript host/Latin-1 encoding; HCL NULL propagation and full parity remain pending.
 - [x] `LeftBP` — initial complete-character byte-prefix behavior with positive/negative UTF-8 and UTF-16 tests and docs. Uses the selected program charset rather than host encoding; full parity remains pending.
 - [ ] `LeftC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
 - [ ] `Len` — initial implementation; parity verification pending
