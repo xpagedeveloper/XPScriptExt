@@ -27,7 +27,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `MidB` — raw byte slice in the program charset with clamped one-based start/count, partial-character U+FFFD replacement, scalar coercion, and positive/negative tests and docs. Intentionally uses the program charset rather than XPscript host/Latin-1 encoding or HCL internal Unicode; HCL NULL propagation and full parity remain pending.
 - [x] `MidBP` — initial complete-character byte-slice implementation with positive/negative UTF-8 and UTF-16LE tests and docs; full reference parity pending.
 - [x] `MidC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
-- [ ] `Replace` — initial implementation; parity verification pending
+- [x] `Replace` — scalar UTF-16 replacement with retained prefix, clamped start, count and compare modes, non-overlapping matches, empty/coercion and positive/negative regression tests and docs. ASCII-only compare 1; HCL array overload, pitch modes, Option Compare, NULL propagation and full parity remain pending.
 - [ ] `Right` — initial implementation; parity verification pending
 - [ ] `RightB` — initial implementation; parity verification pending
 - [ ] `RightBP` — pending
@@ -309,7 +309,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `MidB` — raw byte slice in the program charset with clamped one-based start/count, partial-character U+FFFD replacement, scalar coercion, and positive/negative tests and docs. Intentionally uses the program charset rather than XPscript host/Latin-1 encoding or HCL internal Unicode; HCL NULL propagation and full parity remain pending.
 - [x] `MidBP` — initial complete-character byte-slice implementation with positive/negative UTF-8 and UTF-16LE tests and docs; full reference parity pending.
 - [x] `MidC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
-- [ ] `Replace` — initial implementation; parity verification pending
+- [x] `Replace` — scalar UTF-16 replacement with retained prefix, clamped start, count and compare modes, non-overlapping matches, empty/coercion and positive/negative regression tests and docs. ASCII-only compare 1; HCL array overload, pitch modes, Option Compare, NULL propagation and full parity remain pending.
 - [ ] `Right` — initial implementation; parity verification pending
 - [ ] `RightB` — initial implementation; parity verification pending
 - [ ] `RightBP` — pending
