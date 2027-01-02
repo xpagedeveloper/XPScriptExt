@@ -170,3 +170,77 @@ fn invalid_persistent_list_declarations(){
         assert!(xpscriptext::compile(source).is_err(),"{source}");
     }
 }
+
+#[test]
+fn list_tag_nested_case_and_numeric_tags(){
+    let dir=std::env::temp_dir().join(format!("xps-listtag-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+    std::fs::create_dir(&dir).unwrap();
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}}
+    let _cleanup=Cleanup(dir.clone());
+    let source=dir.join("listtag.xps");
+    std::fs::write(&source,r#"Sub Main()
+Dim outer List As Long
+Dim inner List As String
+Dim blank List As Long
+outer("A") = 1
+outer("a") = 2
+outer(1) = 3
+inner("x") = "one"
+inner("y") = "two"
+ForAll item In outer
+    ForAll entry In inner
+        Print ListTag(item) & "/" & ListTag(entry) & "=" & entry
+    End ForAll
+    item = item + 10
+End ForAll
+Print outer("A") & "," & outer("a") & "," & outer("1")
+ForAll item In blank
+    Print "never"
+End ForAll
+Print "done"
+End Sub
+"#).unwrap();
+    let out=std::process::Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&source).output().unwrap();
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"A/x=one\nA/y=two\na/x=one\na/y=two\n1/x=one\n1/y=two\n11,12,13\ndone\n");
+    for source in [
+        "Sub Main()\nDim x List As Long\nx(\"a\")=1\nForAll item In x\nPrint ListTag()\nEnd ForAll\nEnd Sub",
+        "Sub Main()\nDim x List As Long\nx(\"a\")=1\nForAll item In x\nPrint ListTag(item,item)\nEnd ForAll\nEnd Sub",
+    ]{
+        assert!(xpscriptext::compile(source).is_err(),"{source}");
+    }
+}
+
+#[test]
+fn list_count_case_distinct_reinsert_and_parameter(){
+    let dir=std::env::temp_dir().join(format!("xps-listcount-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+    std::fs::create_dir(&dir).unwrap();
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}}
+    let _cleanup=Cleanup(dir.clone());
+    let source=dir.join("listcount.xps");
+    std::fs::write(&source,r#"Function CountOf(entries List As Variant) As Long
+    CountOf = ListCount(entries)
+End Function
+Sub Main()
+Dim entries List As Variant
+Print ListCount(entries)
+entries("A") = 1
+entries("a") = 2
+entries(1) = 3
+entries("1") = 4
+Print ListCount(entries)
+Print CountOf(entries)
+Erase entries("a")
+Print ListCount(entries)
+entries("a") = Null
+Print ListCount(entries)
+Erase entries
+Print ListCount(entries)
+End Sub
+"#).unwrap();
+    let out=std::process::Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&source).output().unwrap();
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n3\n3\n2\n3\n0\n");
+}

@@ -105,13 +105,13 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `ArrayGetIndex` — initial implementation; Linux verified; full reference parity pending
 - [x] `ArrayReplace` — initial implementation; Linux verified; full reference parity pending
 - [x] `ArrayUnique` — initial implementation; Linux verified; full reference parity pending
-- [ ] `Implode` — pending
+- [x] `Implode` — Join alias with default/explicit/empty/scalar delimiters, Variant element text conversion, empty and multi-dimensional arrays, scalar extension, unallocated error 9 and arity tests and docs. HCL Null-element/delimiter and non-array type-mismatch parity remain pending.
 - [x] `Join` — initial implementation; Linux verified; full reference parity pending
-- [ ] `LBound` — pending
-- [ ] `ListTag` — initial list ForAll alias implementation; parity verification pending
-- [ ] `ListCount` — XPScriptExt extension; constant-time Long entry count; Linux CI run 49821836171 passed
+- [x] `LBound` — allocated fixed/dynamic/Variant-alias bounds, multi-dimensional and negative bounds, Option Base, empty array, dimension coercion, unallocated/invalid-dimension error 9, non-array error 13 and arity tests and docs. Full reference parity remains pending.
+- [x] `ListTag` — list ForAll alias tags in insertion order, case-sensitive and numeric-text tags, nested aliases, alias assignment, empty list, invalid-form and arity compile errors, with tests and docs. Full reference parity remains pending.
+- [x] `ListCount` — XPScriptExt extension; constant-time Long entry count for empty, case-distinct, numeric-text, Null/Empty, updated, erased, reinserted and parameter lists, with positive/negative tests and docs.
 - [x] `Split` — initial implementation; Linux verified; full reference parity pending
-- [ ] `UBound` — pending
+- [x] `UBound` — allocated fixed/dynamic/Variant-alias bounds, multi-dimensional and negative bounds, Option Base, empty array -1, ReDim Preserve, dimension coercion, unallocated/invalid-dimension error 9, non-array error 13 and arity tests and docs. Full reference parity remains pending.
 
 ## Date and time
 
@@ -387,12 +387,13 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `ArrayGetIndex` — initial implementation; Linux verified; full reference parity pending
 - [x] `ArrayReplace` — initial implementation; Linux verified; full reference parity pending
 - [x] `ArrayUnique` — initial implementation; Linux verified; full reference parity pending
-- [ ] `Implode` — pending
+- [x] `Implode` — Join alias with default/explicit/empty/scalar delimiters, Variant element text conversion, empty and multi-dimensional arrays, scalar extension, unallocated error 9 and arity tests and docs. HCL Null-element/delimiter and non-array type-mismatch parity remain pending.
 - [x] `Join` — initial implementation; Linux verified; full reference parity pending
-- [ ] `LBound` — pending
-- [ ] `ListTag` — initial list ForAll alias implementation; parity verification pending
+- [x] `LBound` — allocated fixed/dynamic/Variant-alias bounds, multi-dimensional and negative bounds, Option Base, empty array, dimension coercion, unallocated/invalid-dimension error 9, non-array error 13 and arity tests and docs. Full reference parity remains pending.
+- [x] `ListTag` — list ForAll alias tags in insertion order, case-sensitive and numeric-text tags, nested aliases, alias assignment, empty list, invalid-form and arity compile errors, with tests and docs. Full reference parity remains pending.
+- [x] `ListCount` — XPScriptExt extension; constant-time Long entry count for empty, case-distinct, numeric-text, Null/Empty, updated, erased, reinserted and parameter lists, with positive/negative tests and docs.
 - [x] `Split` — initial implementation; Linux verified; full reference parity pending
-- [ ] `UBound` — pending
+- [x] `UBound` — allocated fixed/dynamic/Variant-alias bounds, multi-dimensional and negative bounds, Option Base, empty array -1, ReDim Preserve, dimension coercion, unallocated/invalid-dimension error 9, non-array error 13 and arity tests and docs. Full reference parity remains pending.
 
 ## Date and time
 
