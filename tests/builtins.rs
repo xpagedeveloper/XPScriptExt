@@ -429,6 +429,15 @@ fn leftc_logical_columns() {
 }
 
 #[test]
+fn leftc_columns_keep_combining_marks_and_propagate_null(){
+    let path=std::env::temp_dir().join(format!("xps-leftc-columns-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint \"[\" & LeftC(\"abcdef\",2) & \"]\"\nPrint \"[\" & LeftC(\"abcdef\",0) & \"]\"\nPrint \"[\" & LeftC(\"abcdef\",-1) & \"]\"\nPrint \"[\" & LeftC(\"abcdef\",99) & \"]\"\nPrint \"[\" & LeftC(\"\",3) & \"]\"\nPrint \"[\" & LeftC(\"ก้ข\",1) & \"]\"\nPrint \"[\" & LeftC(\"e\u{302}\u{301}x\",1) & \"]\"\nPrint \"[\" & LeftC(\"א\u{5b0}ב\",1) & \"]\"\nPrint \"[\" & LeftC(\"ب\u{64b}ت\",1) & \"]\"\nPrint \"[\" & LeftC(\"क\u{93e}ख\",1) & \"]\"\nPrint \"[\" & LeftC(\"👍🏽x\",1) & \"]\"\nPrint \"[\" & LeftC(\"✈\u{fe0f}x\",1) & \"]\"\nPrint \"[\" & LeftC(\"1\u{20e3}x\",1) & \"]\"\nPrint \"[\" & LeftC(\"\u{301}ab\",1) & \"]\"\nPrint \"[\" & LeftC(\"\u{301}ab\",2) & \"]\"\nPrint \"[\" & LeftC(\"中文x\",2) & \"]\"\nPrint \"[\" & LeftC(12345,2) & \"]\"\nPrint \"[\" & LeftC(True,2) & \"]\"\nPrint \"[\" & LeftC(v,2) & \"]\"\nPrint IsNull(LeftC(Null,2))\nPrint \"[\" & LeftC(\"abcdef\",2.5) & \"]\"\nPrint \"[\" & LeftC(\"abcdef\",3.5) & \"]\"\nPrint \"[\" & LeftC(\"abcdef\",\"2\") & \"]\"\nPrint \"[\" & LeftC(\"abc\",2147483648) & \"]\"\nOn Error Resume Next\nPrint LeftC(Array(\"abc\"),2)\nPrint Err\nPrint LeftC(\"abc\",Null)\nPrint Err\nPrint LeftC(\"abc\",\"x\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[ab]\n[]\n[]\n[abcdef]\n[]\n[ก้]\n[e\u{302}\u{301}]\n[א\u{5b0}]\n[ب\u{64b}]\n[क\u{93e}]\n[👍🏽]\n[✈\u{fe0f}]\n[1\u{20e3}]\n[\u{301}]\n[\u{301}a]\n[中文]\n[12]\n[Tr]\n[]\nTrue\n[ab]\n[abcd]\n[ab]\n[abc]\n13\n13\n13\n");
+}
+#[test]
 fn leftc_invalid_arity() {
     for expression in ["LeftC()", "LeftC(1)", "LeftC(1, 2, 3)"] {
         assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
