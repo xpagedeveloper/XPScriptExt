@@ -787,6 +787,7 @@ fn emit_record_defaults(out:&mut String,scope:&Scope)->Result<(),String>{
         writeln!(out,"{id}=>V::Record({id},vec![{}]),",fields.join(",")).unwrap();
     }
     out.push_str("_=>script_error(13,\"unknown Type\"),}}\n");
+    writeln!(out,"const RECORD_NAMES:&[&str]=&{:?};",scope.records.iter().map(|r|r.name.to_ascii_uppercase()).collect::<Vec<_>>()).unwrap();
     // Include fixed array elements in the eager-allocation budget across nested fields.
     fn total(id:usize,records:&[RecordDecl],own:&[usize],memo:&mut [Option<(usize,usize)>])->Result<(usize,usize),String>{
         if let Some(n)=memo[id]{return Ok(n);}
@@ -1563,10 +1564,22 @@ fn call(n: &str, args: &[Expr], scope: &Scope, procs: &Procs<'_>, value: bool) -
                 };
             }
         }
-        if n=="islist" {
-            if let [Expr::Var(name)]=args {
-                if scope.list_type(name).is_some() { return Ok("V::Bool(true)".into()); }
+        if matches!(n,"islist"|"isarray"|"isscalar"|"isnull"|"isempty"|"isunknown"|"isnumeric"|"isdate"|"isobject"|"typename") {
+          if let [Expr::Var(name)]=args {
+            if let Some(element)=scope.list_type(name) {
+                // Whole lists are not scalar values; inspection builtins answer from the declaration.
+                let element_name=match element {
+                    Ty::Record(id)=>scope.records[id].name.to_ascii_uppercase(),
+                    ty=>format!("{ty:?}").to_ascii_uppercase(),
+                };
+                return match n {
+                    "islist"=>Ok("V::Bool(true)".into()),
+                    "isarray"|"isscalar"|"isnull"|"isempty"|"isunknown"|"isnumeric"|"isdate"|"isobject"=>Ok("V::Bool(false)".into()),
+                    "typename"=>Ok(format!("V::Str({:?}.to_owned())",format!("{element_name} LIST"))),
+                    _=>unreachable!(),
+                };
             }
+          }
         }
         if n=="listcount" {
             if let Expr::Var(name)=&args[0]{

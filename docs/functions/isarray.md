@@ -14,7 +14,7 @@ IsArray(value)
 
 ## Behavior
 
-Returns True for fixed and dynamic array descriptors, including unallocated dynamic arrays and Variant aliases. Returns False for scalar values.
+Returns True for fixed, dynamic (including unallocated) and Variant-held arrays. Returns False for scalars, Empty, Null, lists, Type values and Class references (including Nothing).
 
 ## Example
 

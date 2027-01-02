@@ -14,7 +14,7 @@ IsDate(value)
 
 ## Behavior
 
-Recognizes supported ISO text and Date values; raw numeric serials are not recognized by IsDate.
+Returns True for Date values and valid supported ISO date/time text. Raw numeric OLE Automation serials, numeric text, Boolean, Empty, Null, arrays, lists and Class references (including Nothing) return False. Locale-dependent date text parsing remains pending.
 
 ## Example
 

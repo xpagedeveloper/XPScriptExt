@@ -14,7 +14,7 @@ IsEmpty(value)
 
 ## Behavior
 
-An uninitialized Variant is Empty; numeric zero is not.
+Returns True only for an uninitialized Variant or the explicit Empty value. Null, numeric zero, empty text, False, arrays, lists and Class references (including Nothing) return False.
 
 ## Example
 

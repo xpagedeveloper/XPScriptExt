@@ -104,6 +104,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "CDate", min: 1, max: 1, parameters: "value", returns: "Date", description: "Convert a value to Date, including an OLE Automation serial.", section: "conversion", conversion: Some(Ty::Date) },
     Builtin { name: "CDat", min: 1, max: 1, parameters: "value", returns: "Date", description: "Alias for CDate.", section: "conversion", conversion: Some(Ty::Date) },
     Builtin { name: "CVDate", min: 1, max: 1, parameters: "value", returns: "Date", description: "XPscript alias for CDate.", section: "conversion", conversion: Some(Ty::Date) },
+    Builtin { name: "IsDefined", min: 1, max: 1, parameters: "name", returns: "Boolean", description: "Test whether a name is a defined product or platform constant.", section: "conversion", conversion: None },
     Builtin { name: "IsDate", min: 1, max: 1, parameters: "value", returns: "Boolean", description: "Test for a Date or valid supported ISO date/time text.", section: "conversion", conversion: None },
     Builtin { name: "Now", min: 0, max: 0, parameters: "", returns: "Date", description: "Return current host-local date and time.", section: "date", conversion: None },
     Builtin { name: "Today", min: 0, max: 0, parameters: "", returns: "Date", description: "Return current host-local date at midnight.", section: "date", conversion: None },

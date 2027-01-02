@@ -14,7 +14,7 @@ IsNull(value)
 
 ## Behavior
 
-Null is distinct from Empty and empty text.
+Returns True only for the explicit Null value, including a Variant holding Null. Empty, numeric zero, empty text, arrays, lists and Class references (including Nothing, which is an object reference rather than Null) return False.
 
 ## Example
 

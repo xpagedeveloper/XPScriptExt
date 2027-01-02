@@ -449,12 +449,21 @@ fn builtin(name: &str, args: Vec<V>) -> V {
         }
         "lset" | "rset" => V::Str(align_text(&text(a),byte_count(&args[1]),name=="rset")),
 
-        "typename" => V::Str(type_info(a).0.to_owned()),
+        "typename" => V::Str(type_info(a).0),
         "datatype" => V::Integer(type_info(a).1),
         "isnumeric" => V::Bool(is_numeric(a)),
         "isdate" => V::Bool(is_date(a)),
+        "isdefined" => V::Bool({
+            // XPscript platform constants; product constants of a host product are not defined here.
+            let name=text(a);
+            let name=name.trim().to_ascii_uppercase();
+            if cfg!(windows) { matches!(name.as_str(),"WINDOWS"|"WIN32"|"OLE") }
+            else if cfg!(target_os="linux") { matches!(name.as_str(),"UNIX"|"LINUX") }
+            else if cfg!(target_os="macos") { matches!(name.as_str(),"UNIX"|"MAC") }
+            else { name=="UNIX" }
+        }),
         "isobject" => V::Bool(matches!(a,V::Record(..))),
-        "isscalar" => V::Bool(!matches!(a,V::Array(_)|V::List(_)|V::Record(..))),
+        "isscalar" => V::Bool(!matches!(a,V::Null|V::Array(_)|V::List(_)|V::Record(..))),
         "isarray" => V::Bool(matches!(a,V::Array(_))),
         "islist" => V::Bool(false),
         "lbound"|"ubound"=>V::Integer(array_bound(a,args.get(1),name=="ubound")),

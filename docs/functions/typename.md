@@ -14,9 +14,7 @@ TypeName(value)
 
 ## Behavior
 
-A Class variable returns its uppercase class name for an instance and OBJECT for Nothing.
-
-Returns uppercase names of contained runtime values. An array descriptor returns ARRAY.
+Returns uppercase runtime type names: BYTE, INTEGER, LONG, SINGLE, DOUBLE, BOOLEAN, STRING, EMPTY, NULL, CURRENCY and DATE for scalar values (a Variant reports its contained type). Arrays return ARRAY. A declared list returns its element type followed by LIST, for example STRING LIST. A Type value returns its uppercase type name. A Class variable returns its concrete uppercase class name, or OBJECT for Nothing.
 
 ## Example
 

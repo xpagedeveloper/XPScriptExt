@@ -14,7 +14,7 @@ IsNumeric(value)
 
 ## Behavior
 
-Boolean, Date, Null and Empty are not numeric. Text uses invariant numeric syntax.
+Returns True for numeric scalar values including Currency, and for text in invariant finite decimal syntax (surrounding spaces, sign, fraction and exponent). Grouping separators, radix prefixes, NaN and infinity text return False. Boolean, Date, Empty, Null, arrays, lists and Class references return False. Culture-sensitive numeric text remains pending.
 
 ## Example
 

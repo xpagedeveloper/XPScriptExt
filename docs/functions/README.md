@@ -20,6 +20,7 @@ Current implemented functions and statements, with complete runnable programs an
 | [CVDate](cvdate.md) | `CVDate(value)` | Date | XPscript alias for CDate. |
 | [DataType](datatype.md) | `DataType(value)` | Integer | Return the XPscript runtime type code. |
 | [IsDate](isdate.md) | `IsDate(value)` | Boolean | Test for a Date or valid supported ISO date/time text. |
+| [IsDefined](isdefined.md) | `IsDefined(name)` | Boolean | Test whether a name is a defined product or platform constant. |
 | [IsEmpty](isempty.md) | `IsEmpty(value)` | Boolean | Test for an uninitialized or explicit Empty Variant. |
 | [IsNull](isnull.md) | `IsNull(value)` | Boolean | Test for the explicit Null value. |
 | [IsNumeric](isnumeric.md) | `IsNumeric(value)` | Boolean | Test whether a scalar is numeric or contains numeric text. |

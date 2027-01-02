@@ -14,7 +14,7 @@ IsUnknown(value)
 
 ## Behavior
 
-Alias for IsEmpty.
+XPscript compatibility alias for IsEmpty: returns True only for an uninitialized Variant or explicit Empty. Null, zero, empty text, arrays, lists and Class references return False. The HCL OLE IUNKNOWN value has no native representation yet, so that parity remains pending.
 
 ## Example
 

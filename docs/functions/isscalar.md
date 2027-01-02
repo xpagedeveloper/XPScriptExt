@@ -14,7 +14,7 @@ IsScalar(value)
 
 ## Behavior
 
-Returns False for array values, including unallocated dynamic arrays. Returns True for the supported scalar values.
+Returns True for scalar values, including Empty, Date and Currency. Returns False for Null, arrays, lists, Type values and Class references (including Nothing).
 
 ## Example
 

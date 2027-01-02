@@ -1258,3 +1258,102 @@ fn datatype_returns_xpscript_codes_for_all_value_kinds(){
     assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n1\n17\n2\n3\n4\n5\n6\n7\n8\n11\n8192\nINTEGER\n");
 }
+#[test]
+fn isarray_recognizes_arrays_only(){
+    let path=std::env::temp_dir().join(format!("xps-isarray-{}.xps",std::process::id()));
+    std::fs::write(&path,"Type Inner\n    number As Integer\nEnd Type\nClass Counter\n    Public Value As Long\nEnd Class\nSub Main()\n    Dim v As Variant\n    Dim fixed(1 To 2) As String\n    Dim dyn() As Long\n    Dim alias As Variant\n    Dim entries List As Variant\n    Dim item As Inner\n    Dim obj As Counter\n    alias = fixed\n    Print IsArray(fixed)\n    Print IsArray(dyn)\n    Print IsArray(alias)\n    Print IsArray(Array(1, 2))\n    Print IsArray(entries)\n    Print IsArray(item)\n    Print IsArray(obj)\n    Set obj = New Counter\n    Print IsArray(obj)\n    Print IsArray(42)\n    Print IsArray(\"x\")\n    Print IsArray(Null)\n    Print IsArray(v)\n    Print IsArray(CDate(\"2024-01-01\"))\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"True\nTrue\nTrue\nTrue\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\n");
+}
+
+#[test]
+fn isdate_recognizes_date_values_and_iso_text(){
+    let path=std::env::temp_dir().join(format!("xps-isdate-{}.xps",std::process::id()));
+    std::fs::write(&path,"Class Counter\n    Public Value As Long\nEnd Class\nSub Main()\n    Dim v As Variant\n    Dim fixed(1) As String\n    Dim entries List As Variant\n    Dim obj As Counter\n    Print IsDate(CDate(\"2024-02-29\"))\n    Print IsDate(\"2024-02-29\")\n    Print IsDate(\"2023-02-29\")\n    Print IsDate(\"2024-01-01 12:30:00\")\n    Print IsDate(\"2024-13-01\")\n    Print IsDate(45292)\n    Print IsDate(\"45292\")\n    Print IsDate(True)\n    Print IsDate(Null)\n    Print IsDate(v)\n    Print IsDate(fixed)\n    Print IsDate(entries)\n    Print IsDate(obj)\n    Set obj = New Counter\n    Print IsDate(obj)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"True\nTrue\nFalse\nTrue\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\n");
+}
+
+#[test]
+fn isdefined_tests_platform_constant_names(){
+    let path=std::env::temp_dir().join(format!("xps-isdefined-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\n    Dim v As Variant\n    Print IsDefined(\"SOME_UNKNOWN_XPSCRIPT_CONSTANT\")\n    Print IsDefined(\"UNIX\") <> IsDefined(\"WINDOWS\")\n    Print IsDefined(\" unix \") = IsDefined(\"UNIX\")\n    Print IsDefined(\"windows\") = IsDefined(\"WINDOWS\")\n    Print IsDefined(42)\n    Print IsDefined(Null)\n    Print IsDefined(v)\n    On Error Resume Next\n    Print IsDefined(Array(\"UNIX\"))\n    Print Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"False\nTrue\nTrue\nTrue\nFalse\nFalse\nFalse\n13\n");
+}
+
+#[test]
+fn iselement_tests_list_tags_without_reading(){
+    let path=std::env::temp_dir().join(format!("xps-iselement-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\n    Dim entries List As Variant\n    entries(\"a\") = 1\n    entries(\"empty\") = Empty\n    entries(\"null\") = Null\n    entries(\"7\") = 7\n    Print IsElement(entries(\"a\"))\n    Print IsElement(entries(\"A\"))\n    Print IsElement(entries(\"empty\"))\n    Print IsElement(entries(\"null\"))\n    Print IsElement(entries(\"missing\"))\n    Print IsElement(entries(7))\n    Print IsElement(entries(True))\n    Print IsElement(entries(Null))\n    Print IsElement(entries(\"\"))\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"True\nFalse\nTrue\nTrue\nFalse\nTrue\nFalse\nFalse\nFalse\n");
+}
+
+#[test]
+fn isempty_tests_empty_variant_only(){
+    let path=std::env::temp_dir().join(format!("xps-isempty-{}.xps",std::process::id()));
+    std::fs::write(&path,"Class Counter\n    Public Value As Long\nEnd Class\nSub Main()\n    Dim v As Variant\n    Dim fixed(1) As String\n    Dim entries List As Variant\n    Dim obj As Counter\n    Print IsEmpty(v)\n    Print IsEmpty(Empty)\n    Print IsEmpty(Null)\n    Print IsEmpty(0)\n    Print IsEmpty(\"\")\n    Print IsEmpty(False)\n    Print IsEmpty(fixed)\n    Print IsEmpty(entries)\n    Print IsEmpty(obj)\n    Set obj = New Counter\n    Print IsEmpty(obj)\n    v = 0\n    Print IsEmpty(v)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"True\nTrue\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\n");
+}
+
+#[test]
+fn isnull_tests_null_only(){
+    let path=std::env::temp_dir().join(format!("xps-isnull-{}.xps",std::process::id()));
+    std::fs::write(&path,"Class Counter\n    Public Value As Long\nEnd Class\nSub Main()\n    Dim v As Variant\n    Dim fixed(1) As String\n    Dim entries List As Variant\n    Dim obj As Counter\n    Print IsNull(Null)\n    Print IsNull(v)\n    Print IsNull(Empty)\n    Print IsNull(0)\n    Print IsNull(\"\")\n    Print IsNull(fixed)\n    Print IsNull(entries)\n    Print IsNull(obj)\n    Set obj = New Counter\n    Print IsNull(obj)\n    v = Null\n    Print IsNull(v)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"True\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nTrue\n");
+}
+
+#[test]
+fn isnumeric_tests_numeric_values_and_invariant_text(){
+    let path=std::env::temp_dir().join(format!("xps-isnumeric-{}.xps",std::process::id()));
+    std::fs::write(&path,"Class Counter\n    Public Value As Long\nEnd Class\nSub Main()\n    Dim v As Variant\n    Dim fixed(1) As String\n    Dim entries List As Variant\n    Dim obj As Counter\n    Print IsNumeric(42)\n    Print IsNumeric(CByte(7))\n    Print IsNumeric(1.5)\n    Print IsNumeric(CCur(\"1.2\"))\n    Print IsNumeric(\" 1.25 \")\n    Print IsNumeric(\"1e3\")\n    Print IsNumeric(\".5\")\n    Print IsNumeric(\"1,000\")\n    Print IsNumeric(\"&H10\")\n    Print IsNumeric(\"12a\")\n    Print IsNumeric(\"\")\n    Print IsNumeric(\"NaN\")\n    Print IsNumeric(\"inf\")\n    Print IsNumeric(True)\n    Print IsNumeric(CDate(\"2024-01-01\"))\n    Print IsNumeric(Null)\n    Print IsNumeric(v)\n    Print IsNumeric(fixed)\n    Print IsNumeric(entries)\n    Print IsNumeric(obj)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"True\nTrue\nTrue\nTrue\nTrue\nTrue\nTrue\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\n");
+}
+
+#[test]
+fn isscalar_tests_scalar_values_only(){
+    let path=std::env::temp_dir().join(format!("xps-isscalar-{}.xps",std::process::id()));
+    std::fs::write(&path,"Type Inner\n    number As Integer\nEnd Type\nClass Counter\n    Public Value As Long\nEnd Class\nSub Main()\n    Dim v As Variant\n    Dim fixed(1) As String\n    Dim entries List As Variant\n    Dim item As Inner\n    Dim obj As Counter\n    Print IsScalar(42)\n    Print IsScalar(\"x\")\n    Print IsScalar(True)\n    Print IsScalar(v)\n    Print IsScalar(Empty)\n    Print IsScalar(Null)\n    Print IsScalar(CDate(\"2024-01-01\"))\n    Print IsScalar(CCur(\"1.2\"))\n    Print IsScalar(fixed)\n    Print IsScalar(entries)\n    Print IsScalar(item)\n    Print IsScalar(obj)\n    Set obj = New Counter\n    Print IsScalar(obj)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"True\nTrue\nTrue\nTrue\nTrue\nFalse\nTrue\nTrue\nFalse\nFalse\nFalse\nFalse\nFalse\n");
+}
+
+#[test]
+fn isunknown_tests_empty_compatibility_state(){
+    let path=std::env::temp_dir().join(format!("xps-isunknown-{}.xps",std::process::id()));
+    std::fs::write(&path,"Class Counter\n    Public Value As Long\nEnd Class\nSub Main()\n    Dim v As Variant\n    Dim fixed(1) As String\n    Dim entries List As Variant\n    Dim obj As Counter\n    Print IsUnknown(v)\n    Print IsUnknown(Empty)\n    Print IsUnknown(Null)\n    Print IsUnknown(0)\n    Print IsUnknown(\"\")\n    Print IsUnknown(fixed)\n    Print IsUnknown(entries)\n    Print IsUnknown(obj)\n    Set obj = New Counter\n    Print IsUnknown(obj)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"True\nTrue\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\nFalse\n");
+}
+
+#[test]
+fn typename_returns_runtime_type_names(){
+    let path=std::env::temp_dir().join(format!("xps-typename-{}.xps",std::process::id()));
+    std::fs::write(&path,"Type Inner\n    number As Integer\nEnd Type\nClass Counter\n    Public Value As Long\nEnd Class\nSub Main()\n    Dim v As Variant\n    Dim fixed(1 To 2) As String\n    Dim names List As String\n    Dim entries List As Variant\n    Dim item As Inner\n    Dim obj As Counter\n    Print TypeName(CByte(7))\n    Print TypeName(7)\n    Print TypeName(2147483648)\n    Print TypeName(CSng(1.5))\n    Print TypeName(1.5)\n    Print TypeName(True)\n    Print TypeName(\"x\")\n    Print TypeName(v)\n    Print TypeName(Null)\n    Print TypeName(CCur(\"1.2\"))\n    Print TypeName(CDate(\"2024-01-01\"))\n    Print TypeName(fixed)\n    Print TypeName(names)\n    Print TypeName(entries)\n    Print TypeName(item)\n    Print TypeName(obj)\n    Set obj = New Counter\n    Print TypeName(obj)\n    v = 42\n    Print TypeName(v)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"BYTE\nINTEGER\nLONG\nSINGLE\nDOUBLE\nBOOLEAN\nSTRING\nEMPTY\nNULL\nCURRENCY\nDATE\nARRAY\nSTRING LIST\nVARIANT LIST\nINNER\nOBJECT\nCOUNTER\nINTEGER\n");
+}
