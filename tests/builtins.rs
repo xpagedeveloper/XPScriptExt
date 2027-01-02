@@ -1155,3 +1155,106 @@ fn ccur_converts_to_checked_decimal_currency(){
     assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0.3\n1.5\n1.2345678901234567890123456789\n1.234567890123456789012345679\n79228162514264337593543950335\n1\n0\n0\n150\n0.5\n-0.0000000000000000000000000001\n13\n13\n13\n13\n6\n");
 }
+#[test]
+fn cdat_converts_serials_and_iso_text_and_rejects_invalid_dates(){
+    for expression in ["CDat()", "CDat(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-cdat-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nDim arr(1) As Long\nPrint CDat(0)\nPrint CDat(1)\nPrint CDat(1.5)\nPrint CDat(-1.5)\nPrint CDat(\"2024-02-29\")\nPrint CDat(\"2024-02-29T12:34:56.123\")\nPrint CDat(\"2\")\nPrint CDat(v)\nPrint CDat(True)\nPrint CDat(False)\nPrint CDat(CCur(\"2.5\"))\nPrint DataType(CDat(0))\nOn Error Resume Next\nPrint CDat(Null)\nPrint Err\nPrint CDat(\"bad\")\nPrint Err\nPrint CDat(2958466)\nPrint Err\nPrint CDat(-657435)\nPrint Err\nPrint CDat(arr)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"1899-12-30 00:00:00\n1899-12-31 00:00:00\n1899-12-31 12:00:00\n1899-12-29 12:00:00\n2024-02-29 00:00:00\n2024-02-29 12:34:56.123\n1900-01-01 00:00:00\n1899-12-30 00:00:00\n1899-12-31 00:00:00\n1899-12-30 00:00:00\n1900-01-01 12:00:00\n7\n13\n13\n13\n13\n13\n");
+}
+
+#[test]
+fn cdbl_converts_scalars_and_date_serials_and_rejects_non_finite(){
+    for expression in ["CDbl()", "CDbl(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-cdbl-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nDim arr(1) As Long\nPrint CDbl(\" 3.5 \")\nPrint CDbl(\"-1.2e3\")\nPrint CDbl(True)\nPrint CDbl(False)\nPrint CDbl(v)\nPrint CDbl(CCur(\"1.25\"))\nPrint CDbl(CDate(1.5))\nPrint CDbl(CDate(-1.5))\nPrint DataType(CDbl(1))\nOn Error Resume Next\nPrint CDbl(Null)\nPrint Err\nPrint CDbl(\"1,5\")\nPrint Err\nPrint CDbl(\"inf\")\nPrint Err\nPrint CDbl(\"NaN\")\nPrint Err\nPrint CDbl(arr)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"3.5\n-1200\n-1\n0\n0\n1.25\n1.5\n-1.5\n5\n13\n13\n6\n6\n13\n");
+}
+
+#[test]
+fn cint_rounds_ties_to_even_in_signed_32_bit_range(){
+    for expression in ["CInt()", "CInt(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-cint-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nDim arr(1) As Long\nPrint CInt(2.5)\nPrint CInt(3.5)\nPrint CInt(-2.5)\nPrint CInt(-3.5)\nPrint CInt(\"2.5\")\nPrint CInt(\" 42 \")\nPrint CInt(True)\nPrint CInt(v)\nPrint CInt(CCur(\"2.5\"))\nPrint CInt(2147483647)\nPrint CInt(-2147483648)\nPrint DataType(CInt(1))\nOn Error Resume Next\nPrint CInt(2147483648)\nPrint Err\nPrint CInt(\"bad\")\nPrint Err\nPrint CInt(Null)\nPrint Err\nPrint CInt(CDate(0))\nPrint Err\nPrint CInt(arr)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"2\n4\n-2\n-4\n2\n42\n-1\n0\n2\n2147483647\n-2147483648\n2\n6\n13\n13\n13\n13\n");
+}
+
+#[test]
+fn clng_converts_exact_signed_64_bit_range(){
+    for expression in ["CLng()", "CLng(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-clng-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nDim arr(1) As Long\nPrint CLng(\"9223372036854775807\")\nPrint CLng(\"-9223372036854775808\")\nPrint CLng(2.5)\nPrint CLng(3.5)\nPrint CLng(\"2.5\")\nPrint CLng(True)\nPrint CLng(v)\nPrint DataType(CLng(1))\nOn Error Resume Next\nPrint CLng(\"9223372036854775808\")\nPrint Err\nPrint CLng(\"-9223372036854775809\")\nPrint Err\nPrint CLng(Null)\nPrint Err\nPrint CLng(\"bad\")\nPrint Err\nPrint CLng(arr)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"9223372036854775807\n-9223372036854775808\n2\n4\n2\n-1\n0\n3\n6\n6\n13\n13\n13\n");
+}
+
+#[test]
+fn csng_converts_to_single_and_rejects_overflow(){
+    for expression in ["CSng()", "CSng(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-csng-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nDim arr(1) As Long\nPrint CSng(1.25)\nPrint CSng(\"0.1\")\nPrint CSng(True)\nPrint CSng(v)\nPrint CSng(\"1e-50\")\nPrint CSng(CCur(\"1.25\"))\nPrint DataType(CSng(1))\nOn Error Resume Next\nPrint CSng(\"3.5e38\")\nPrint Err\nPrint CSng(Null)\nPrint Err\nPrint CSng(\"bad\")\nPrint Err\nPrint CSng(arr)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"1.25\n0.1\n-1\n0\n0\n1.25\n4\n6\n13\n13\n13\n");
+}
+
+#[test]
+fn cstr_formats_scalars_invariantly_and_rejects_arrays(){
+    for expression in ["CStr()", "CStr(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-cstr-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nDim arr(1) As Long\nPrint \"[\" & CStr(42) & \"]\"\nPrint \"[\" & CStr(-1.5) & \"]\"\nPrint \"[\" & CStr(True) & \"]\"\nPrint \"[\" & CStr(False) & \"]\"\nPrint \"[\" & CStr(v) & \"]\"\nPrint \"[\" & CStr(Null) & \"]\"\nPrint \"[\" & CStr(CCur(\"1.20\")) & \"]\"\nPrint \"[\" & CStr(CDate(1)) & \"]\"\nPrint \"[\" & CStr(CSng(1.1)) & \"]\"\nPrint DataType(CStr(1))\nOn Error Resume Next\nPrint CStr(arr)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[42]\n[-1.5]\n[True]\n[False]\n[]\n[]\n[1.2]\n[1899-12-31 00:00:00]\n[1.1]\n8\n13\n");
+}
+
+#[test]
+fn cvar_preserves_contained_runtime_type(){
+    for expression in ["CVar()", "CVar(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-cvar-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nDim arr(1) As Long\nPrint TypeName(CVar(42))\nPrint TypeName(CVar(2147483648))\nPrint TypeName(CVar(\"x\"))\nPrint TypeName(CVar(True))\nPrint TypeName(CVar(v))\nPrint TypeName(CVar(Null))\nPrint TypeName(CVar(CCur(\"1.2\")))\nPrint TypeName(CVar(CDate(0)))\nPrint TypeName(CVar(arr))\nPrint DataType(CVar(Null))\nPrint IsEmpty(CVar(v))\nPrint IsNull(CVar(Null))\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"INTEGER\nLONG\nSTRING\nBOOLEAN\nEMPTY\nNULL\nCURRENCY\nDATE\nARRAY\n1\nTrue\nTrue\n");
+}
+
+#[test]
+fn datatype_returns_xpscript_codes_for_all_value_kinds(){
+    for expression in ["DataType()", "DataType(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-datatype-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nDim arr(1) As Long\nPrint DataType(v)\nPrint DataType(Null)\nPrint DataType(CByte(7))\nPrint DataType(7)\nPrint DataType(2147483648)\nPrint DataType(CSng(1))\nPrint DataType(1.5)\nPrint DataType(CCur(\"1\"))\nPrint DataType(CDate(0))\nPrint DataType(\"x\")\nPrint DataType(True)\nPrint DataType(arr)\nPrint TypeName(DataType(\"x\"))\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n1\n17\n2\n3\n4\n5\n6\n7\n8\n11\n8192\nINTEGER\n");
+}

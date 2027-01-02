@@ -148,7 +148,11 @@ fn number(v: &V) -> f64 {
 fn integer(v: &V) -> i64 {
     if let V::Currency(d)=v {return i64::try_from(Decimal::rounded(d.coefficient,Decimal::power(d.scale))).unwrap_or_else(|_|script_error(6,"integer overflow"));}
     if let Some(n) = integral(v) { return n; }
-    if let V::Str(s) = v { if let Ok(n) = s.trim().parse::<i64>() { return n; } }
+    if let V::Str(s) = v {
+        if let Ok(n) = s.trim().parse::<i64>() { return n; }
+        // Integral text beyond i64 must overflow, not round through f64 into range.
+        if s.trim().parse::<i128>().is_ok() { script_error(6,"integer overflow"); }
+    }
     let n = number(v).round_ties_even();
     if !n.is_finite() || n<i64::MIN as f64 || n>=9223372036854775808.0 {script_error(6,"integer overflow");}
     n as i64

@@ -14,7 +14,7 @@ CDbl(value)
 
 ## Behavior
 
-Numeric text uses invariant decimal syntax. Date values convert to OLE Automation serials.
+Converts a scalar to Double. Numeric text uses invariant decimal syntax with optional surrounding whitespace and exponent; a comma decimal separator is rejected rather than locale-parsed. True converts to -1, False and Empty to 0, Currency to its numeric value, and Date to its OLE Automation serial including the negative-fraction convention. Null, non-numeric text and arrays raise script error 13; non-finite results such as `inf`/`NaN` text raise script error 6.
 
 ## Example
 

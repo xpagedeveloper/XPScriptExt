@@ -14,7 +14,7 @@ CVar(value)
 
 ## Behavior
 
-Preserves the contained runtime type.
+Preserves the contained runtime value and type in a Variant without coercion: Integer, Long, String, Boolean, Empty, Null, Currency, Date and Array values keep their identity, so TypeName, DataType, IsEmpty and IsNull observe the original type. Class references are rejected at compile time.
 
 ## Example
 

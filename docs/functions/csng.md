@@ -14,7 +14,7 @@ CSng(value)
 
 ## Behavior
 
-32-bit floating-point value.
+Converts a scalar to a 32-bit Single, rounding to the nearest representable Single value; magnitudes too small for Single underflow to 0. Numeric text uses invariant decimal syntax. True converts to -1, False and Empty to 0, and Currency to its numeric value. Magnitudes beyond the Single range raise script error 6 instead of becoming infinity; Null, non-numeric text and arrays raise script error 13.
 
 ## Example
 
