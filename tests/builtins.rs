@@ -507,6 +507,33 @@ fn leftc_invalid_arity() {
 }
 
 #[test]
+fn midb_returns_program_charset_byte_slice_with_clamped_start_and_count_and_coerces_scalars(){
+    for expression in ["MidB()","MidB(1)","MidB(1, 2, 3, 4)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(),"{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-midb-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint MidB(\"a\u{e5}b\",2,2)\nPrint MidB(\"a\u{e5}b\",2,1)\nPrint MidB(\"a\u{e5}b\",3,1)\nPrint MidB(\"a\u{e5}b\",3)\nPrint MidB(\"a\u{e5}b\",4)\nPrint MidB(\"a\u{e5}b\",5)\nPrint MidB(\"abc\",0,2)\nPrint MidB(\"abc\",-5)\nPrint MidB(\"abc\",2,0)\nPrint MidB(\"abc\",2,-1)\nPrint MidB(\"abc\",2,99)\nPrint MidB(\"\",1)\nPrint MidB(12345,2,2)\nPrint MidB(True,2,2)\nPrint MidB(v,1)\nPrint MidB(Null,1)\nPrint MidB(\"abcdef\",2.5,2)\nPrint MidB(\"abcdef\",1,3.5)\nPrint MidB(\"abcdef\",\"2\",\"3\")\nOn Error Resume Next\nPrint MidB(Array(\"A\"),1)\nPrint Err\nPrint MidB(\"abc\",Null)\nPrint Err\nPrint MidB(\"abc\",1,\"x\")\nPrint Err\nPrint MidB(\"abc\",2147483648)\nPrint Err\nPrint MidB(\"abc\",1,2147483648)\nPrint Err\nPrint MidB(\"abc\",-2147483649)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"\u{e5}\n\u{fffd}\n\u{fffd}\n\u{fffd}b\nb\n\nab\nabc\n\n\nbc\n\n23\nru\n\n\nbc\nabcd\nbcd\n13\n13\n13\n6\n6\n6\n");
+
+    let path=std::env::temp_dir().join(format!("xps-midb-utf16-{}.xps",std::process::id()));
+    std::fs::write(&path,"Option Charset \"utf-16le\"\nSub Main()\nPrint MidB(\"\u{e5}x\",1,1)\nPrint MidB(\"\u{e5}x\",1,3)\nPrint MidB(\"\u{e5}x\",3)\nPrint MidB(\"\u{e5}x\",5)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"\u{fffd}\n\u{e5}\u{fffd}\nx\n\n");
+
+    let path=std::env::temp_dir().join(format!("xps-midb-latin1-{}.xps",std::process::id()));
+    std::fs::write(&path,"Option Charset \"iso-8859-1\"\nSub Main()\nPrint MidB(\"\u{e5}\u{e4}x\",2,2)\nPrint MidB(\"a\u{20ac}b\",2,1)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"\u{e4}x\n?\n");
+}
+
+#[test]
 fn midbp_complete_characters() {
     let path = std::env::temp_dir().join(format!("xps-midbp-{}.xps", std::process::id()));
     std::fs::write(&path, "Sub Main()\nPrint MidBP(\"åx\", 1, 1)\nPrint MidBP(\"åx\", 1, 2)\nPrint MidBP(\"åx\", 2)\nPrint MidBP(\"åx\", 3)\nPrint MidBP(\"åx\", 4)\nPrint MidBP(\"åx\", 1, -1)\nEnd Sub\n").unwrap();
