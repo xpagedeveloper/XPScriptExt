@@ -54,6 +54,15 @@ fn lcase_uses_locale_independent_unicode_lowercase_and_coerces_scalars(){
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"abc åäö é\nος i\u{307} ß\n\n123\ntrue\n\n\n13\n");
 }
 #[test]
+fn left_returns_utf16_prefix_with_clamped_count_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-left-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint \"[\" & Left(\"abcdef\",2) & \"]\"\nPrint \"[\" & Left(\"abcdef\",0) & \"]\"\nPrint \"[\" & Left(\"abcdef\",-1) & \"]\"\nPrint \"[\" & Left(\"abcdef\",99) & \"]\"\nPrint \"[\" & Left(\"\",3) & \"]\"\nPrint \"[\" & Left(\"a😀b\",2) & \"]\"\nPrint \"[\" & Left(\"a😀b\",3) & \"]\"\nPrint \"[\" & Left(\"e\u{301}x\",1) & \"]\"\nPrint \"[\" & Left(\"e\u{301}x\",2) & \"]\"\nPrint \"[\" & Left(12345,2) & \"]\"\nPrint \"[\" & Left(True,2) & \"]\"\nPrint \"[\" & Left(v,2) & \"]\"\nPrint \"[\" & Left(Null,2) & \"]\"\nPrint \"[\" & Left(\"abcdef\",2.5) & \"]\"\nPrint \"[\" & Left(\"abcdef\",3.5) & \"]\"\nPrint \"[\" & Left(\"abcdef\",\"2\") & \"]\"\nPrint \"[\" & Left(\"abc\",2147483648) & \"]\"\nOn Error Resume Next\nPrint Left(Array(\"abc\"),2)\nPrint Err\nPrint Left(\"abc\",Null)\nPrint Err\nPrint Left(\"abc\",\"x\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[ab]\n[]\n[]\n[abcdef]\n[]\n[a�]\n[a😀]\n[e]\n[e\u{301}]\n[12]\n[Tr]\n[]\n[]\n[ab]\n[abcd]\n[ab]\n[abc]\n13\n13\n13\n");
+}
+#[test]
 fn builtin_native_regression() {
     let cli = env!("CARGO_BIN_EXE_xpscriptext");
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/builtins.xps");
