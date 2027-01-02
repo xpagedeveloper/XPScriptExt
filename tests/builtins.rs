@@ -90,6 +90,15 @@ fn mid_returns_utf16_slice_with_clamped_start_and_count_and_coerces_scalars(){
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[bcd]\n[bcdef]\n[abcdef]\n[abcdef]\n[ab]\n[]\n[]\n[]\n[]\n[def]\n[]\n[\u{1f600}]\n[\u{fffd}]\n[\u{fffd}b]\n[b]\n[\u{301}]\n[23]\n[ru]\n[]\n[]\n[bc]\n[de]\n[abcd]\n[bcd]\n[]\n[bc]\n13\n13\n13\n13\n13\n");
 }
 #[test]
+fn replace_scalar_utf16_start_count_compare_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-replace-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint Replace(\"a-a-a\",\"a\",\"b\")\nPrint Replace(\"a-a-a\",\"a\",\"b\",3,1)\nPrint Replace(\"a-a-a\",\"a\",\"b\",0)\nPrint Replace(\"a-a-a\",\"a\",\"b\",-3)\nPrint Replace(\"a-a-a\",\"a\",\"b\",99)\nPrint Replace(\"aaa\",\"aa\",\"b\",2)\nPrint Replace(\"aaa\",\"aa\",\"b\")\nPrint Replace(\"a-a-a\",\"a\",\"b\",1,0)\nPrint Replace(\"a-a-a\",\"a\",\"b\",1,2)\nPrint Replace(\"a-a-a\",\"a\",\"b\",1,-2)\nPrint Replace(\"abc\",\"\",\"x\")\nPrint \"[\" & Replace(\"\",\"a\",\"x\") & \"]\"\nPrint Replace(\"a-a-a\",\"a\",\"\")\nPrint Replace(\"AaA\",\"a\",\"x\")\nPrint Replace(\"AaA\",\"a\",\"x\",1,-1,1)\nPrint Replace(\"Åå\",\"å\",\"x\",1,-1,1)\nPrint Replace(\"a\",\"a\",\"aa\")\nPrint Replace(\"a\u{1f600}b\",\"\u{1f600}\",\"x\")\nPrint Replace(\"a\u{1f600}b\",\"b\",\"x\",3)\nPrint Replace(12321,2,\"x\")\nPrint Replace(True,\"ru\",\"X\")\nPrint Replace(\"a1a\",1,\"x\")\nPrint Replace(\"aaa\",\"a\",2)\nPrint \"[\" & Replace(v,\"a\",\"x\") & \"]\"\nPrint \"[\" & Replace(Null,\"a\",\"x\") & \"]\"\nPrint Replace(\"abc\",Null,\"x\")\nPrint Replace(\"a-a\",\"a\",Null)\nPrint Replace(\"a-a-a\",\"a\",\"b\",2.5,1)\nPrint Replace(\"a-a-a\",\"a\",\"b\",1,1.5)\nPrint Replace(\"a-a-a\",\"a\",\"b\",\"3\",\"1\")\nPrint Replace(\"a-a-a\",\"a\",\"b\",2147483648)\nPrint Replace(\"a-a-a\",\"a\",\"b\",1,2147483648)\nOn Error Resume Next\nPrint Replace(Array(\"a\"),\"a\",\"b\")\nPrint Err\nPrint Replace(\"a\",Array(\"a\"),\"b\")\nPrint Err\nPrint Replace(\"a\",\"a\",Array(\"b\"))\nPrint Err\nPrint Replace(\"a\",\"a\",\"b\",Null)\nPrint Err\nPrint Replace(\"a\",\"a\",\"b\",1,Null)\nPrint Err\nPrint Replace(\"a\",\"a\",\"b\",1,-1,Null)\nPrint Err\nPrint Replace(\"a\",\"a\",\"b\",1,-1,2)\nPrint Err\nPrint Replace(\"a\",\"a\",\"b\",1,-1,\"x\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"b-b-b\na-b-a\nb-b-b\nb-b-b\na-a-a\nab\nba\na-a-a\nb-b-a\nb-b-b\nabc\n[]\n--\nAxA\nxxx\nÅx\naa\naxb\na\u{1f600}x\n1x3x1\nTXe\naxa\n222\n[]\n[]\nabc\n-\na-b-a\nb-b-a\na-b-a\na-a-a\nb-b-b\n13\n13\n13\n13\n13\n13\n5\n13\n");
+}
+#[test]
 fn builtin_native_regression() {
     let cli = env!("CARGO_BIN_EXE_xpscriptext");
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/builtins.xps");
