@@ -14,7 +14,7 @@ DateValue(value)
 
 ## Behavior
 
-Sets time to midnight.
+Returns the calendar-date component at midnight. Accepts a Date, an OLE Automation serial (including numeric text and the negative-fraction convention), Empty as serial 0, Boolean as serial 1/0, and invariant ISO date/time text (`YYYY-MM-DD` with optional `T` or space time). Locale-dependent HCL/XPscript text formats such as `02/29/2024` are not parsed and raise error 13, as do invalid dates, Null, arrays, and serials outside the supported range.
 
 ## Example
 

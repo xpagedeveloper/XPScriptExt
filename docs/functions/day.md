@@ -14,7 +14,7 @@ Day(value)
 
 ## Behavior
 
-Return the day component of a Date.
+Returns the day of the month, 1 through 31. The argument is converted like `DateValue`: Date, OLE Automation serial, Empty as serial 0 (1899-12-30), Boolean, or invariant ISO text. Null, invalid text, and arrays raise error 13. Locale-dependent text parsing remains pending.
 
 ## Example
 

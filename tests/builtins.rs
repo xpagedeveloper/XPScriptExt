@@ -1357,3 +1357,82 @@ fn typename_returns_runtime_type_names(){
     assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"BYTE\nINTEGER\nLONG\nSINGLE\nDOUBLE\nBOOLEAN\nSTRING\nEMPTY\nNULL\nCURRENCY\nDATE\nARRAY\nSTRING LIST\nVARIANT LIST\nINNER\nOBJECT\nCOUNTER\nINTEGER\n");
 }
+#[test]
+fn date_returns_local_midnight_and_matches_now_date(){
+    let path=std::env::temp_dir().join(format!("xps-date-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim n As Variant\nDim d As Variant\nn = Now()\nd = Date()\nPrint TypeName(d)\nPrint Hour(d)\nPrint Minute(d)\nPrint CDbl(d) = CDbl(DateValue(d))\nPrint (CDbl(d) = CDbl(DateValue(n))) Or (CDbl(d) = CDbl(DateValue(n)) + 1)\nPrint TypeName(Date)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"DATE\n0\n0\nTrue\nTrue\nDATE\n");
+}
+
+#[test]
+fn datenumber_normalizes_offsets_and_validates_range(){
+    let path=std::env::temp_dir().join(format!("xps-datenumber-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint DateNumber(2024,2,29)\nPrint DateNumber(1900,2,29)\nPrint DateNumber(2000,2,29)\nPrint DateNumber(2024,13,32)\nPrint DateNumber(2024,0,0)\nPrint DateNumber(2024,-1,-1)\nPrint DateNumber(\"2024\",2.5,29.5)\nPrint DateNumber(99,1,1)\nPrint DateNumber(1,1,1)\nPrint DateNumber(9999,12,31)\nOn Error Resume Next\nPrint DateNumber(0,1,1)\nPrint Err\nPrint DateNumber(10000,1,1)\nPrint Err\nPrint DateNumber(2024,1,2147483648)\nPrint Err\nPrint DateNumber(Null,1,1)\nPrint Err\nPrint DateNumber(Array(2024),1,1)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"2024-02-29 00:00:00\n1900-03-01 00:00:00\n2000-02-29 00:00:00\n2025-02-01 00:00:00\n2023-11-30 00:00:00\n2023-10-30 00:00:00\n2024-03-01 00:00:00\n0099-01-01 00:00:00\n0001-01-01 00:00:00\n9999-12-31 00:00:00\n5\n5\n6\n13\n13\n");
+}
+
+#[test]
+fn datevalue_extracts_midnight_from_iso_and_oa_serial(){
+    let path=std::env::temp_dir().join(format!("xps-datevalue-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint DateValue(\"2024-02-29T23:59:58.123\")\nPrint DateValue(\"2024-02-29 23:59\")\nPrint DateValue(45658.75)\nPrint DateValue(\"45658.75\")\nPrint DateValue(0)\nPrint DateValue(-1.25)\nPrint DateValue(v)\nPrint DateValue(True)\nOn Error Resume Next\nPrint DateValue(\"2023-02-29\")\nPrint Err\nPrint DateValue(\"02/29/2024\")\nPrint Err\nPrint DateValue(Null)\nPrint Err\nPrint DateValue(Array(1))\nPrint Err\nPrint DateValue(2958466)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"2024-02-29 00:00:00\n2024-02-29 00:00:00\n2025-01-01 00:00:00\n2025-01-01 00:00:00\n1899-12-30 00:00:00\n1899-12-29 00:00:00\n1899-12-30 00:00:00\n1899-12-31 00:00:00\n13\n13\n13\n13\n13\n");
+}
+
+#[test]
+fn day_returns_calendar_day_and_coerces_date_values(){
+    let path=std::env::temp_dir().join(format!("xps-day-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint Day(\"2024-02-29\")\nPrint Day(DateNumber(2024,3,0))\nPrint Day(45658)\nPrint Day(v)\nPrint Day(True)\nPrint Day(0)\nOn Error Resume Next\nPrint Day(Null)\nPrint Err\nPrint Day(\"2023-02-29\")\nPrint Err\nPrint Day(Array(1))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"29\n29\n1\n30\n31\n30\n13\n13\n13\n");
+}
+
+#[test]
+fn hour_returns_hour_and_coerces_date_values(){
+    let path=std::env::temp_dir().join(format!("xps-hour-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint Hour(\"2024-02-29T23:59:58\")\nPrint Hour(TimeNumber(12,34,56))\nPrint Hour(0.75)\nPrint Hour(-0.25)\nPrint Hour(v)\nPrint Hour(Date())\nOn Error Resume Next\nPrint Hour(Null)\nPrint Err\nPrint Hour(\"bad\")\nPrint Err\nPrint Hour(Array(1))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"23\n12\n18\n6\n0\n0\n13\n13\n13\n");
+}
+
+#[test]
+fn minute_returns_minute_and_coerces_date_values(){
+    let path=std::env::temp_dir().join(format!("xps-minute-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint Minute(\"2024-02-29T23:59:58\")\nPrint Minute(TimeNumber(12,34,56))\nPrint Minute(0.999)\nPrint Minute(v)\nPrint Minute(Date())\nOn Error Resume Next\nPrint Minute(Null)\nPrint Err\nPrint Minute(\"bad\")\nPrint Err\nPrint Minute(Array(1))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"59\n34\n58\n0\n0\n13\n13\n13\n");
+}
+
+#[test]
+fn month_returns_calendar_month_and_coerces_date_values(){
+    let path=std::env::temp_dir().join(format!("xps-month-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint Month(\"2024-02-29\")\nPrint Month(DateNumber(2024,13,1))\nPrint Month(0)\nPrint Month(v)\nPrint Month(True)\nOn Error Resume Next\nPrint Month(Null)\nPrint Err\nPrint Month(\"2023-02-29\")\nPrint Err\nPrint Month(Array(1))\nPrint Err\nPrint Month(2958466)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"2\n1\n12\n12\n12\n13\n13\n13\n13\n");
+}
+
+#[test]
+fn now_returns_local_datetime_consistent_with_date(){
+    let path=std::env::temp_dir().join(format!("xps-now-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim n As Variant\nDim d As Variant\nn = Now()\nd = Date()\nPrint TypeName(n)\nPrint TypeName(Now)\nPrint (CDbl(n) - CDbl(d) > -1) And (CDbl(n) - CDbl(d) < 1)\nPrint Hour(n) >= 0 And Hour(n) <= 23\nPrint Minute(n) >= 0 And Minute(n) <= 59\nPrint Month(n) >= 1 And Month(n) <= 12\nPrint Day(n) >= 1 And Day(n) <= 31\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"DATE\nDATE\nTrue\nTrue\nTrue\nTrue\nTrue\n");
+}

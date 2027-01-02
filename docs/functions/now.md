@@ -14,7 +14,7 @@ Now()
 
 ## Behavior
 
-Uses the host-local clock; the sample checks its type because the value changes.
+Returns the current host-local date and time as a Date, callable as `Now` or `Now()`. It is consistent with `Date()` at local midnight (allowing a midnight boundary between calls) and converts to an OLE Automation serial with `CDbl`. Precision is milliseconds; HCL hundredths/locale rendering and native Windows/macOS clock verification remain pending.
 
 ## Example
 

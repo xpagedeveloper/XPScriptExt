@@ -14,7 +14,7 @@ Date()
 
 ## Behavior
 
-Alias for Today.
+Returns the current host-local calendar date at midnight, equivalent to `Today` and to the date component of `Now` (allowing for a midnight boundary between calls). It can be called as `Date` or `Date()`. HCL `Date$` string form and locale-dependent rendering remain pending; rendering here is invariant ISO text.
 
 ## Example
 
