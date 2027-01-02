@@ -99,6 +99,15 @@ fn replace_scalar_utf16_start_count_compare_and_coerces_scalars(){
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"b-b-b\na-b-a\nb-b-b\nb-b-b\na-a-a\nab\nba\na-a-a\nb-b-a\nb-b-b\nabc\n[]\n--\nAxA\nxxx\nÅx\naa\naxb\na\u{1f600}x\n1x3x1\nTXe\naxa\n222\n[]\n[]\nabc\n-\na-b-a\nb-b-a\na-b-a\na-a-a\nb-b-b\n13\n13\n13\n13\n13\n13\n5\n13\n");
 }
 #[test]
+fn right_returns_utf16_suffix_with_clamped_count_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-right-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint \"[\" & Right(\"abcdef\",2) & \"]\"\nPrint \"[\" & Right(\"abcdef\",0) & \"]\"\nPrint \"[\" & Right(\"abcdef\",-1) & \"]\"\nPrint \"[\" & Right(\"abcdef\",99) & \"]\"\nPrint \"[\" & Right(\"\",3) & \"]\"\nPrint \"[\" & Right(\"a😀b\",2) & \"]\"\nPrint \"[\" & Right(\"a😀b\",3) & \"]\"\nPrint \"[\" & Right(\"a😀b\",1) & \"]\"\nPrint \"[\" & Right(\"e\u{301}x\",2) & \"]\"\nPrint \"[\" & Right(\"e\u{301}x\",1) & \"]\"\nPrint \"[\" & Right(12345,2) & \"]\"\nPrint \"[\" & Right(True,2) & \"]\"\nPrint \"[\" & Right(v,2) & \"]\"\nPrint \"[\" & Right(Null,2) & \"]\"\nPrint \"[\" & Right(\"abcdef\",2.5) & \"]\"\nPrint \"[\" & Right(\"abcdef\",3.5) & \"]\"\nPrint \"[\" & Right(\"abcdef\",\"2\") & \"]\"\nPrint \"[\" & Right(\"abc\",2147483648) & \"]\"\nOn Error Resume Next\nPrint Right(Array(\"abc\"),2)\nPrint Err\nPrint Right(\"abc\",Null)\nPrint Err\nPrint Right(\"abc\",\"x\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[ef]\n[]\n[]\n[abcdef]\n[]\n[�b]\n[😀b]\n[b]\n[\u{301}x]\n[x]\n[45]\n[ue]\n[]\n[]\n[ef]\n[cdef]\n[ef]\n[abc]\n13\n13\n13\n");
+}
+#[test]
 fn builtin_native_regression() {
     let cli = env!("CARGO_BIN_EXE_xpscriptext");
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/builtins.xps");

@@ -28,7 +28,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `MidBP` — initial complete-character byte-slice implementation with positive/negative UTF-8 and UTF-16LE tests and docs; full reference parity pending.
 - [x] `MidC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
 - [x] `Replace` — scalar UTF-16 replacement with retained prefix, clamped start, count and compare modes, non-overlapping matches, empty/coercion and positive/negative regression tests and docs. ASCII-only compare 1; HCL array overload, pitch modes, Option Compare, NULL propagation and full parity remain pending.
-- [ ] `Right` — initial implementation; parity verification pending
+- [x] `Right` — UTF-16 code-unit suffix with clamped count, scalar coercion, empty/Null and error regression tests and docs. Split surrogate pairs return U+FFFD; HCL NULL propagation and full parity remain pending.
 - [ ] `RightB` — initial implementation; parity verification pending
 - [ ] `RightBP` — pending
 - [x] `RightC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
@@ -310,7 +310,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `MidBP` — initial complete-character byte-slice implementation with positive/negative UTF-8 and UTF-16LE tests and docs; full reference parity pending.
 - [x] `MidC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
 - [x] `Replace` — scalar UTF-16 replacement with retained prefix, clamped start, count and compare modes, non-overlapping matches, empty/coercion and positive/negative regression tests and docs. ASCII-only compare 1; HCL array overload, pitch modes, Option Compare, NULL propagation and full parity remain pending.
-- [ ] `Right` — initial implementation; parity verification pending
+- [x] `Right` — UTF-16 code-unit suffix with clamped count, scalar coercion, empty/Null and error regression tests and docs. Split surrogate pairs return U+FFFD; HCL NULL propagation and full parity remain pending.
 - [ ] `RightB` — initial implementation; parity verification pending
 - [ ] `RightBP` — pending
 - [ ] `RightC` — pending
