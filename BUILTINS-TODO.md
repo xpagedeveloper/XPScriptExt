@@ -21,7 +21,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `Len` — UTF-16 code-unit count of scalar text with supplementary/combining, scalar-coercion, empty/Null and array/Type-error regression tests and docs. Follows XPscript scalar-text semantics; HCL numeric storage size, NULL error and full parity remain pending.
 - [x] `LenB` — program-charset byte count of scalar text with empty, multibyte, charset, coercion and error regression tests and docs. Intentionally not HCL internal-Unicode/storage sizing (see `LenBP`) or XPscript host/Latin-1 encoding; HCL NULL propagation and full parity remain pending.
 - [x] `LenBP` — scalar and logical Type sizing implemented; targeted native regression tests passed. Reference Type layout parity remains unverified.
-- [ ] `LenC` — initial column implementation; targeted native regression tests passed; reference parity pending.
+- [x] `LenC` — logical columns are a base character plus following Unicode combining marks (Mn/Mc/Me, variation selectors, emoji modifiers), with scalar coercion, Empty 0, Null error 94 and positive/negative regression tests and docs. Full UAX #29 grapheme segmentation and exact HCL parity remain pending.
 - [ ] `LTrim` — initial implementation; parity verification pending
 - [ ] `Mid` — initial implementation; parity verification pending
 - [ ] `MidB` — initial implementation; parity verification pending
@@ -302,8 +302,8 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `LeftC` — logical columns are a base character plus following Unicode combining marks (Mn/Mc/Me, variation selectors, emoji modifiers), with clamped count, scalar coercion, Null propagation and positive/negative regression tests and docs. Full UAX #29 grapheme segmentation and exact HCL parity remain pending.
 - [x] `Len` — UTF-16 code-unit count of scalar text with supplementary/combining, scalar-coercion, empty/Null and array/Type-error regression tests and docs. Follows XPscript scalar-text semantics; HCL numeric storage size, NULL error and full parity remain pending.
 - [x] `LenB` — program-charset byte count of scalar text with empty, multibyte, charset, coercion and error regression tests and docs. Intentionally not HCL internal-Unicode/storage sizing (see `LenBP`) or XPscript host/Latin-1 encoding; HCL NULL propagation and full parity remain pending.
-- [ ] `LenBP` — pending
-- [ ] `LenC` — initial column implementation; targeted native regression tests passed; reference parity pending.
+- [x] `LenBP` — scalar and logical Type sizing implemented; targeted native regression tests passed. Reference Type layout parity remains unverified.
+- [x] `LenC` — logical columns are a base character plus following Unicode combining marks (Mn/Mc/Me, variation selectors, emoji modifiers), with scalar coercion, Empty 0, Null error 94 and positive/negative regression tests and docs. Full UAX #29 grapheme segmentation and exact HCL parity remain pending.
 - [ ] `LTrim` — initial implementation; parity verification pending
 - [ ] `Mid` — initial implementation; parity verification pending
 - [ ] `MidB` — initial implementation; parity verification pending
