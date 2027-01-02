@@ -14,7 +14,7 @@ UChr(codePoint)
 
 ## Behavior
 
-Requires a valid Unicode scalar, excluding surrogate code points.
+Returns the character for a Unicode scalar value, following XPscript `Rune` validation and extending HCL's 0..65535 range to supplementary characters. Fractional codes are rounded ties-to-even and numeric text is accepted. Negative codes, surrogate code points (55296..57343) and codes above 1114111 raise script error 5; Null, non-numeric text and array arguments raise script error 13.
 
 ## Example
 
