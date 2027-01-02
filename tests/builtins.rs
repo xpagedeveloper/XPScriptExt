@@ -137,6 +137,32 @@ fn leftb_returns_program_charset_byte_prefix_with_clamped_count_and_coerces_scal
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"åä\nå\n");
 }
 #[test]
+fn lenb_counts_program_charset_bytes_of_scalar_text_and_coerces_scalars(){
+    for expression in ["LenB()","LenB(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(),"{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-lenb-{}.xps",std::process::id()));
+    std::fs::write(&path,"Type Item\n    number As Integer\nEnd Type\nSub Main()\nDim v As Variant\nDim i As Integer\nDim l As Long\nDim item As Item\ni = 12345\nl = 123\nPrint LenB(\"\")\nPrint LenB(\"abc\")\nPrint LenB(\"å\")\nPrint LenB(\"ÅÄÖ\")\nPrint LenB(\"€\")\nPrint LenB(\"😀\")\nPrint LenB(\"e\u{301}\")\nPrint LenB(12345)\nPrint LenB(i)\nPrint LenBP(i)\nPrint LenB(l)\nPrint LenBP(l)\nPrint LenB(True)\nPrint LenB(False)\nPrint LenB(v)\nPrint LenB(Null)\nOn Error Resume Next\nPrint LenB(Array(\"abc\"))\nPrint Err\nPrint LenB(item)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n3\n2\n6\n3\n4\n3\n5\n5\n4\n3\n8\n4\n5\n0\n0\n13\n13\n");
+
+    let path=std::env::temp_dir().join(format!("xps-lenb-utf16-{}.xps",std::process::id()));
+    std::fs::write(&path,"Option Charset \"utf-16le\"\nSub Main()\nPrint LenB(\"\")\nPrint LenB(\"abc\")\nPrint LenB(\"å\")\nPrint LenB(\"😀\")\nPrint LenB(123)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n6\n2\n4\n6\n");
+
+    let path=std::env::temp_dir().join(format!("xps-lenb-latin1-{}.xps",std::process::id()));
+    std::fs::write(&path,"Option Charset \"iso-8859-1\"\nSub Main()\nPrint LenB(\"åäx\")\nPrint LenB(\"€😀\")\nPrint LenB(\"abc\")\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"3\n2\n3\n");
+}
+#[test]
 fn every_catalog_function_rejects_excess_arguments() {
     for b in xpscriptext::builtins::BUILTINS {
         let args = vec!["1"; b.max + 1].join(", ");
