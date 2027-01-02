@@ -45,6 +45,15 @@ fn instrb_obeys_positive_byte_start_and_empty_string_rules(){
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n1\n3\n0\n0\n3\n3\n5\n");
 }
 #[test]
+fn lcase_uses_locale_independent_unicode_lowercase_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-lcase-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint LCase(\"ABC ÅÄÖ É\")\nPrint LCase(\"ΟΣ İ ß\")\nPrint LCase(\"\")\nPrint LCase(123)\nPrint LCase(True)\nPrint LCase(v)\nPrint LCase(Null)\nOn Error Resume Next\nPrint LCase(Array(\"A\"))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"abc åäö é\nος i\u{307} ß\n\n123\ntrue\n\n\n13\n");
+}
+#[test]
 fn builtin_native_regression() {
     let cli = env!("CARGO_BIN_EXE_xpscriptext");
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/builtins.xps");
