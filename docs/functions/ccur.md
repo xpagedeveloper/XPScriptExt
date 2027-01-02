@@ -14,7 +14,16 @@ CCur(value)
 
 ## Behavior
 
-Checked decimal coefficient up to 96 bits with up to 28 decimal places. Extreme intermediate-operation parity is pending.
+Converts to a checked decimal Currency with a 96-bit coefficient and up to
+28 decimal places, like XPscript `Convert.ToDecimal`; this retains more
+scale than HCL LotusScript Currency, which is fixed at four decimal places,
+so exact HCL scale parity remains pending. Text is parsed exactly in
+invariant decimal syntax (surrounding whitespace and an exponent are
+accepted), excess scale rounds ties to even, and values beyond the
+coefficient bound raise script error 6. `True` converts to 1, `False` and
+an Empty Variant to 0. Null, array, non-numeric and comma-decimal text
+raise script error 13; locale-specific text and HCL NULL propagation remain
+pending. Extreme intermediate-operation parity is also pending.
 
 ## Example
 

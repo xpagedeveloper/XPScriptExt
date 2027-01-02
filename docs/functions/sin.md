@@ -14,7 +14,10 @@ Sin(number)
 
 ## Behavior
 
-Return sine in radians.
+Returns the Double sine of an angle in radians, matching XPscript
+`Math.Sin` and HCL LotusScript. A numeric string is accepted, `True`
+converts to -1 and an Empty Variant to 0. Null, array and non-numeric
+arguments raise script error 13; HCL NULL propagation remains pending.
 
 ## Example
 

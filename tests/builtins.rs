@@ -1058,3 +1058,100 @@ fn rnd_is_seeded_deterministic_in_range_and_validates_argument() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "True\nTrue\nTrue\nTrue\nTrue\nTrue\nTrue\n13\n13\n13\n");
 }
+#[test]
+#[test]
+fn round_ties_to_even_with_digits_and_coerces_scalars(){
+    for expression in ["Round()","Round(1,2,3)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(),"{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-round-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint Round(2.5)\nPrint Round(3.5)\nPrint Round(-2.5)\nPrint Round(-3.5)\nPrint Round(1.125,2)\nPrint Round(1.375,2)\nPrint Round(123.456,1)\nPrint Round(123.456,0)\nPrint Round(123.456,15)\nPrint Round(10000000000000000.5)\nPrint Round(\"2.5\")\nPrint Round(True)\nPrint Round(v)\nPrint Round(1.2345,1.5)\nPrint Round(1.2345,2.5)\nPrint Round(1.2345,\"2\")\nOn Error Resume Next\nPrint Round(1.5,-1)\nPrint Err\nPrint Round(1.5,16)\nPrint Err\nPrint Round(Null)\nPrint Err\nPrint Round(Array(1))\nPrint Err\nPrint Round(\"x\")\nPrint Err\nPrint Round(1.5,Null)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"2\n4\n-2\n-4\n1.12\n1.38\n123.5\n123\n123.456\n10000000000000000\n2\n-1\n0\n1.23\n1.23\n1.23\n5\n5\n13\n13\n13\n13\n");
+}
+#[test]
+fn sgn_returns_sign_and_coerces_scalars(){
+    for expression in ["Sgn()","Sgn(1,2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(),"{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-sgn-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint Sgn(-4)\nPrint Sgn(0)\nPrint Sgn(0.001)\nPrint Sgn(-0.001)\nPrint Sgn(\"-2\")\nPrint Sgn(True)\nPrint Sgn(False)\nPrint Sgn(v)\nOn Error Resume Next\nPrint Sgn(Null)\nPrint Err\nPrint Sgn(Array(1))\nPrint Err\nPrint Sgn(\"x\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"-1\n0\n1\n-1\n-1\n-1\n0\n0\n13\n13\n13\n");
+}
+#[test]
+fn sin_returns_sine_in_radians_and_coerces_scalars(){
+    for expression in ["Sin()","Sin(1,2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(),"{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-sin-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint Sin(0)\nPrint Sin(1)\nPrint Sin(-1)\nPrint Sin(\"1\")\nPrint Sin(v)\nPrint Sin(True)\nOn Error Resume Next\nPrint Sin(Null)\nPrint Err\nPrint Sin(Array(1))\nPrint Err\nPrint Sin(\"x\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n0.8414709848078965\n-0.8414709848078965\n0.8414709848078965\n0\n-0.8414709848078965\n13\n13\n13\n");
+}
+#[test]
+fn sqr_returns_square_root_and_rejects_negative(){
+    for expression in ["Sqr()","Sqr(1,2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(),"{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-sqr-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint Sqr(9)\nPrint Sqr(2)\nPrint Sqr(0)\nPrint Sqr(\"16\")\nPrint Sqr(v)\nOn Error Resume Next\nPrint Sqr(-1)\nPrint Err\nPrint Sqr(True)\nPrint Err\nPrint Sqr(Null)\nPrint Err\nPrint Sqr(Array(1))\nPrint Err\nPrint Sqr(\"x\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"3\n1.4142135623730951\n0\n4\n0\n5\n5\n13\n13\n13\n");
+}
+#[test]
+fn tan_returns_tangent_in_radians_and_coerces_scalars(){
+    for expression in ["Tan()","Tan(1,2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(),"{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-tan-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint Tan(0)\nPrint Tan(1)\nPrint Tan(-1)\nPrint Tan(\"1\")\nPrint Tan(v)\nPrint Tan(True)\nOn Error Resume Next\nPrint Tan(Null)\nPrint Err\nPrint Tan(Array(1))\nPrint Err\nPrint Tan(\"x\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n1.5574077246549023\n-1.5574077246549023\n1.5574077246549023\n0\n-1.5574077246549023\n13\n13\n13\n");
+}
+#[test]
+fn cbool_converts_numbers_and_boolean_text(){
+    for expression in ["CBool()","CBool(1,2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(),"{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-cbool-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint CBool(0)\nPrint CBool(1)\nPrint CBool(-1)\nPrint CBool(0.001)\nPrint CBool(\"True\")\nPrint CBool(\"FALSE\")\nPrint CBool(\" true \")\nPrint CBool(\"0\")\nPrint CBool(\"0.0\")\nPrint CBool(\"-2\")\nPrint CBool(True)\nPrint CBool(False)\nPrint CBool(v)\nOn Error Resume Next\nPrint CBool(Null)\nPrint Err\nPrint CBool(Array(1))\nPrint Err\nPrint CBool(\"yes\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"False\nTrue\nTrue\nTrue\nTrue\nFalse\nTrue\nFalse\nFalse\nTrue\nTrue\nFalse\nFalse\n13\n13\n13\n");
+}
+#[test]
+fn cbyte_rounds_ties_to_even_and_checks_range(){
+    for expression in ["CByte()","CByte(1,2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(),"{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-cbyte-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint CByte(0)\nPrint CByte(255)\nPrint CByte(254.5)\nPrint CByte(253.5)\nPrint CByte(12.5)\nPrint CByte(13.5)\nPrint CByte(-0.5)\nPrint CByte(\"42\")\nPrint CByte(\"12.5\")\nPrint CByte(False)\nPrint CByte(v)\nOn Error Resume Next\nPrint CByte(256)\nPrint Err\nPrint CByte(255.5)\nPrint Err\nPrint CByte(-1)\nPrint Err\nPrint CByte(-0.6)\nPrint Err\nPrint CByte(True)\nPrint Err\nPrint CByte(Null)\nPrint Err\nPrint CByte(Array(1))\nPrint Err\nPrint CByte(\"x\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n255\n254\n254\n12\n14\n0\n42\n12\n0\n0\n6\n6\n6\n6\n6\n13\n13\n13\n");
+}
+#[test]
+fn ccur_converts_to_checked_decimal_currency(){
+    for expression in ["CCur()","CCur(1,2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(),"{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-ccur-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint CCur(\"0.1\") + CCur(\"0.2\")\nPrint CCur(1.5)\nPrint CCur(\"1.2345678901234567890123456789\")\nPrint CCur(\"1.23456789012345678901234567895\")\nPrint CCur(\"79228162514264337593543950335\")\nPrint CCur(True)\nPrint CCur(False)\nPrint CCur(v)\nPrint CCur(\" 1.5e2 \")\nPrint CCur(\".5\")\nPrint CCur(\"-0.0000000000000000000000000001\")\nOn Error Resume Next\nPrint CCur(Null)\nPrint Err\nPrint CCur(Array(1))\nPrint Err\nPrint CCur(\"x\")\nPrint Err\nPrint CCur(\"1,5\")\nPrint Err\nPrint CCur(\"79228162514264337593543950336\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0.3\n1.5\n1.2345678901234567890123456789\n1.234567890123456789012345679\n79228162514264337593543950335\n1\n0\n0\n150\n0.5\n-0.0000000000000000000000000001\n13\n13\n13\n13\n6\n");
+}

@@ -14,7 +14,14 @@ CByte(value)
 
 ## Behavior
 
-Unsigned 8-bit value, 0 to 255. Integer conversions round to nearest, ties to even, and check overflow.
+Converts to an unsigned 8-bit Byte in the range 0 to 255. Fractional values
+round to nearest, ties to even, matching XPscript `Convert.ToByte`:
+`CByte(254.5)` is 254 and `CByte(253.5)` is 254. Rounding happens before
+the range check, so `CByte(255.5)` and `CByte(-0.6)` raise script error 6
+(overflow), as do 256 and -1. A numeric string is accepted, `False` and an
+Empty Variant convert to 0, and `True` converts to -1 and therefore
+overflows. Null, array and non-numeric arguments raise script error 13;
+HCL NULL propagation remains pending.
 
 ## Example
 

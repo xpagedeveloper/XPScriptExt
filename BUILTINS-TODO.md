@@ -67,17 +67,17 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `Log` — natural logarithm with positive-domain error 5, scalar coercion and positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
 - [x] `Oct` — octal text, ties-to-even rounding, signed 64-bit two's-complement negatives, scalar coercion and positive/negative tests and docs. Wider than HCL/VB 32-bit form; NULL propagation and full parity remain pending.
 - [x] `Rnd` — seeded deterministic [0,1) generator, argument validated but always advances (XPscript behavior), range/coercion/error tests and docs. Exact HCL platform sequence and full parity remain pending.
-- [ ] `Round` — initial implementation; parity verification pending
-- [ ] `Sgn` — initial implementation; parity verification pending
-- [ ] `Sin` — initial implementation; parity verification pending
-- [ ] `Sqr` — initial implementation; parity verification pending
-- [ ] `Tan` — initial implementation; parity verification pending
+- [x] `Round` — ties-to-even rounding with 0–15 digits, scalar coercion and positive/negative regression tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Sgn` — sign result with scalar coercion and positive/negative regression tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Sin` — sine in radians with scalar coercion and positive/negative regression tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Sqr` — square root with negative-domain error 5, scalar coercion and positive/negative regression tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Tan` — tangent in radians with scalar coercion and positive/negative regression tests and docs. HCL NULL propagation and full parity remain pending.
 
 ## Conversion and type inspection
 
-- [ ] `CBool` — initial implementation; parity verification pending
-- [ ] `CByte` — initial implementation; parity verification pending
-- [ ] `CCur` — initial implementation; parity verification pending
+- [x] `CBool` — numeric and whitespace-trimmed Boolean-text conversion with positive/negative regression tests and docs. HCL NULL propagation and locale text remain pending.
+- [x] `CByte` — ties-to-even rounding with 0–255 overflow checks and positive/negative regression tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `CCur` — checked 96-bit decimal Currency with up to 28 places, ties-to-even excess-scale rounding and positive/negative regression tests and docs. HCL four-place scale, locale text and NULL propagation remain pending.
 - [ ] `CDat` — initial implementation; parity verification pending
 - [ ] `CDbl` — initial implementation; parity verification pending
 - [ ] `CInt` — initial implementation; parity verification pending
@@ -349,17 +349,17 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `Log` — natural logarithm with positive-domain error 5, scalar coercion and positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
 - [x] `Oct` — octal text, ties-to-even rounding, signed 64-bit two's-complement negatives, scalar coercion and positive/negative tests and docs. Wider than HCL/VB 32-bit form; NULL propagation and full parity remain pending.
 - [x] `Rnd` — seeded deterministic [0,1) generator, argument validated but always advances (XPscript behavior), range/coercion/error tests and docs. Exact HCL platform sequence and full parity remain pending.
-- [ ] `Round` — initial implementation; parity verification pending
-- [ ] `Sgn` — initial implementation; parity verification pending
-- [ ] `Sin` — initial implementation; parity verification pending
-- [ ] `Sqr` — initial implementation; parity verification pending
-- [ ] `Tan` — initial implementation; parity verification pending
+- [x] `Round` — ties-to-even rounding with 0–15 digits, scalar coercion and positive/negative regression tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Sgn` — sign result with scalar coercion and positive/negative regression tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Sin` — sine in radians with scalar coercion and positive/negative regression tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Sqr` — square root with negative-domain error 5, scalar coercion and positive/negative regression tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Tan` — tangent in radians with scalar coercion and positive/negative regression tests and docs. HCL NULL propagation and full parity remain pending.
 
 ## Conversion and type inspection
 
-- [ ] `CBool` — initial implementation; parity verification pending
-- [ ] `CByte` — initial implementation; parity verification pending
-- [ ] `CCur` — initial implementation; parity verification pending
+- [x] `CBool` — numeric and whitespace-trimmed Boolean-text conversion with positive/negative regression tests and docs. HCL NULL propagation and locale text remain pending.
+- [x] `CByte` — ties-to-even rounding with 0–255 overflow checks and positive/negative regression tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `CCur` — checked 96-bit decimal Currency with up to 28 places, ties-to-even excess-scale rounding and positive/negative regression tests and docs. HCL four-place scale, locale text and NULL propagation remain pending.
 - [ ] `CDat` — initial implementation; parity verification pending
 - [ ] `CDbl` — initial implementation; parity verification pending
 - [ ] `CInt` — initial implementation; parity verification pending
