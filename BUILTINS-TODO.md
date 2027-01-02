@@ -115,14 +115,14 @@ Each entry requires a verified signature, implementation, positive and negative 
 
 ## Date and time
 
-- [ ] `Date` — initial implementation; parity verification pending
-- [ ] `DateNumber` — initial implementation; parity verification pending
-- [ ] `DateValue` — initial implementation; parity verification pending
-- [ ] `Day` — initial implementation; parity verification pending
-- [ ] `Hour` — initial implementation; parity verification pending
-- [ ] `Minute` — initial implementation; parity verification pending
-- [ ] `Month` — initial implementation; parity verification pending
-- [ ] `Now` — initial implementation; parity verification pending
+- [x] `Date` — host-local current date at midnight, `Date`/`Date()` forms and consistency with `Now`/`DateValue`, positive/negative tests and docs. HCL `Date$` and locale rendering remain pending.
+- [x] `DateNumber` — Gregorian construction with normalized month/day offsets, leap years, literal years 1..9999, coercion and error 5/6/13 tests and docs. HCL two-digit-year mapping intentionally not applied.
+- [x] `DateValue` — midnight extraction from Date, OLE Automation serial and invariant ISO text, Empty/Boolean coercion and error 13 tests and docs. Locale text parsing remains pending.
+- [x] `Day` — day-of-month extraction from Date/OLE serial/ISO text with Empty/Boolean coercion and error 13 tests and docs. Locale parsing remains pending.
+- [x] `Hour` — hour extraction from Date/OLE serial/ISO text including negative-fraction convention, Empty coercion and error 13 tests and docs. Locale parsing remains pending.
+- [x] `Minute` — minute extraction without rounding from Date/OLE serial/ISO text, Empty coercion and error 13 tests and docs. Locale parsing remains pending.
+- [x] `Month` — month extraction from Date/OLE serial/ISO text with Empty/Boolean coercion and error 13 tests and docs. Locale parsing remains pending.
+- [x] `Now` — host-local current date/time, `Now`/`Now()` forms, consistency with `Date` and component ranges, positive/negative tests and docs. Native Windows/macOS clock verification remains pending.
 - [ ] `Second` — initial implementation; parity verification pending
 - [ ] `Time` — initial implementation; parity verification pending
 - [ ] `TimeNumber` — initial implementation; parity verification pending
@@ -397,14 +397,14 @@ Each entry requires a verified signature, implementation, positive and negative 
 
 ## Date and time
 
-- [ ] `Date` — initial implementation; parity verification pending
-- [ ] `DateNumber` — initial implementation; parity verification pending
-- [ ] `DateValue` — initial implementation; parity verification pending
-- [ ] `Day` — initial implementation; parity verification pending
-- [ ] `Hour` — initial implementation; parity verification pending
-- [ ] `Minute` — initial implementation; parity verification pending
-- [ ] `Month` — initial implementation; parity verification pending
-- [ ] `Now` — initial implementation; parity verification pending
+- [x] `Date` — host-local current date at midnight, `Date`/`Date()` forms and consistency with `Now`/`DateValue`, positive/negative tests and docs. HCL `Date$` and locale rendering remain pending.
+- [x] `DateNumber` — Gregorian construction with normalized month/day offsets, leap years, literal years 1..9999, coercion and error 5/6/13 tests and docs. HCL two-digit-year mapping intentionally not applied.
+- [x] `DateValue` — midnight extraction from Date, OLE Automation serial and invariant ISO text, Empty/Boolean coercion and error 13 tests and docs. Locale text parsing remains pending.
+- [x] `Day` — day-of-month extraction from Date/OLE serial/ISO text with Empty/Boolean coercion and error 13 tests and docs. Locale parsing remains pending.
+- [x] `Hour` — hour extraction from Date/OLE serial/ISO text including negative-fraction convention, Empty coercion and error 13 tests and docs. Locale parsing remains pending.
+- [x] `Minute` — minute extraction without rounding from Date/OLE serial/ISO text, Empty coercion and error 13 tests and docs. Locale parsing remains pending.
+- [x] `Month` — month extraction from Date/OLE serial/ISO text with Empty/Boolean coercion and error 13 tests and docs. Locale parsing remains pending.
+- [x] `Now` — host-local current date/time, `Now`/`Now()` forms, consistency with `Date` and component ranges, positive/negative tests and docs. Native Windows/macOS clock verification remains pending.
 - [ ] `Second` — initial implementation; parity verification pending
 - [ ] `Time` — initial implementation; parity verification pending
 - [ ] `TimeNumber` — initial implementation; parity verification pending

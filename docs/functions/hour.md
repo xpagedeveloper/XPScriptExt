@@ -14,7 +14,7 @@ Hour(value)
 
 ## Behavior
 
-Return the hour component of a Date.
+Returns the hour of the day, 0 through 23. The argument is converted like `DateValue`: Date, OLE Automation serial (negative fractions encode a positive time of day, so -0.25 is 06:00), Empty as serial 0, Boolean, or invariant ISO text. Null, invalid text, and arrays raise error 13. Locale-dependent text parsing remains pending.
 
 ## Example
 
