@@ -78,14 +78,14 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `CBool` — numeric and whitespace-trimmed Boolean-text conversion with positive/negative regression tests and docs. HCL NULL propagation and locale text remain pending.
 - [x] `CByte` — ties-to-even rounding with 0–255 overflow checks and positive/negative regression tests and docs. HCL NULL propagation and full parity remain pending.
 - [x] `CCur` — checked 96-bit decimal Currency with up to 28 places, ties-to-even excess-scale rounding and positive/negative regression tests and docs. HCL four-place scale, locale text and NULL propagation remain pending.
-- [ ] `CDat` — initial implementation; parity verification pending
-- [ ] `CDbl` — initial implementation; parity verification pending
-- [ ] `CInt` — initial implementation; parity verification pending
-- [ ] `CLng` — initial implementation; parity verification pending
-- [ ] `CSng` — initial implementation; parity verification pending
-- [ ] `CStr` — initial implementation; parity verification pending
-- [ ] `CVar` — initial implementation; parity verification pending
-- [ ] `DataType` — Class variables and Nothing supported, broader parity pending
+- [x] `CDat` — OLE Automation serial and invariant ISO date/time conversion with Empty/Boolean/Currency coercion and positive/negative tests and docs. Locale-dependent HCL date text and full parity remain pending.
+- [x] `CDbl` — invariant numeric text, Boolean/Empty/Currency coercion, Date OLE Automation serials and positive/negative tests and docs. Locale numeric parsing and full parity remain pending.
+- [x] `CInt` — signed 32-bit XPscript Integer with ties-to-even rounding, coercion, overflow/type errors and positive/negative tests and docs. HCL 16-bit width intentionally not retained; full parity remains pending.
+- [x] `CLng` — signed 64-bit XPscript Long with exact integral-text endpoints, ties-to-even rounding, coercion, overflow/type errors and tests and docs. HCL 32-bit width intentionally not retained; full parity remains pending.
+- [x] `CSng` — 32-bit Single rounding/underflow, invariant text, coercion, overflow/type errors and positive/negative tests and docs. Locale numeric parsing and full parity remain pending.
+- [x] `CStr` — invariant scalar formatting, Empty/Null to empty text, Currency/Date rendering, array error and positive/negative tests and docs. HCL locale formatting and full parity remain pending.
+- [x] `CVar` — contained-type preservation for scalars, Empty/Null, Currency, Date and arrays with positive tests and docs. Object/List Variant parity remains pending.
+- [x] `DataType` — XPscript codes for Empty/Null/Byte/Integer/Long/Single/Double/Currency/Date/String/Boolean/Array plus Class/Nothing, with tests and docs. HCL element/list code sums remain pending.
 - [ ] `IsArray` — pending
 - [ ] `IsDate` — initial implementation; parity verification pending
 - [ ] `IsDefined` — pending
@@ -360,14 +360,14 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `CBool` — numeric and whitespace-trimmed Boolean-text conversion with positive/negative regression tests and docs. HCL NULL propagation and locale text remain pending.
 - [x] `CByte` — ties-to-even rounding with 0–255 overflow checks and positive/negative regression tests and docs. HCL NULL propagation and full parity remain pending.
 - [x] `CCur` — checked 96-bit decimal Currency with up to 28 places, ties-to-even excess-scale rounding and positive/negative regression tests and docs. HCL four-place scale, locale text and NULL propagation remain pending.
-- [ ] `CDat` — initial implementation; parity verification pending
-- [ ] `CDbl` — initial implementation; parity verification pending
-- [ ] `CInt` — initial implementation; parity verification pending
-- [ ] `CLng` — initial implementation; parity verification pending
-- [ ] `CSng` — initial implementation; parity verification pending
-- [ ] `CStr` — initial implementation; parity verification pending
-- [ ] `CVar` — initial implementation; parity verification pending
-- [ ] `DataType` — Class variables and Nothing supported, broader parity pending
+- [x] `CDat` — OLE Automation serial and invariant ISO date/time conversion with Empty/Boolean/Currency coercion and positive/negative tests and docs. Locale-dependent HCL date text and full parity remain pending.
+- [x] `CDbl` — invariant numeric text, Boolean/Empty/Currency coercion, Date OLE Automation serials and positive/negative tests and docs. Locale numeric parsing and full parity remain pending.
+- [x] `CInt` — signed 32-bit XPscript Integer with ties-to-even rounding, coercion, overflow/type errors and positive/negative tests and docs. HCL 16-bit width intentionally not retained; full parity remains pending.
+- [x] `CLng` — signed 64-bit XPscript Long with exact integral-text endpoints, ties-to-even rounding, coercion, overflow/type errors and tests and docs. HCL 32-bit width intentionally not retained; full parity remains pending.
+- [x] `CSng` — 32-bit Single rounding/underflow, invariant text, coercion, overflow/type errors and positive/negative tests and docs. Locale numeric parsing and full parity remain pending.
+- [x] `CStr` — invariant scalar formatting, Empty/Null to empty text, Currency/Date rendering, array error and positive/negative tests and docs. HCL locale formatting and full parity remain pending.
+- [x] `CVar` — contained-type preservation for scalars, Empty/Null, Currency, Date and arrays with positive tests and docs. Object/List Variant parity remains pending.
+- [x] `DataType` — XPscript codes for Empty/Null/Byte/Integer/Long/Single/Double/Currency/Date/String/Boolean/Array plus Class/Nothing, with tests and docs. HCL element/list code sums remain pending.
 - [ ] `IsArray` — pending
 - [ ] `IsDate` — initial implementation; parity verification pending
 - [ ] `IsDefined` — pending

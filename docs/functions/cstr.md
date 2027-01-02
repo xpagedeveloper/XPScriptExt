@@ -14,7 +14,7 @@ CStr(value)
 
 ## Behavior
 
-Null and Empty convert to empty text. Numeric formatting is invariant.
+Converts a scalar to String with invariant numeric formatting: `.` is the decimal separator and no grouping is inserted. Boolean values render as `True`/`False`, Currency without insignificant trailing zeros, and Date in invariant ISO `YYYY-MM-DD HH:MM:SS` form rather than HCL locale format. Empty and Null convert to empty text, following XPscript rather than HCL's invalid-use-of-Null error. Arrays raise script error 13; whole lists and Class references are rejected at compile time.
 
 ## Example
 

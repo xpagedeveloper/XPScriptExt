@@ -14,7 +14,7 @@ CLng(value)
 
 ## Behavior
 
-Signed 64-bit Long. Integral text is parsed without a floating-point intermediate.
+Converts a scalar to a signed 64-bit Long, retaining the XPscript width rather than HCL's 32-bit Long. Integral text is parsed exactly without a floating-point intermediate, so both range endpoints convert precisely. Fractional values round to nearest, ties to even; True converts to -1 and Empty to 0. Values outside the signed 64-bit range raise script error 6; Null, non-numeric text and arrays raise script error 13.
 
 ## Example
 

@@ -14,7 +14,7 @@ CInt(value)
 
 ## Behavior
 
-Signed 32-bit Integer. Rounds to nearest, ties to even.
+Converts a scalar to a signed 32-bit Integer, retaining the XPscript width rather than HCL's 16-bit Integer. Fractional values round to nearest, ties to even, including numeric text and Currency. True converts to -1 and Empty to 0. Values outside -2147483648..2147483647 raise script error 6; Null, non-numeric text, Date and arrays raise script error 13.
 
 ## Example
 
