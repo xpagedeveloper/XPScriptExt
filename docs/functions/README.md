@@ -127,7 +127,7 @@ Current implemented functions and statements, with complete runnable programs an
 | [LenBP](lenbp.md) | `LenBP(value)` | Integer | Return the byte length of text or the storage width of a scalar. |
 | [LenC](lenc.md) | `LenC(stringExpr)` | Integer | Return the number of character columns in text. |
 | [LSet](lset.md) | `LSet(text, width)` | String | Pad or truncate text on the right to a UTF-16 width. |
-| [LTrim](ltrim.md) | `LTrim(text)` | String | Remove leading whitespace. |
+| [LTrim](ltrim.md) | `LTrim(text)` | String | Remove leading spaces. |
 | [Mid](mid.md) | `Mid(text, start [, count])` | String | Return text from a one-based position. |
 | [MidB](midb.md) | `MidB(text, start [, count])` | String | Return text from a one-based byte offset in the program charset. |
 | [MidBP](midbp.md) | `MidBP(text, start [, count])` | String | Return complete characters from a one-based byte offset within an optional byte count in the program charset. |
