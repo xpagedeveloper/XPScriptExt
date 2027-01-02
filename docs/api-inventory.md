@@ -74,9 +74,9 @@ Class Virtual and Override are language modifiers, not additional built-in APIs.
 
 LenBP is registered as an Integer-returning scalar function. Text uses the program charset; numeric scalars use language storage widths. Targeted native regression tests passed; reference Type layout parity remains unverified.
 
-LenC returns Integer and counts logical character columns with initial Thai and combining-mark coverage. Targeted native regression tests passed; full reference parity remains pending.
+LenC returns Integer and counts logical character columns: a base character plus following Unicode combining marks. Targeted native regression tests passed; full reference parity remains pending.
 
-LeftC returns leading logical character columns using the shared LenC predicate. Targeted regression tests passed; full reference parity remains pending.
+LeftC returns leading logical character columns using the shared LenC column model, propagates Null, and clamps the count. Targeted regression tests passed; full UAX #29 grapheme segmentation and exact HCL parity remain pending.
 
 MidBP returns complete characters from a one-based byte offset within an optional byte count in the program charset. Targeted regression tests passed; full reference parity remains pending.
 
