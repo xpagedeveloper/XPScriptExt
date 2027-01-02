@@ -499,6 +499,78 @@ fn timer_native_regression() {
 }
 
 #[test]
+fn second_returns_component_and_rejects_invalid_dates(){
+    let path=std::env::temp_dir().join(format!("xps-second-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint Second(\"2024-02-29T12:34:56.789\")\nPrint Second(TimeNumber(23,59,59))\nPrint Second(0.5)\nPrint Second(v)\nPrint Second(True)\nPrint TypeName(Second(0))\nOn Error Resume Next\nPrint Second(Null)\nPrint Err\nPrint Second(\"bad\")\nPrint Err\nPrint Second(Array(0))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"56\n59\n0\n0\n0\nINTEGER\n13\n13\n13\n");
+}
+#[test]
+fn time_returns_local_time_on_ole_epoch(){
+    let path=std::env::temp_dir().join(format!("xps-time-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint Year(Time())\nPrint Month(Time())\nPrint Day(Time())\nPrint TypeName(Time())\nPrint CDbl(Time()) >= 0 And CDbl(Time()) < 1\nPrint Abs(CDbl(Time()) * 86400 - Timer()) < 2 Or Abs(CDbl(Time()) * 86400 - Timer()) > 86398\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"1899\n12\n30\nDATE\nTrue\nTrue\n");
+}
+#[test]
+fn timenumber_normalizes_offsets_from_ole_epoch(){
+    let path=std::env::temp_dir().join(format!("xps-timenumber-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint TimeNumber(12,34,56)\nPrint TimeNumber(25,61,61)\nPrint TimeNumber(0,0,-1)\nPrint TimeNumber(1.5,2.5,3.5)\nPrint TimeNumber(\"12\",\"30\",\"15\")\nPrint CDbl(TimeNumber(12,0,0))\nPrint TypeName(TimeNumber(0,0,0))\nOn Error Resume Next\nPrint TimeNumber(2147483647,0,0)\nPrint Err\nPrint TimeNumber(0,0,2147483648)\nPrint Err\nPrint TimeNumber(Null,0,0)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"1899-12-30 12:34:56\n1899-12-31 02:02:01\n1899-12-29 23:59:59\n1899-12-30 02:02:04\n1899-12-30 12:30:15\n0.5\nDATE\n6\n6\n13\n");
+}
+#[test]
+fn timer_returns_local_seconds_since_midnight(){
+    let path=std::env::temp_dir().join(format!("xps-timer2-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim first As Double\nDim second As Double\nfirst = Timer()\nsecond = Timer\nPrint first >= 0 And first < 86400\nPrint second >= first Or second < 2\nPrint TypeName(Timer())\nPrint Abs(Timer() - CDbl(Time()) * 86400) < 2 Or Abs(Timer() - CDbl(Time()) * 86400) > 86398\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"True\nTrue\nDOUBLE\nTrue\n");
+}
+#[test]
+fn timevalue_extracts_time_on_ole_epoch(){
+    let path=std::env::temp_dir().join(format!("xps-timevalue-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint TimeValue(\"12:34:56.123\")\nPrint TimeValue(\"2024-02-29 12:34:56\")\nPrint TimeValue(2.5)\nPrint TimeValue(-1.5)\nPrint TimeValue(v)\nPrint CDbl(TimeValue(\"06:00:00\"))\nOn Error Resume Next\nPrint TimeValue(\"24:00:00\")\nPrint Err\nPrint TimeValue(\"12:60:00\")\nPrint Err\nPrint TimeValue(Null)\nPrint Err\nPrint TimeValue(\"bad\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"1899-12-30 12:34:56.123\n1899-12-30 12:34:56\n1899-12-30 12:00:00\n1899-12-30 12:00:00\n1899-12-30 00:00:00\n0.25\n13\n13\n13\n13\n");
+}
+#[test]
+fn today_returns_local_date_at_midnight(){
+    let path=std::env::temp_dir().join(format!("xps-today-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint TypeName(Today())\nPrint Hour(Today()) + Minute(Today()) + Second(Today())\nPrint CDbl(Today()) = Int(CDbl(Today()))\nPrint Abs(CDbl(Today()) - CDbl(DateValue(Now()))) <= 1\nPrint Weekday(Today()) >= 1 And Weekday(Today()) <= 7\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"DATE\n0\nTrue\nTrue\nTrue\n");
+}
+#[test]
+fn weekday_numbers_days_from_first_day_of_week(){
+    let path=std::env::temp_dir().join(format!("xps-weekday-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint Weekday(\"2024-03-03\")\nPrint Weekday(\"2024-03-03\",2)\nPrint Weekday(\"2024-03-03\",7)\nPrint Weekday(\"2024-02-29\")\nPrint Weekday(0)\nPrint Weekday(\"2024-03-04\",2.5)\nOn Error Resume Next\nPrint Weekday(\"2024-01-01\",0)\nPrint Err\nPrint Weekday(\"2024-01-01\",8)\nPrint Err\nPrint Weekday(Null)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"1\n7\n2\n5\n7\n1\n5\n5\n13\n");
+}
+#[test]
+fn year_returns_component_and_rejects_invalid_dates(){
+    let path=std::env::temp_dir().join(format!("xps-year-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint Year(\"2024-02-29T12:34:56.123\")\nPrint Year(DateNumber(1,1,1))\nPrint Year(DateNumber(9999,12,31))\nPrint Year(0)\nPrint Year(-1.5)\nPrint Year(v)\nPrint TypeName(Year(0))\nOn Error Resume Next\nPrint Year(Null)\nPrint Err\nPrint Year(\"bad\")\nPrint Err\nPrint Year(Array(0))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"2024\n1\n9999\n1899\n1899\n1899\nINTEGER\n13\n13\n13\n");
+}
+#[test]
 fn operator_native_regression() {
     let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/operators.xps");
     let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(source).output().unwrap();

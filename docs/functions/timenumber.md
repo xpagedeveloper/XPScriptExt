@@ -14,7 +14,7 @@ TimeNumber(hour, minute, second)
 
 ## Behavior
 
-Normalizes hour, minute and second offsets from 1899-12-30.
+Constructs a Date by adding hour, minute and second offsets to the OLE Automation epoch, 1899-12-30 00:00:00, matching XPscript `OaEpoch.AddHours(hour).AddMinutes(minute).AddSeconds(second)`. Offsets are not range-checked individually: values beyond 23/59/59 and negative values normalize across day boundaries, so `TimeNumber(25,61,61)` is 1899-12-31 02:02:01 and `TimeNumber(0,0,-1)` is 1899-12-29 23:59:59. Fractional arguments round ties-to-even and numeric text is coerced. Results outside the supported Date range or arguments outside signed 32-bit range raise script error 6; Null raises error 13.
 
 ## Example
 

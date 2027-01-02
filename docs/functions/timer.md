@@ -14,7 +14,7 @@ Timer()
 
 ## Behavior
 
-Seconds since local midnight, including fractional seconds.
+Returns the host-local time elapsed since midnight in seconds, including fractional seconds at millisecond resolution, as a Double in the range 0 to just under 86400. Matches XPscript `DateTime.Now.TimeOfDay.TotalSeconds` and HCL's elapsed-since-midnight definition, and agrees with `CDbl(Time()) * 86400` up to clock resolution and a possible midnight rollover between calls. Successive calls are non-decreasing except across midnight. Takes no arguments and may be written with or without parentheses.
 
 ## Example
 
