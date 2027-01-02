@@ -22,20 +22,20 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `LenB` — program-charset byte count of scalar text with empty, multibyte, charset, coercion and error regression tests and docs. Intentionally not HCL internal-Unicode/storage sizing (see `LenBP`) or XPscript host/Latin-1 encoding; HCL NULL propagation and full parity remain pending.
 - [x] `LenBP` — scalar and logical Type sizing implemented; targeted native regression tests passed. Reference Type layout parity remains unverified.
 - [x] `LenC` — logical columns are a base character plus following Unicode combining marks (Mn/Mc/Me, variation selectors, emoji modifiers), with scalar coercion, Empty 0, Null error 94 and positive/negative regression tests and docs. Full UAX #29 grapheme segmentation and exact HCL parity remain pending.
-- [x] `LTrim` — leading Unicode-whitespace removal (space, tab, CR, LF, NBSP and other Unicode whitespace) with positive/negative tests and docs. Owner-approved deviation from HCL spaces-only LTrim, matching XPscript TrimStart; Trim/RTrim whitespace behavior regression-pinned, their full verification remains pending. HCL NULL propagation and full parity remain pending.
+- [x] `LTrim` — leading Unicode-whitespace removal (space, tab, CR, LF, NBSP and other Unicode whitespace) with positive/negative tests and docs. Owner-approved deviation from HCL spaces-only LTrim, matching XPscript TrimStart; Trim whitespace behavior regression-pinned, its full verification remains pending. HCL NULL propagation and full parity remain pending.
 - [x] `Mid` — UTF-16 slice with clamped one-based start and count, scalar coercion, and positive/negative regression tests and docs. Split surrogate pairs return U+FFFD; HCL NULL propagation, the Mid statement and full parity remain pending.
 - [x] `MidB` — raw byte slice in the program charset with clamped one-based start/count, partial-character U+FFFD replacement, scalar coercion, and positive/negative tests and docs. Intentionally uses the program charset rather than XPscript host/Latin-1 encoding or HCL internal Unicode; HCL NULL propagation and full parity remain pending.
 - [x] `MidBP` — initial complete-character byte-slice implementation with positive/negative UTF-8 and UTF-16LE tests and docs; full reference parity pending.
 - [x] `MidC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
 - [x] `Replace` — scalar UTF-16 replacement with retained prefix, clamped start, count and compare modes, non-overlapping matches, empty/coercion and positive/negative regression tests and docs. ASCII-only compare 1; HCL array overload, pitch modes, Option Compare, NULL propagation and full parity remain pending.
 - [x] `Right` — UTF-16 code-unit suffix with clamped count, scalar coercion, empty/Null and error regression tests and docs. Split surrogate pairs return U+FFFD; HCL NULL propagation and full parity remain pending.
-- [ ] `RightB` — initial implementation; parity verification pending
-- [ ] `RightBP` — pending
+- [x] `RightB` — raw byte suffix in the program charset with clamped signed 32-bit count, partial-character U+FFFD replacement, scalar coercion, and positive/negative tests and docs. Intentionally uses the program charset rather than XPscript host/Latin-1 encoding or HCL internal Unicode; HCL NULL propagation and full parity remain pending.
+- [x] `RightBP` — complete-character byte suffix in the program charset with clamped signed 32-bit count, partial leading character omitted (unlike RightB U+FFFD), scalar coercion, and positive/negative UTF-8/UTF-16LE/ISO-8859-1 tests and docs. Intentionally uses the program charset rather than HCL platform charset or XPscript host/Latin-1 encoding; HCL NULL propagation and full parity remain pending.
 - [x] `RightC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
-- [ ] `RTrim` — initial implementation; parity verification pending
-- [ ] `Space` — initial implementation; parity verification pending
-- [ ] `Str` — initial implementation; parity verification pending
-- [ ] `StrCompare` — initial implementation; parity verification pending
+- [x] `RTrim` — trailing Unicode-whitespace removal (space, tab, CR, LF, NBSP and other Unicode whitespace) with scalar-coercion, empty/Null and array-error regression tests and docs. Owner-approved deviation from HCL spaces-only RTrim, matching XPscript TrimEnd; HCL NULL propagation and full parity remain pending.
+- [x] `Space` — repeated U+0020 with ties-to-even fractional rounding, nonpositive clamping, scalar coercion, 16 MiB allocation cap (error 5) and positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Str` — invariant numeric formatting with leading space for nonnegative values, decimal/Long/Currency, numeric-string and scalar coercion, Empty/Null and array-error regression tests and docs. No exponent notation or locale formatting; exact floating-point and full parity remain pending.
+- [x] `StrCompare` — ordinal UTF-16 comparison returning -1/0/1, ASCII-only case folding for mode 1, StrComp alias, scalar coercion and positive/negative tests and docs. Intentionally differs from XPscript current-culture and HCL collation; platform mode 2, pitch modes 4/5, Option Compare, NULL propagation and full parity remain pending.
 - [ ] `StrConv` — initial implementation; parity verification pending
 - [ ] `StrLeft` — initial implementation; parity verification pending
 - [ ] `StrLeftBack` — initial implementation; parity verification pending
@@ -304,20 +304,20 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `LenB` — program-charset byte count of scalar text with empty, multibyte, charset, coercion and error regression tests and docs. Intentionally not HCL internal-Unicode/storage sizing (see `LenBP`) or XPscript host/Latin-1 encoding; HCL NULL propagation and full parity remain pending.
 - [x] `LenBP` — scalar and logical Type sizing implemented; targeted native regression tests passed. Reference Type layout parity remains unverified.
 - [x] `LenC` — logical columns are a base character plus following Unicode combining marks (Mn/Mc/Me, variation selectors, emoji modifiers), with scalar coercion, Empty 0, Null error 94 and positive/negative regression tests and docs. Full UAX #29 grapheme segmentation and exact HCL parity remain pending.
-- [x] `LTrim` — leading Unicode-whitespace removal (space, tab, CR, LF, NBSP and other Unicode whitespace) with positive/negative tests and docs. Owner-approved deviation from HCL spaces-only LTrim, matching XPscript TrimStart; Trim/RTrim whitespace behavior regression-pinned, their full verification remains pending. HCL NULL propagation and full parity remain pending.
+- [x] `LTrim` — leading Unicode-whitespace removal (space, tab, CR, LF, NBSP and other Unicode whitespace) with positive/negative tests and docs. Owner-approved deviation from HCL spaces-only LTrim, matching XPscript TrimStart; Trim whitespace behavior regression-pinned, its full verification remains pending. HCL NULL propagation and full parity remain pending.
 - [x] `Mid` — UTF-16 slice with clamped one-based start and count, scalar coercion, and positive/negative regression tests and docs. Split surrogate pairs return U+FFFD; HCL NULL propagation, the Mid statement and full parity remain pending.
 - [x] `MidB` — raw byte slice in the program charset with clamped one-based start/count, partial-character U+FFFD replacement, scalar coercion, and positive/negative tests and docs. Intentionally uses the program charset rather than XPscript host/Latin-1 encoding or HCL internal Unicode; HCL NULL propagation and full parity remain pending.
 - [x] `MidBP` — initial complete-character byte-slice implementation with positive/negative UTF-8 and UTF-16LE tests and docs; full reference parity pending.
 - [x] `MidC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
 - [x] `Replace` — scalar UTF-16 replacement with retained prefix, clamped start, count and compare modes, non-overlapping matches, empty/coercion and positive/negative regression tests and docs. ASCII-only compare 1; HCL array overload, pitch modes, Option Compare, NULL propagation and full parity remain pending.
 - [x] `Right` — UTF-16 code-unit suffix with clamped count, scalar coercion, empty/Null and error regression tests and docs. Split surrogate pairs return U+FFFD; HCL NULL propagation and full parity remain pending.
-- [ ] `RightB` — initial implementation; parity verification pending
-- [ ] `RightBP` — pending
-- [ ] `RightC` — pending
-- [ ] `RTrim` — initial implementation; parity verification pending
-- [ ] `Space` — initial implementation; parity verification pending
-- [ ] `Str` — initial implementation; parity verification pending
-- [ ] `StrCompare` — initial implementation; parity verification pending
+- [x] `RightB` — raw byte suffix in the program charset with clamped signed 32-bit count, partial-character U+FFFD replacement, scalar coercion, and positive/negative tests and docs. Intentionally uses the program charset rather than XPscript host/Latin-1 encoding or HCL internal Unicode; HCL NULL propagation and full parity remain pending.
+- [x] `RightBP` — complete-character byte suffix in the program charset with clamped signed 32-bit count, partial leading character omitted (unlike RightB U+FFFD), scalar coercion, and positive/negative UTF-8/UTF-16LE/ISO-8859-1 tests and docs. Intentionally uses the program charset rather than HCL platform charset or XPscript host/Latin-1 encoding; HCL NULL propagation and full parity remain pending.
+- [x] `RightC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
+- [x] `RTrim` — trailing Unicode-whitespace removal (space, tab, CR, LF, NBSP and other Unicode whitespace) with scalar-coercion, empty/Null and array-error regression tests and docs. Owner-approved deviation from HCL spaces-only RTrim, matching XPscript TrimEnd; HCL NULL propagation and full parity remain pending.
+- [x] `Space` — repeated U+0020 with ties-to-even fractional rounding, nonpositive clamping, scalar coercion, 16 MiB allocation cap (error 5) and positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Str` — invariant numeric formatting with leading space for nonnegative values, decimal/Long/Currency, numeric-string and scalar coercion, Empty/Null and array-error regression tests and docs. No exponent notation or locale formatting; exact floating-point and full parity remain pending.
+- [x] `StrCompare` — ordinal UTF-16 comparison returning -1/0/1, ASCII-only case folding for mode 1, StrComp alias, scalar coercion and positive/negative tests and docs. Intentionally differs from XPscript current-culture and HCL collation; platform mode 2, pitch modes 4/5, Option Compare, NULL propagation and full parity remain pending.
 - [ ] `StrConv` — initial implementation; parity verification pending
 - [ ] `StrLeft` — initial implementation; parity verification pending
 - [ ] `StrLeftBack` — initial implementation; parity verification pending

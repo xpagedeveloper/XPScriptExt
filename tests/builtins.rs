@@ -81,6 +81,54 @@ fn ltrim_trim_rtrim_remove_unicode_whitespace_and_coerce_scalars(){
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[a b  ]\n[a]\n1\n1\n[]\n[]\n[a b]\n1\n[  a b]\n1\n[123]\n[True]\n[]\n[]\n13\n");
 }
 #[test]
+fn rtrim_removes_trailing_unicode_whitespace_and_coerces_scalars(){
+    for expression in ["RTrim()","RTrim(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(),"{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-rtrim-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint \"[\" & RTrim(\"  a b  \") & \"]\"\nPrint \"[\" & RTrim(\"a b\" & Chr(9) & Chr(13) & Chr(10)) & \"]\"\nPrint Len(RTrim(\"a\u{a0}\"))\nPrint Len(RTrim(\"a\u{2003}\"))\nPrint Len(RTrim(\"a\u{200b}\"))\nPrint \"[\" & RTrim(\" \" & Chr(9)) & \"]\"\nPrint \"[\" & RTrim(\"\") & \"]\"\nPrint \"[\" & RTrim(123) & \"]\"\nPrint \"[\" & RTrim(True) & \"]\"\nPrint \"[\" & RTrim(v) & \"]\"\nPrint \"[\" & RTrim(Null) & \"]\"\nOn Error Resume Next\nPrint RTrim(Array(\"a \"))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[  a b]\n[a b]\n1\n1\n2\n[]\n[]\n[123]\n[True]\n[]\n[]\n13\n");
+}
+#[test]
+fn space_returns_clamped_rounded_count_and_rejects_invalid_counts(){
+    for expression in ["Space()","Space(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(),"{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-space-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint \"[\" & Space(3) & \"]\"\nPrint \"[\" & Space(0) & \"]\"\nPrint \"[\" & Space(-3) & \"]\"\nPrint Len(Space(2.5))\nPrint Len(Space(3.5))\nPrint Len(Space(\"4\"))\nPrint Len(Space(v))\nPrint Len(Space(True))\nPrint Len(Space(100000))\nOn Error Resume Next\nPrint Space(Null)\nPrint Err\nPrint Space(\"x\")\nPrint Err\nPrint Space(Array(3))\nPrint Err\nPrint Space(16777217)\nPrint Err\nPrint Space(2147483648)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[   ]\n[]\n[]\n2\n4\n4\n0\n0\n100000\n13\n13\n13\n5\n5\n");
+}
+#[test]
+fn str_formats_numbers_with_sign_space_and_coerces_scalars(){
+    for expression in ["Str()","Str(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(),"{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-str-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint \"[\" & Str(42) & \"]\"\nPrint \"[\" & Str(-42) & \"]\"\nPrint \"[\" & Str(0) & \"]\"\nPrint \"[\" & Str(1.5) & \"]\"\nPrint \"[\" & Str(-2.25) & \"]\"\nPrint \"[\" & Str(1000000) & \"]\"\nPrint \"[\" & Str(2147483648) & \"]\"\nPrint \"[\" & Str(0.00001) & \"]\"\nPrint \"[\" & Str(100000000000000000000.0) & \"]\"\nPrint \"[\" & Str(\"42\") & \"]\"\nPrint \"[\" & Str(\"-42\") & \"]\"\nPrint \"[\" & Str(\"abc\") & \"]\"\nPrint \"[\" & Str(True) & \"]\"\nPrint \"[\" & Str(CCur(1.5)) & \"]\"\nPrint \"[\" & Str(v) & \"]\"\nPrint \"[\" & Str(Null) & \"]\"\nOn Error Resume Next\nPrint Str(Array(42))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[ 42]\n[-42]\n[ 0]\n[ 1.5]\n[-2.25]\n[ 1000000]\n[ 2147483648]\n[ 0.00001]\n[ 100000000000000000000]\n[ 42]\n[-42]\n[abc]\n[True]\n[ 1.5]\n[0]\n[]\n13\n");
+}
+#[test]
+fn strcompare_uses_ordinal_utf16_with_ascii_case_folding(){
+    for expression in ["StrCompare(\"a\")","StrCompare(\"a\",\"b\",0,1)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(),"{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-strcompare-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint StrCompare(\"a\",\"b\")\nPrint StrCompare(\"b\",\"a\")\nPrint StrCompare(\"a\",\"a\")\nPrint StrCompare(\"ab\",\"abc\",0)\nPrint StrCompare(\"abc\",\"ab\",0)\nPrint StrCompare(\"\",\"a\")\nPrint StrCompare(\"\",\"\")\nPrint StrCompare(\"A\",\"a\",0)\nPrint StrCompare(\"A\",\"a\",1)\nPrint StrCompare(\"a\",\"B\",0)\nPrint StrCompare(\"a\",\"B\",1)\nPrint StrCompare(\"\u{c5}\",\"\u{e5}\",1)\nPrint StrCompare(\"\u{1f600}\",\"\u{fffd}\")\nPrint StrComp(\"a\",\"A\",1)\nPrint StrCompare(123,45)\nPrint StrCompare(True,\"True\")\nPrint StrCompare(v,\"\")\nPrint StrCompare(Null,\"\")\nPrint StrCompare(\"A\",\"a\",0.5)\nPrint StrCompare(\"A\",\"a\",\"1\")\nOn Error Resume Next\nPrint StrCompare(Array(\"a\"),\"a\")\nPrint Err\nPrint StrCompare(\"a\",Array(\"a\"))\nPrint Err\nPrint StrCompare(\"a\",\"a\",Null)\nPrint Err\nPrint StrCompare(\"a\",\"a\",\"x\")\nPrint Err\nPrint StrCompare(\"a\",\"a\",2)\nPrint Err\nPrint StrCompare(\"a\",\"a\",4)\nPrint Err\nPrint StrCompare(\"a\",\"a\",5)\nPrint Err\nPrint StrCompare(\"a\",\"a\",-1)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"-1\n1\n0\n-1\n1\n-1\n0\n-1\n0\n1\n-1\n-1\n-1\n0\n-1\n0\n0\n0\n-1\n0\n13\n13\n13\n13\n5\n5\n5\n5\n");
+}
+#[test]
 fn mid_returns_utf16_slice_with_clamped_start_and_count_and_coerces_scalars(){
     let path=std::env::temp_dir().join(format!("xps-mid-{}.xps",std::process::id()));
     std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint \"[\" & Mid(\"abcdef\",2,3) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",2) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",1) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",0) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",-3,2) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",7) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",99,2) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",2,0) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",2,-1) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",4,99) & \"]\"\nPrint \"[\" & Mid(\"\",1) & \"]\"\nPrint \"[\" & Mid(\"a\u{1f600}b\",2,2) & \"]\"\nPrint \"[\" & Mid(\"a\u{1f600}b\",2,1) & \"]\"\nPrint \"[\" & Mid(\"a\u{1f600}b\",3) & \"]\"\nPrint \"[\" & Mid(\"a\u{1f600}b\",4) & \"]\"\nPrint \"[\" & Mid(\"e\u{301}x\",2,1) & \"]\"\nPrint \"[\" & Mid(12345,2,2) & \"]\"\nPrint \"[\" & Mid(True,2,2) & \"]\"\nPrint \"[\" & Mid(v,1) & \"]\"\nPrint \"[\" & Mid(Null,1) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",2.5,2) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",3.5,2) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",1,3.5) & \"]\"\nPrint \"[\" & Mid(\"abcdef\",\"2\",\"3\") & \"]\"\nPrint \"[\" & Mid(\"abcdef\",2147483648) & \"]\"\nPrint \"[\" & Mid(\"abc\",2,2147483648) & \"]\"\nOn Error Resume Next\nPrint Mid(Array(\"abc\"),1)\nPrint Err\nPrint Mid(\"abc\",Null)\nPrint Err\nPrint Mid(\"abc\",\"x\")\nPrint Err\nPrint Mid(\"abc\",1,Null)\nPrint Err\nPrint Mid(\"abc\",1,\"x\")\nPrint Err\nEnd Sub\n").unwrap();
@@ -171,6 +219,29 @@ fn leftb_returns_program_charset_byte_prefix_with_clamped_count_and_coerces_scal
     let _=std::fs::remove_file(path);
     assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"åä\nå\n");
+}
+#[test]
+fn rightb_returns_program_charset_byte_suffix_with_clamped_count_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-rightb-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint RightB(\"xåä\",2)\nPrint RightB(\"xåä\",1)\nPrint RightB(\"xåä\",3)\nPrint RightB(\"xåä\",4)\nPrint RightB(\"xåä\",99)\nPrint RightB(\"abc\",0)\nPrint RightB(\"abc\",-1)\nPrint RightB(\"\",5)\nPrint RightB(\"x😀\",3)\nPrint RightB(\"x😀\",4)\nPrint RightB(\"x😀\",5)\nPrint RightB(12345,3)\nPrint RightB(True,2)\nPrint RightB(v,2)\nPrint RightB(Null,2)\nPrint RightB(\"abcdef\",2.5)\nPrint RightB(\"abcdef\",3.5)\nPrint RightB(\"abcdef\",\"2\")\nOn Error Resume Next\nPrint RightB(Array(\"A\"),1)\nPrint Err\nPrint RightB(\"abc\",Null)\nPrint Err\nPrint RightB(\"abc\",\"x\")\nPrint Err\nPrint RightB(\"abc\",2147483648)\nPrint Err\nPrint RightB(\"abc\",-2147483649)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"ä\n�\n�ä\nåä\nxåä\n\n\n\n���\n😀\nx😀\n345\nue\n\n\nef\ncdef\nef\n13\n13\n13\n6\n6\n");
+
+    let path=std::env::temp_dir().join(format!("xps-rightb-utf16-{}.xps",std::process::id()));
+    std::fs::write(&path,"Option Charset \"utf-16le\"\nSub Main()\nPrint RightB(\"åx\",1)\nPrint RightB(\"åx\",2)\nPrint RightB(\"åx\",3)\nPrint RightB(\"åx\",4)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"�\nx\n\u{7800}�\nåx\n");
+
+    let path=std::env::temp_dir().join(format!("xps-rightb-latin1-{}.xps",std::process::id()));
+    std::fs::write(&path,"Option Charset \"iso-8859-1\"\nSub Main()\nPrint RightB(\"xåä\",2)\nPrint RightB(\"xåä\",1)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"åä\nä\n");
 }
 #[test]
 fn lenb_counts_program_charset_bytes_of_scalar_text_and_coerces_scalars(){
@@ -586,13 +657,25 @@ fn midc_invalid_arity() {
 }
 
 #[test]
-fn rightbp_complete_characters() {
+fn rightbp_returns_complete_characters_within_program_charset_byte_count() {
     let path = std::env::temp_dir().join(format!("xps-rightbp-{}.xps", std::process::id()));
-    std::fs::write(&path, "Sub Main()\nPrint RightBP(\"åx\", 0)\nPrint RightBP(\"åx\", 1)\nPrint RightBP(\"åx\", 2)\nPrint RightBP(\"åx\", 3)\nPrint RightBP(\"åx\", -1)\nEnd Sub\n").unwrap();
+    std::fs::write(&path, "Sub Main()\nDim v As Variant\nPrint RightBP(\"x\u{e5}\u{e4}\",1)\nPrint RightBP(\"x\u{e5}\u{e4}\",2)\nPrint RightBP(\"x\u{e5}\u{e4}\",3)\nPrint RightBP(\"x\u{e5}\u{e4}\",4)\nPrint RightBP(\"x\u{e5}\u{e4}\",99)\nPrint RightBP(\"abc\",0)\nPrint RightBP(\"abc\",-1)\nPrint RightBP(\"\",5)\nPrint RightBP(\"x\u{1f600}\",3)\nPrint RightBP(\"x\u{1f600}\",4)\nPrint RightBP(\"x\u{1f600}\",5)\nPrint RightBP(12345,3)\nPrint RightBP(True,2)\nPrint RightBP(v,2)\nPrint RightBP(Null,2)\nPrint RightBP(\"abcdef\",2.5)\nPrint RightBP(\"abcdef\",3.5)\nPrint RightBP(\"abcdef\",\"2\")\nOn Error Resume Next\nPrint RightBP(Array(\"A\"),1)\nPrint Err\nPrint RightBP(\"abc\",Null)\nPrint Err\nPrint RightBP(\"abc\",\"x\")\nPrint Err\nPrint RightBP(\"abc\",2147483648)\nPrint Err\nPrint RightBP(\"abc\",-2147483649)\nPrint Err\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "\n\u{e4}\n\u{e4}\n\u{e5}\u{e4}\nx\u{e5}\u{e4}\n\n\n\n\n\u{1f600}\nx\u{1f600}\n345\nue\n\n\nef\ncdef\nef\n13\n13\n13\n6\n6\n");
+    let path = std::env::temp_dir().join(format!("xps-rightbp-utf16-{}.xps", std::process::id()));
+    std::fs::write(&path, "Option Charset \"utf-16le\"\nSub Main()\nPrint RightBP(\"\u{e5}x\",1)\nPrint RightBP(\"\u{e5}x\",2)\nPrint RightBP(\"\u{e5}x\",3)\nPrint RightBP(\"\u{e5}x\",4)\nPrint RightBP(\"x\u{1f600}\",3)\nPrint RightBP(\"x\u{1f600}\",4)\nPrint RightBP(\"x\u{1f600}\",5)\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "\nx\nx\n\u{e5}x\n\n\u{1f600}\n\u{1f600}\n");
+    let path = std::env::temp_dir().join(format!("xps-rightbp-latin1-{}.xps", std::process::id()));
+    std::fs::write(&path, "Option Charset \"iso-8859-1\"\nSub Main()\nPrint RightBP(\"x\u{e5}\u{e4}\",2)\nPrint RightBP(\"a\u{20ac}b\",2)\nEnd Sub\n").unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
     let _ = std::fs::remove_file(path);
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "\nx\nx\nåx\n\n");
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "\u{e5}\u{e4}\n?b\n");
 }
 
 #[test]

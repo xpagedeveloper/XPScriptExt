@@ -14,7 +14,7 @@ RightBP(text, count)
 
 ## Behavior
 
-Return at most `count` bytes from the right of `text`, using the program charset (UTF-8 by default). If the byte limit cuts through an encoded character, that leading partial character is omitted. Negative counts return the empty string under the current XPScriptExt byte-count policy.
+Return the complete characters that fit in the trailing `count` bytes of `text` in the program charset (UTF-8 by default, or `Option Charset`), rather than HCL's platform charset or XPscript's host/Latin-1 encoding. If the byte limit cuts through an encoded character, that leading partial character is omitted entirely, unlike `RightB`, which returns U+FFFD for it. Nonpositive counts and empty text return the empty string; counts beyond the byte length return the whole text. Scalar values coerce to text and Empty/Null become empty text. Fractional counts round ties-to-even and numeric-string counts are accepted. Array text and Null or non-numeric counts raise script error 13; counts outside the signed 32-bit range raise error 6. HCL NULL propagation and full parity remain pending.
 
 ## Example
 
