@@ -52,14 +52,14 @@ Each entry requires a verified signature, implementation, positive and negative 
 
 ## Numeric
 
-- [ ] `Abs` — initial implementation; parity verification pending
-- [ ] `ACos` — initial implementation; parity verification pending
-- [ ] `ASin` — initial implementation; parity verification pending
-- [ ] `ATn` — initial implementation; parity verification pending
-- [ ] `ATn2` — initial implementation; parity verification pending
-- [ ] `Bin` — initial implementation; parity verification pending
-- [ ] `Cos` — initial implementation; parity verification pending
-- [ ] `Exp` — initial implementation; parity verification pending
+- [x] `Abs` — Double absolute value with Integer/Long-minimum widening, scalar coercion and error 13 regression tests and docs. Follows XPscript Math.Abs(Convert.ToDouble); HCL same-type return, NULL propagation and full parity remain pending.
+- [x] `ACos` — arccosine in radians over [-1, 1] with endpoint, coercion, domain error 5 and error 13 regression tests and docs. Rejects out-of-domain input instead of XPscript NaN; HCL NULL propagation and full parity remain pending.
+- [x] `ASin` — arcsine in radians over [-1, 1] with endpoint, coercion, domain error 5 and error 13 regression tests and docs. Rejects out-of-domain input instead of XPscript NaN; HCL NULL propagation and full parity remain pending.
+- [x] `ATn` — arctangent in radians with large-input asymptote, scalar coercion and error 13 regression tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `ATn2` — polar angle in radians with y-then-x argument order, quadrant/axis/origin, coercion and error 13 regression tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Bin` — signed 64-bit Long binary text with negative two's-complement width, ties-to-even rounding, coercion and error 13/6 regression tests and docs. Follows XPscript Convert.ToString(value, 2); HCL NULL propagation and full parity remain pending.
+- [x] `Cos` — cosine in radians with even-function, scalar coercion and error 13 regression tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Exp` — exponential with underflow-to-zero, overflow error 6, scalar coercion and error 13 regression tests and docs. Rejects overflow instead of XPscript Infinity; HCL NULL propagation and full parity remain pending.
 - [ ] `Fix` — initial implementation; parity verification pending
 - [ ] `Fraction` — initial implementation; parity verification pending
 - [ ] `Hex` — initial implementation; parity verification pending
@@ -334,14 +334,14 @@ Each entry requires a verified signature, implementation, positive and negative 
 
 ## Numeric
 
-- [ ] `Abs` — initial implementation; parity verification pending
-- [ ] `ACos` — initial implementation; parity verification pending
-- [ ] `ASin` — initial implementation; parity verification pending
-- [ ] `ATn` — initial implementation; parity verification pending
-- [ ] `ATn2` — initial implementation; parity verification pending
-- [ ] `Bin` — initial implementation; parity verification pending
-- [ ] `Cos` — initial implementation; parity verification pending
-- [ ] `Exp` — initial implementation; parity verification pending
+- [x] `Abs` — Double absolute value with Integer/Long-minimum widening, scalar coercion and error 13 regression tests and docs. Follows XPscript Math.Abs(Convert.ToDouble); HCL same-type return, NULL propagation and full parity remain pending.
+- [x] `ACos` — arccosine in radians over [-1, 1] with endpoint, coercion, domain error 5 and error 13 regression tests and docs. Rejects out-of-domain input instead of XPscript NaN; HCL NULL propagation and full parity remain pending.
+- [x] `ASin` — arcsine in radians over [-1, 1] with endpoint, coercion, domain error 5 and error 13 regression tests and docs. Rejects out-of-domain input instead of XPscript NaN; HCL NULL propagation and full parity remain pending.
+- [x] `ATn` — arctangent in radians with large-input asymptote, scalar coercion and error 13 regression tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `ATn2` — polar angle in radians with y-then-x argument order, quadrant/axis/origin, coercion and error 13 regression tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Bin` — signed 64-bit Long binary text with negative two's-complement width, ties-to-even rounding, coercion and error 13/6 regression tests and docs. Follows XPscript Convert.ToString(value, 2); HCL NULL propagation and full parity remain pending.
+- [x] `Cos` — cosine in radians with even-function, scalar coercion and error 13 regression tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Exp` — exponential with underflow-to-zero, overflow error 6, scalar coercion and error 13 regression tests and docs. Rejects overflow instead of XPscript Infinity; HCL NULL propagation and full parity remain pending.
 - [ ] `Fix` — initial implementation; parity verification pending
 - [ ] `Fraction` — initial implementation; parity verification pending
 - [ ] `Hex` — initial implementation; parity verification pending

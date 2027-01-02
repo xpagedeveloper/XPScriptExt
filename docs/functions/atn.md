@@ -14,7 +14,7 @@ ATn(number)
 
 ## Behavior
 
-Return arctangent in radians.
+Returns the arctangent in radians, in the range -pi/2 to pi/2, matching HCL LotusScript and XPscript `Math.Atan`. Very large finite inputs approach pi/2 without overflowing. Numeric strings coerce, `True` coerces to -1, and Empty coerces to 0. Null, array and non-numeric arguments raise script error 13; HCL NULL propagation remains pending.
 
 ## Example
 

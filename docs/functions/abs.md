@@ -14,7 +14,7 @@ Abs(number)
 
 ## Behavior
 
-Return absolute value.
+Returns the absolute value as a `Double`, following XPscript's `Math.Abs(Convert.ToDouble(value))`. Numeric strings coerce, `True` coerces to -1 (so `Abs(True)` is 1), and Empty coerces to 0. The Integer minimum widens to 2147483648 instead of overflowing; the Long minimum converts through Double, so it prints as 9223372036854776000. Null, array and non-numeric arguments raise script error 13. HCL LotusScript instead returns the argument's own data type and propagates NULL; that type/NULL parity remains pending.
 
 ## Example
 
