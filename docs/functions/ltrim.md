@@ -1,6 +1,6 @@
 # LTrim
 
-Remove leading spaces.
+Remove leading whitespace.
 
 ## Syntax
 
@@ -14,7 +14,7 @@ LTrim(text)
 
 ## Behavior
 
-Removes leading ASCII spaces (U+0020) only, following HCL LotusScript. Tabs, CR/LF newlines, non-breaking spaces and other Unicode whitespace are preserved, as are interior and trailing spaces; use FullTrim to collapse spaces, tabs and newlines. This differs from XPscript, whose LTrim removes all Unicode whitespace. Empty and all-space text return an empty string. Scalar values are coerced to text; Empty and Null return an empty string, with HCL NULL propagation still pending. An array argument raises script error 13; unlike FullTrim, LTrim has no array overload.
+Removes leading Unicode whitespace, including spaces, tabs, CR/LF newlines, non-breaking spaces and other Unicode whitespace. Interior and trailing characters are preserved. This is an owner-approved deviation from HCL LotusScript, whose LTrim removes leading spaces only, and matches XPscript's Unicode TrimStart; Trim and RTrim remove Unicode whitespace from both ends and the trailing end respectively. Use FullTrim to collapse runs of spaces, tabs and newlines throughout the text; FullTrim preserves non-breaking spaces. Empty and all-whitespace text return an empty string. Scalar values are coerced to text; Empty and Null return an empty string, with HCL NULL propagation still pending. An array argument raises script error 13; unlike FullTrim, LTrim has no array overload.
 
 ## Example
 

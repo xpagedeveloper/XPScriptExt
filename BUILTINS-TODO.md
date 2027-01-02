@@ -22,7 +22,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `LenB` — program-charset byte count of scalar text with empty, multibyte, charset, coercion and error regression tests and docs. Intentionally not HCL internal-Unicode/storage sizing (see `LenBP`) or XPscript host/Latin-1 encoding; HCL NULL propagation and full parity remain pending.
 - [x] `LenBP` — scalar and logical Type sizing implemented; targeted native regression tests passed. Reference Type layout parity remains unverified.
 - [x] `LenC` — logical columns are a base character plus following Unicode combining marks (Mn/Mc/Me, variation selectors, emoji modifiers), with scalar coercion, Empty 0, Null error 94 and positive/negative regression tests and docs. Full UAX #29 grapheme segmentation and exact HCL parity remain pending.
-- [x] `LTrim` — leading ASCII-space removal only, preserving tabs, newlines and Unicode whitespace, with positive/negative tests and docs. Differs from XPscript Unicode TrimStart; HCL NULL propagation and full parity remain pending.
+- [x] `LTrim` — leading Unicode-whitespace removal (space, tab, CR, LF, NBSP and other Unicode whitespace) with positive/negative tests and docs. Owner-approved deviation from HCL spaces-only LTrim, matching XPscript TrimStart; Trim/RTrim whitespace behavior regression-pinned, their full verification remains pending. HCL NULL propagation and full parity remain pending.
 - [ ] `Mid` — initial implementation; parity verification pending
 - [ ] `MidB` — initial implementation; parity verification pending
 - [x] `MidBP` — initial complete-character byte-slice implementation with positive/negative UTF-8 and UTF-16LE tests and docs; full reference parity pending.
@@ -304,7 +304,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `LenB` — program-charset byte count of scalar text with empty, multibyte, charset, coercion and error regression tests and docs. Intentionally not HCL internal-Unicode/storage sizing (see `LenBP`) or XPscript host/Latin-1 encoding; HCL NULL propagation and full parity remain pending.
 - [x] `LenBP` — scalar and logical Type sizing implemented; targeted native regression tests passed. Reference Type layout parity remains unverified.
 - [x] `LenC` — logical columns are a base character plus following Unicode combining marks (Mn/Mc/Me, variation selectors, emoji modifiers), with scalar coercion, Empty 0, Null error 94 and positive/negative regression tests and docs. Full UAX #29 grapheme segmentation and exact HCL parity remain pending.
-- [x] `LTrim` — leading ASCII-space removal only, preserving tabs, newlines and Unicode whitespace, with positive/negative tests and docs. Differs from XPscript Unicode TrimStart; HCL NULL propagation and full parity remain pending.
+- [x] `LTrim` — leading Unicode-whitespace removal (space, tab, CR, LF, NBSP and other Unicode whitespace) with positive/negative tests and docs. Owner-approved deviation from HCL spaces-only LTrim, matching XPscript TrimStart; Trim/RTrim whitespace behavior regression-pinned, their full verification remains pending. HCL NULL propagation and full parity remain pending.
 - [ ] `Mid` — initial implementation; parity verification pending
 - [ ] `MidB` — initial implementation; parity verification pending
 - [ ] `MidBP` — pending

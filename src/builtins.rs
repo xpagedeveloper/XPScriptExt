@@ -26,7 +26,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin { name: "Mid", min: 2, max: 3, parameters: "text, start [, count]", returns: "String", description: "Return text from a one-based position.", section: "string", conversion: None },
     Builtin { name: "LCase", min: 1, max: 1, parameters: "text", returns: "String", description: "Convert text to lowercase.", section: "string", conversion: None },
     Builtin { name: "UCase", min: 1, max: 1, parameters: "text", returns: "String", description: "Convert text to uppercase.", section: "string", conversion: None },
-    Builtin { name: "LTrim", min: 1, max: 1, parameters: "text", returns: "String", description: "Remove leading spaces.", section: "string", conversion: None },
+    Builtin { name: "LTrim", min: 1, max: 1, parameters: "text", returns: "String", description: "Remove leading whitespace.", section: "string", conversion: None },
     Builtin { name: "RTrim", min: 1, max: 1, parameters: "text", returns: "String", description: "Remove trailing whitespace.", section: "string", conversion: None },
     Builtin { name: "Trim", min: 1, max: 1, parameters: "text", returns: "String", description: "Remove surrounding whitespace.", section: "string", conversion: None },
     Builtin { name: "FullTrim", min: 1, max: 1, parameters: "text", returns: "String", description: "Collapse spaces, tabs and newlines in scalar text.", section: "string", conversion: None },
