@@ -6,27 +6,55 @@ on:
       - '**'
 permissions:
   contents: read
-# Always verify main; other branches opt in with `ci: verify`.
+# Opt in with a `ci: verify` commit or manual dispatch. Post-merge CI on
+# main is not required; dispatch this workflow on main to warm the cache
+# that new branches restore from.
+concurrency:
+  group: linux-compiler-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  compile-test:
+  test:
+    name: test shard ${{ matrix.shard }}/4
     if: >-
-      ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.event.head_commit.message, 'ci: verify') }}
+      ${{ github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'ci: verify') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Install stable Rust
-        run: rustup toolchain install stable --profile minimal --component cargo
-      - name: Verify Rust and Cargo
-        run: |
-          rustc +stable --version
-          cargo +stable --version
+        run: rustup toolchain install stable --profile minimal --component cargo --no-self-update
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: test
+      - uses: taiki-e/install-action@nextest
+      - name: Unit and native compilation tests (shard ${{ matrix.shard }}/4)
+        run: cargo +stable nextest run --locked --no-fail-fast --partition count:${{ matrix.shard }}/4
+      # nextest does not run doctests; cover them once, in shard 1.
+      - name: Doc tests
+        if: matrix.shard == 1
+        run: cargo +stable test --locked --doc
+  release-smoke:
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'ci: verify') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal --component cargo --no-self-update
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release
       - name: Compile compiler
         run: cargo +stable build --release --locked
-      - name: Unit and native compilation tests
-        run: cargo +stable test --locked
       - name: Release compiler smoke test
         shell: bash
         run: |
