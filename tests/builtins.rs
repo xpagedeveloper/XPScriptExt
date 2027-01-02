@@ -72,6 +72,15 @@ fn len_counts_utf16_units_in_scalar_text_and_coerces_scalars(){
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"3\n0\n3\n2\n4\n2\n5\n4\n4\n0\n0\n13\n13\n");
 }
 #[test]
+fn ltrim_trim_rtrim_remove_unicode_whitespace_and_coerce_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-ltrim-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint \"[\" & LTrim(\"  a b  \") & \"]\"\nPrint \"[\" & LTrim(Chr(9) & Chr(13) & Chr(10) & \" a\") & \"]\"\nPrint Len(LTrim(\"\u{a0}a\"))\nPrint Len(LTrim(\"\u{2003}a\"))\nPrint \"[\" & LTrim(\" \" & Chr(9)) & \"]\"\nPrint \"[\" & LTrim(\"\") & \"]\"\nPrint \"[\" & Trim(Chr(9) & \" a b \" & Chr(13) & Chr(10)) & \"]\"\nPrint Len(Trim(\"\u{a0}a\u{a0}\"))\nPrint \"[\" & RTrim(\"  a b\" & Chr(9) & Chr(13) & Chr(10)) & \"]\"\nPrint Len(RTrim(\"a\u{a0}\"))\nPrint \"[\" & LTrim(123) & \"]\"\nPrint \"[\" & LTrim(True) & \"]\"\nPrint \"[\" & LTrim(v) & \"]\"\nPrint \"[\" & LTrim(Null) & \"]\"\nOn Error Resume Next\nPrint LTrim(Array(\" a\"))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[a b  ]\n[a]\n1\n1\n[]\n[]\n[a b]\n1\n[  a b]\n1\n[123]\n[True]\n[]\n[]\n13\n");
+}
+#[test]
 fn builtin_native_regression() {
     let cli = env!("CARGO_BIN_EXE_xpscriptext");
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/builtins.xps");
