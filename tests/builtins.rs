@@ -63,6 +63,15 @@ fn left_returns_utf16_prefix_with_clamped_count_and_coerces_scalars(){
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[ab]\n[]\n[]\n[abcdef]\n[]\n[a�]\n[a😀]\n[e]\n[e\u{301}]\n[12]\n[Tr]\n[]\n[]\n[ab]\n[abcd]\n[ab]\n[abc]\n13\n13\n13\n");
 }
 #[test]
+fn len_counts_utf16_units_in_scalar_text_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-len-{}.xps",std::process::id()));
+    std::fs::write(&path,"Type Inner\n    number As Integer\nEnd Type\nSub Main()\nDim v As Variant\nDim item As Inner\nPrint Len(\"abc\")\nPrint Len(\"\")\nPrint Len(\"åäö\")\nPrint Len(\"😀\")\nPrint Len(\"a😀b\")\nPrint Len(\"e\u{301}\")\nPrint Len(12345)\nPrint Len(-1.5)\nPrint Len(True)\nPrint Len(v)\nPrint Len(Null)\nOn Error Resume Next\nPrint Len(Array(\"abc\"))\nPrint Err\nPrint Len(item)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"3\n0\n3\n2\n4\n2\n5\n4\n4\n0\n0\n13\n13\n");
+}
+#[test]
 fn builtin_native_regression() {
     let cli = env!("CARGO_BIN_EXE_xpscriptext");
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/builtins.xps");
