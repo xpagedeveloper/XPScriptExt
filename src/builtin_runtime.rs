@@ -79,6 +79,18 @@ fn find_units(hay: &[u16], needle: &[u16], start: usize, insensitive: bool) -> O
     if needle.is_empty() { return Some(start); }
     hay[start..].windows(needle.len()).position(|w| w.iter().zip(needle).all(|(&a,&b)| fold_unit(a,insensitive)==fold_unit(b,insensitive))).map(|i| start+i)
 }
+fn find_nth_units(hay: &[u16], needle: &[u16], insensitive: bool, occurrences: i64, back: bool) -> Option<usize> {
+    // Non-overlapping matches, counted from the left, or from the right for
+    // the Back variants (HCL compMethod/occurrences arguments).
+    let mut matches = Vec::new();
+    let mut pos = 0;
+    while let Some(i) = find_units(hay, needle, pos, insensitive) {
+        matches.push(i);
+        pos = i + needle.len();
+    }
+    let n = usize::try_from(occurrences).ok()?;
+    if back { matches.len().checked_sub(n).map(|i| matches[i]) } else { matches.get(n - 1).copied() }
+}
 fn repeat_char(ch: char, n: usize) -> String {
     if n>(16*1024*1024)/ch.len_utf8(){script_error(5,"String exceeds bootstrap allocation limit");}
     std::iter::repeat(ch).take(n).collect()
@@ -327,15 +339,39 @@ fn builtin(name: &str, args: Vec<V>) -> V {
             V::Integer(match ordering { std::cmp::Ordering::Less=>-1,std::cmp::Ordering::Equal=>0,std::cmp::Ordering::Greater=>1 })
         }
         "strtoken" => {
-            let s=text(a); let d=text(&args[1]); let i=integer(&args[2]);
-            V::Str(if i<1 {String::new()} else if d.is_empty() {if i==1{s}else{String::new()}}
-                else {usize::try_from(i-1).ok().and_then(|i|s.split(&d).nth(i)).unwrap_or("").to_owned()})
+            let s=text(a); let d=text(&args[1]);
+            // HCL: wordNumber 0 means the first word; negative counts back
+            // from the last word. Optional compMethod as in StrLeft.
+            let i=match integer(&args[2]) {0=>1,n=>n};
+            let insensitive=compare_mode(args.get(3));
+            let h:Vec<u16>=s.encode_utf16().collect();
+            let n:Vec<u16>=d.encode_utf16().collect();
+            let mut tokens=Vec::new();
+            if n.is_empty() {tokens.push(&h[..]);}
+            else {
+                let mut pos=0;
+                while let Some(m)=find_units(&h,&n,pos,insensitive) {
+                    tokens.push(&h[pos..m]);
+                    pos=m+n.len();
+                }
+                tokens.push(&h[pos..]);
+            }
+            let index=if i>0 {usize::try_from(i-1).ok()} else {tokens.len().checked_sub(usize::try_from(-i).unwrap_or(usize::MAX))};
+            V::Str(index.and_then(|i|tokens.get(i)).map(|t|String::from_utf16_lossy(t)).unwrap_or_default())
         }
         "strleft" | "strleftback" | "strright" | "strrightback" => {
             let s=text(a); let d=text(&args[1]);
+            let insensitive=compare_mode(args.get(2));
+            let occurrences=args.get(3).map(integer).unwrap_or(1);
+            if occurrences<1 {script_error(5,"occurrences must be positive");}
             let left=name.starts_with("strleft");
-            let index=if d.is_empty(){None}else if name.ends_with("back"){s.rfind(&d)}else{s.find(&d)};
-            V::Str(match (left,index) {(true,Some(i))=>s[..i].to_owned(),(false,Some(i))=>s[i+d.len()..].to_owned(),(true,None)=>s,(false,None)=>String::new()})
+            let h:Vec<u16>=s.encode_utf16().collect();
+            let n:Vec<u16>=d.encode_utf16().collect();
+            let index=if n.is_empty(){None}else{find_nth_units(&h,&n,insensitive,occurrences,name.ends_with("back"))};
+            V::Str(match (left,index) {
+                (true,Some(i))=>String::from_utf16_lossy(&h[..i]),
+                (false,Some(i))=>String::from_utf16_lossy(&h[i+n.len()..]),
+                (true,None)=>s,(false,None)=>String::new()})
         }
         "val" => V::Double(decimal_prefix(&text(a))),
         "str" => {
