@@ -36,12 +36,12 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `Space` — repeated U+0020 with ties-to-even fractional rounding, nonpositive clamping, scalar coercion, 16 MiB allocation cap (error 5) and positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
 - [x] `Str` — invariant numeric formatting with leading space for nonnegative values, decimal/Long/Currency, numeric-string and scalar coercion, Empty/Null and array-error regression tests and docs. No exponent notation or locale formatting; exact floating-point and full parity remain pending.
 - [x] `StrCompare` — ordinal UTF-16 comparison returning -1/0/1, ASCII-only case folding for mode 1, StrComp alias, scalar coercion and positive/negative tests and docs. Intentionally differs from XPscript current-culture and HCL collation; platform mode 2, pitch modes 4/5, Option Compare, NULL propagation and full parity remain pending.
-- [ ] `StrConv` — initial implementation; parity verification pending
-- [ ] `StrLeft` — initial implementation; parity verification pending
-- [ ] `StrLeftBack` — initial implementation; parity verification pending
-- [ ] `StrRight` — initial implementation; parity verification pending
-- [ ] `StrRightBack` — initial implementation; parity verification pending
-- [ ] `StrToken` — initial implementation; parity verification pending
+- [x] `StrConv` — modes 1/2/3 and text aliases with locale-independent Unicode casing, proper-case word rules, scalar coercion and positive/negative tests and docs. Other conversion flags, locale casing and HCL NULL propagation remain pending.
+- [x] `StrLeft` — literal delimiter search with HCL compMethod 0/1 and occurrences, not-found/empty returns whole text, scalar coercion and positive/negative tests and docs. Pitch modes, Option Compare and HCL NULL propagation remain pending.
+- [x] `StrLeftBack` — literal delimiter search from the right with HCL compMethod 0/1 and occurrences counted from the right, not-found/empty returns whole text, scalar coercion and positive/negative tests and docs. Pitch modes, Option Compare and HCL NULL propagation remain pending.
+- [x] `StrRight` — literal delimiter search with HCL compMethod 0/1 and occurrences, not-found/empty returns empty text, scalar coercion and positive/negative tests and docs. Pitch modes, Option Compare and HCL NULL propagation remain pending.
+- [x] `StrRightBack` — literal delimiter search from the right with HCL compMethod 0/1 and occurrences counted from the right, not-found/empty returns empty text, scalar coercion and positive/negative tests and docs. Pitch modes, Option Compare and HCL NULL propagation remain pending.
+- [x] `StrToken` — literal multi-character delimiter, empty tokens preserved, HCL index 0/negative-from-end and compMethod 0/1, scalar coercion and positive/negative tests and docs. Pitch modes, Option Compare and HCL NULL propagation remain pending.
 - [ ] `String` — initial implementation; parity verification pending
 - [ ] `Trim` — initial implementation; parity verification pending
 - [ ] `UCase` — initial implementation; parity verification pending
@@ -318,12 +318,12 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `Space` — repeated U+0020 with ties-to-even fractional rounding, nonpositive clamping, scalar coercion, 16 MiB allocation cap (error 5) and positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
 - [x] `Str` — invariant numeric formatting with leading space for nonnegative values, decimal/Long/Currency, numeric-string and scalar coercion, Empty/Null and array-error regression tests and docs. No exponent notation or locale formatting; exact floating-point and full parity remain pending.
 - [x] `StrCompare` — ordinal UTF-16 comparison returning -1/0/1, ASCII-only case folding for mode 1, StrComp alias, scalar coercion and positive/negative tests and docs. Intentionally differs from XPscript current-culture and HCL collation; platform mode 2, pitch modes 4/5, Option Compare, NULL propagation and full parity remain pending.
-- [ ] `StrConv` — initial implementation; parity verification pending
-- [ ] `StrLeft` — initial implementation; parity verification pending
-- [ ] `StrLeftBack` — initial implementation; parity verification pending
-- [ ] `StrRight` — initial implementation; parity verification pending
-- [ ] `StrRightBack` — initial implementation; parity verification pending
-- [ ] `StrToken` — initial implementation; parity verification pending
+- [x] `StrConv` — modes 1/2/3 and text aliases with locale-independent Unicode casing, proper-case word rules, scalar coercion and positive/negative tests and docs. Other conversion flags, locale casing and HCL NULL propagation remain pending.
+- [x] `StrLeft` — literal delimiter search with HCL compMethod 0/1 and occurrences, not-found/empty returns whole text, scalar coercion and positive/negative tests and docs. Pitch modes, Option Compare and HCL NULL propagation remain pending.
+- [x] `StrLeftBack` — literal delimiter search from the right with HCL compMethod 0/1 and occurrences counted from the right, not-found/empty returns whole text, scalar coercion and positive/negative tests and docs. Pitch modes, Option Compare and HCL NULL propagation remain pending.
+- [x] `StrRight` — literal delimiter search with HCL compMethod 0/1 and occurrences, not-found/empty returns empty text, scalar coercion and positive/negative tests and docs. Pitch modes, Option Compare and HCL NULL propagation remain pending.
+- [x] `StrRightBack` — literal delimiter search from the right with HCL compMethod 0/1 and occurrences counted from the right, not-found/empty returns empty text, scalar coercion and positive/negative tests and docs. Pitch modes, Option Compare and HCL NULL propagation remain pending.
+- [x] `StrToken` — literal multi-character delimiter, empty tokens preserved, HCL index 0/negative-from-end and compMethod 0/1, scalar coercion and positive/negative tests and docs. Pitch modes, Option Compare and HCL NULL propagation remain pending.
 - [ ] `String` — initial implementation; parity verification pending
 - [ ] `Trim` — initial implementation; parity verification pending
 - [ ] `UCase` — initial implementation; parity verification pending
@@ -640,7 +640,7 @@ These unqualified function entries are not in the lists above. Verify each again
 
 - Scalar Replace follows XPscript's optional start/count/compare and retains the prefix. LotusScript array replacement overloads remain pending.
 - InStr supports XPscript's 2-, 3- and 4-argument overloads (three means explicit start); LotusScript's other comparison forms need review.
-- StrCompare/StrComp use ordinal UTF-16 comparison with ASCII-only case folding for mode 1. Host culture, Unicode collation, pitch modes 4/5 and Option Compare remain pending. StrToken uses literal delimiter matching; optional LotusScript comparison mode is pending.
+- StrCompare/StrComp use ordinal UTF-16 comparison with ASCII-only case folding for mode 1. Host culture, Unicode collation, pitch modes 4/5 and Option Compare remain pending. StrToken uses literal delimiter matching with compMethod 0/1; pitch modes and Option Compare remain pending.
 - Chr and String use UTF-16 code units; isolated surrogate values are replaced with U+FFFD. UChr/Uni operate on Unicode scalar values. Numeric String behavior is limited by the current scalar representation.
 - Val parses invariant decimal prefixes including exponent; Str uses current scalar formatting, not full locale support. Round uses ties-to-even and 0..15 digits; exact floating-point parity needs testing.
 - String/Replace have bootstrap allocation limits. Invalid inputs currently fail through runtime panics rather than LotusScript error codes.

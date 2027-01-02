@@ -156,6 +156,60 @@ fn right_returns_utf16_suffix_with_clamped_count_and_coerces_scalars(){
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[ef]\n[]\n[]\n[abcdef]\n[]\n[�b]\n[😀b]\n[b]\n[\u{301}x]\n[x]\n[45]\n[ue]\n[]\n[]\n[ef]\n[cdef]\n[ef]\n[abc]\n13\n13\n13\n");
 }
 #[test]
+fn strconv_modes_aliases_unicode_case_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-strconv-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint StrConv(\"abc åäö ß\",1)\nPrint StrConv(\"ABC ÅÄÖ İ\",2)\nPrint StrConv(\"hELLO wORLD\",3)\nPrint StrConv(\"hello-world o'brien 123abc\",3)\nPrint StrConv(\"abc\",\" UPPERCASE \")\nPrint StrConv(\"ABC\",\"lower\")\nPrint StrConv(\"hello world\",\"propercase\")\nPrint StrConv(123,1)\nPrint StrConv(True,2)\nPrint \"[\" & StrConv(v,1) & \"]\"\nPrint \"[\" & StrConv(Null,1) & \"]\"\nPrint StrConv(\"ABC\",1.5)\nPrint StrConv(\"ABC\",2.5)\nOn Error Resume Next\nPrint StrConv(\"abc\",0)\nPrint Err\nPrint StrConv(\"abc\",4)\nPrint Err\nPrint StrConv(\"abc\",-1)\nPrint Err\nPrint StrConv(\"abc\",\"1\")\nPrint Err\nPrint StrConv(\"abc\",\"bad\")\nPrint Err\nPrint StrConv(Array(\"abc\"),1)\nPrint Err\nPrint StrConv(\"abc\",Null)\nPrint Err\nPrint StrConv(\"abc\",Array(1))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"ABC ÅÄÖ SS\nabc åäö i\u{307}\nHello World\nHello-World O'brien 123Abc\nABC\nabc\nHello World\n123\ntrue\n[]\n[]\nabc\nabc\n5\n5\n5\n5\n5\n13\n13\n13\n");
+}
+#[test]
+fn strleft_delimiter_compare_occurrences_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-strleft-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint StrLeft(\"a/b/c\",\"/\")\nPrint StrLeft(\"a/b/c\",\"/\",0,2)\nPrint \"[\" & StrLeft(\"a/b/c\",\"/\",0,3) & \"]\"\nPrint \"[\" & StrLeft(\"abc\",\"/\") & \"]\"\nPrint \"[\" & StrLeft(\"abc\",\"\") & \"]\"\nPrint \"[\" & StrLeft(\"/abc\",\"/\") & \"]\"\nPrint StrLeft(\"aXXbXXc\",\"xx\",1)\nPrint StrLeft(\"aXXbXXc\",\"xx\")\nPrint StrLeft(\"Åxåy\",\"å\",1)\nPrint StrLeft(\"aaa\",\"aa\",0,2)\nPrint StrLeft(12321,2)\nPrint StrLeft(True,\"u\")\nPrint \"[\" & StrLeft(v,\"/\") & \"]\"\nPrint \"[\" & StrLeft(Null,\"/\") & \"]\"\nPrint StrLeft(\"a/b\",Null)\nPrint StrLeft(\"a/b/c\",\"/\",\"0\",\"2\")\nOn Error Resume Next\nPrint StrLeft(\"a/b\",\"/\",4)\nPrint Err\nPrint StrLeft(\"a/b\",\"/\",0,0)\nPrint Err\nPrint StrLeft(\"a/b\",\"/\",0,-1)\nPrint Err\nPrint StrLeft(Array(\"a/b\"),\"/\")\nPrint Err\nPrint StrLeft(\"a/b\",Array(\"/\"))\nPrint Err\nPrint StrLeft(\"a/b\",\"/\",Null)\nPrint Err\nPrint StrLeft(\"a/b\",\"/\",0,Null)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"a\na/b\n[a/b/c]\n[abc]\n[abc]\n[]\na\naXXbXXc\nÅx\naaa\n1\nTr\n[]\n[]\na/b\na/b\n5\n5\n5\n13\n13\n13\n13\n");
+}
+#[test]
+fn strleftback_delimiter_compare_occurrences_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-strleftback-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint StrLeftBack(\"a/b/c\",\"/\")\nPrint StrLeftBack(\"a/b/c\",\"/\",0,2)\nPrint \"[\" & StrLeftBack(\"a/b/c\",\"/\",0,3) & \"]\"\nPrint \"[\" & StrLeftBack(\"abc\",\"/\") & \"]\"\nPrint \"[\" & StrLeftBack(\"abc\",\"\") & \"]\"\nPrint \"[\" & StrLeftBack(\"abc/\",\"/\") & \"]\"\nPrint StrLeftBack(\"aXXbXXc\",\"xx\",1)\nPrint StrLeftBack(\"aXXbXXc\",\"xx\",1,2)\nPrint StrLeftBack(\"aaa\",\"aa\",0,2)\nPrint StrLeftBack(12321,2)\nPrint \"[\" & StrLeftBack(v,\"/\") & \"]\"\nPrint \"[\" & StrLeftBack(Null,\"/\") & \"]\"\nPrint StrLeftBack(\"a/b\",Null)\nOn Error Resume Next\nPrint StrLeftBack(\"a/b\",\"/\",5)\nPrint Err\nPrint StrLeftBack(\"a/b\",\"/\",0,0)\nPrint Err\nPrint StrLeftBack(Array(\"a/b\"),\"/\")\nPrint Err\nPrint StrLeftBack(\"a/b\",\"/\",Null)\nPrint Err\nPrint StrLeftBack(\"a/b\",\"/\",0,Null)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"a/b\na\n[a/b/c]\n[abc]\n[abc]\n[abc]\naXXb\na\naaa\n123\n[]\n[]\na/b\n5\n5\n13\n13\n13\n");
+}
+#[test]
+fn strright_delimiter_compare_occurrences_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-strright-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint StrRight(\"a/b/c\",\"/\")\nPrint StrRight(\"a/b/c\",\"/\",0,2)\nPrint \"[\" & StrRight(\"a/b/c\",\"/\",0,3) & \"]\"\nPrint \"[\" & StrRight(\"abc\",\"/\") & \"]\"\nPrint \"[\" & StrRight(\"abc\",\"\") & \"]\"\nPrint \"[\" & StrRight(\"/abc\",\"/\") & \"]\"\nPrint \"[\" & StrRight(\"abc/\",\"/\") & \"]\"\nPrint StrRight(\"aXXbXXc\",\"xx\",1)\nPrint StrRight(\"aXXbXXc\",\"xx\",1,2)\nPrint \"[\" & StrRight(\"aaa\",\"aa\",0,2) & \"]\"\nPrint StrRight(12321,2)\nPrint \"[\" & StrRight(v,\"/\") & \"]\"\nPrint \"[\" & StrRight(Null,\"/\") & \"]\"\nPrint \"[\" & StrRight(\"a/b\",Null) & \"]\"\nOn Error Resume Next\nPrint StrRight(\"a/b\",\"/\",4)\nPrint Err\nPrint StrRight(\"a/b\",\"/\",0,-2)\nPrint Err\nPrint StrRight(Array(\"a/b\"),\"/\")\nPrint Err\nPrint StrRight(\"a/b\",Array(\"/\"))\nPrint Err\nPrint StrRight(\"a/b\",\"/\",0,Null)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"b/c\nc\n[]\n[]\n[]\n[abc]\n[]\nbXXc\nc\n[]\n321\n[]\n[]\n[]\n5\n5\n13\n13\n13\n");
+}
+#[test]
+fn strrightback_delimiter_compare_occurrences_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-strrightback-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint StrRightBack(\"a/b/c\",\"/\")\nPrint StrRightBack(\"a/b/c\",\"/\",0,2)\nPrint \"[\" & StrRightBack(\"a/b/c\",\"/\",0,3) & \"]\"\nPrint \"[\" & StrRightBack(\"abc\",\"/\") & \"]\"\nPrint \"[\" & StrRightBack(\"abc\",\"\") & \"]\"\nPrint \"[\" & StrRightBack(\"abc/\",\"/\") & \"]\"\nPrint StrRightBack(\"aXXbXXc\",\"xx\",1)\nPrint StrRightBack(\"aXXbXXc\",\"xx\",1,2)\nPrint \"[\" & StrRightBack(\"aaa\",\"aa\",0,2) & \"]\"\nPrint StrRightBack(12321,2)\nPrint \"[\" & StrRightBack(v,\"/\") & \"]\"\nPrint \"[\" & StrRightBack(Null,\"/\") & \"]\"\nPrint \"[\" & StrRightBack(\"a/b\",Null) & \"]\"\nOn Error Resume Next\nPrint StrRightBack(\"a/b\",\"/\",5)\nPrint Err\nPrint StrRightBack(\"a/b\",\"/\",0,0)\nPrint Err\nPrint StrRightBack(Array(\"a/b\"),\"/\")\nPrint Err\nPrint StrRightBack(\"a/b\",\"/\",Null)\nPrint Err\nPrint StrRightBack(\"a/b\",\"/\",0,Null)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"c\nb/c\n[]\n[]\n[]\n[]\nc\nbXXc\n[]\n1\n[]\n[]\n[]\n5\n5\n13\n13\n13\n");
+}
+#[test]
+fn strtoken_index_compare_empty_tokens_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-strtoken-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint StrToken(\"a,,b\",\",\",1)\nPrint \"[\" & StrToken(\"a,,b\",\",\",2) & \"]\"\nPrint StrToken(\"a,,b\",\",\",3)\nPrint StrToken(\"a,,b\",\",\",0)\nPrint StrToken(\"a,,b\",\",\",-1)\nPrint StrToken(\"a,,b\",\",\",-3)\nPrint \"[\" & StrToken(\"a,,b\",\",\",-4) & \"]\"\nPrint \"[\" & StrToken(\"a,,b\",\",\",9) & \"]\"\nPrint \"[\" & StrToken(\" hello there \",\" \",1) & \"]\"\nPrint StrToken(\" hello there \",\" \",2)\nPrint \"[\" & StrToken(\" hello there \",\" \",-1) & \"]\"\nPrint StrToken(\"a, b, c\",\", \",2)\nPrint StrToken(\"a,b\",\", \",1)\nPrint StrToken(\"aXXbXXc\",\"xx\",2,1)\nPrint StrToken(\"aXXbXXc\",\"xx\",1)\nPrint \"[\" & StrToken(\"abc\",\"\",1) & \"]\"\nPrint \"[\" & StrToken(\"abc\",\"\",-1) & \"]\"\nPrint \"[\" & StrToken(\"abc\",\"\",2) & \"]\"\nPrint StrToken(12321,2,2)\nPrint \"[\" & StrToken(v,\",\",1) & \"]\"\nPrint \"[\" & StrToken(Null,\",\",1) & \"]\"\nPrint StrToken(\"a/b\",Null,1)\nPrint StrToken(\"a,b,c\",\",\",1.5)\nPrint StrToken(\"a,b,c\",\",\",\"2\")\nOn Error Resume Next\nPrint StrToken(Array(\"a,b\"),\",\",1)\nPrint Err\nPrint StrToken(\"a,b\",Array(\",\"),1)\nPrint Err\nPrint StrToken(\"a,b\",\",\",Null)\nPrint Err\nPrint StrToken(\"a,b\",\",\",1,4)\nPrint Err\nPrint StrToken(\"a,b\",\",\",1,Null)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"a\n[]\nb\na\nb\na\n[]\n[]\n[]\nhello\n[]\nb\na,b\nb\naXXbXXc\n[abc]\n[abc]\n[]\n3\n[]\n[]\na/b\nb\nb\n13\n13\n13\n5\n13\n");
+}
+#[test]
 fn builtin_native_regression() {
     let cli = env!("CARGO_BIN_EXE_xpscriptext");
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/builtins.xps");
