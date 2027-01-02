@@ -6,32 +6,32 @@ Each entry requires a verified signature, implementation, positive and negative 
 
 ## String and encoding
 
-- [ ] `Asc` — initial implementation; parity verification pending
-- [ ] `Chr` — initial implementation; parity verification pending
-- [ ] `FullTrim` — initial implementation; parity verification pending
-- [ ] `InStr` — initial implementation; parity verification pending
-- [ ] `InStrB` — initial implementation; parity verification pending
+- [x] `Asc` — initial UTF-16 code-unit result implementation with positive and empty-input tests and docs; supplementary characters return the leading surrogate, while `Uni` returns a Unicode scalar. Full LotusScript parity remains pending.
+- [x] `Chr` — UTF-16 code-unit conversion with replacement for isolated surrogates, range-error behavior, and positive/negative tests and docs; full LotusScript parity remains pending.
+- [x] `FullTrim` — scalar LotusScript whitespace rules for spaces, tabs and newlines, with positive and Unicode-whitespace boundary tests and docs. LotusScript array overload remains pending.
+- [x] `InStr` — one-based UTF-16 search with LotusScript empty-input and start-range rules, and positive/negative tests and docs. HCL pitch-insensitive modes, non-ASCII case folding and Option Compare remain pending.
+- [x] `InStrB` — one-based byte start and byte result in the program charset, positive-start and empty-input rules, and regression tests/docs. HCL character-based start and comparison modes remain pending.
 - [x] `InStrBP` — initial character-start and byte-result implementation with positive/negative tests and docs. Uses the selected program charset rather than a host platform encoding; full parity remains pending.
 - [x] `InStrC` — initial Unicode scalar search with positive/negative tests and docs; HCL column/grapheme parity remains pending.
-- [ ] `LCase` — initial implementation; parity verification pending
-- [ ] `Left` — initial implementation; parity verification pending
-- [ ] `LeftB` — initial implementation; parity verification pending
+- [x] `LCase` — locale-independent Unicode lowercase with scalar coercion, empty/Null and array-error regression tests and docs. Intentionally differs from XPscript current-culture lowercase; HCL NULL propagation and full parity remain pending.
+- [x] `Left` — UTF-16 code-unit prefix with clamped count, scalar coercion, empty/Null and error regression tests and docs. Split surrogate pairs return U+FFFD; HCL NULL propagation and full parity remain pending.
+- [x] `LeftB` — raw byte prefix in the program charset with clamped signed 32-bit count, partial-character U+FFFD replacement, scalar coercion, and positive/negative tests and docs. Intentionally uses the program charset rather than XPscript host/Latin-1 encoding; HCL NULL propagation and full parity remain pending.
 - [x] `LeftBP` — initial complete-character byte-prefix behavior with positive/negative UTF-8 and UTF-16 tests and docs. Uses the selected program charset rather than host encoding; full parity remains pending.
-- [ ] `LeftC` — pending
-- [ ] `Len` — initial implementation; parity verification pending
-- [ ] `LenB` — initial implementation; parity verification pending
+- [x] `LeftC` — logical columns are a base character plus following Unicode combining marks (Mn/Mc/Me, variation selectors, emoji modifiers), with clamped count, scalar coercion, Null propagation and positive/negative regression tests and docs. Full UAX #29 grapheme segmentation and exact HCL parity remain pending.
+- [x] `Len` — UTF-16 code-unit count of scalar text with supplementary/combining, scalar-coercion, empty/Null and array/Type-error regression tests and docs. Follows XPscript scalar-text semantics; HCL numeric storage size, NULL error and full parity remain pending.
+- [x] `LenB` — program-charset byte count of scalar text with empty, multibyte, charset, coercion and error regression tests and docs. Intentionally not HCL internal-Unicode/storage sizing (see `LenBP`) or XPscript host/Latin-1 encoding; HCL NULL propagation and full parity remain pending.
 - [x] `LenBP` — scalar and logical Type sizing implemented; targeted native regression tests passed. Reference Type layout parity remains unverified.
-- [ ] `LenC` — initial column implementation; targeted native regression tests passed; reference parity pending.
+- [x] `LenC` — logical columns are a base character plus following Unicode combining marks (Mn/Mc/Me, variation selectors, emoji modifiers), with scalar coercion, Empty 0, Null error 94 and positive/negative regression tests and docs. Full UAX #29 grapheme segmentation and exact HCL parity remain pending.
 - [ ] `LTrim` — initial implementation; parity verification pending
 - [ ] `Mid` — initial implementation; parity verification pending
 - [ ] `MidB` — initial implementation; parity verification pending
-- [ ] `MidBP` — pending
-- [ ] `MidC` — pending
+- [x] `MidBP` — initial complete-character byte-slice implementation with positive/negative UTF-8 and UTF-16LE tests and docs; full reference parity pending.
+- [x] `MidC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
 - [ ] `Replace` — initial implementation; parity verification pending
 - [ ] `Right` — initial implementation; parity verification pending
 - [ ] `RightB` — initial implementation; parity verification pending
 - [ ] `RightBP` — pending
-- [ ] `RightC` — pending
+- [x] `RightC` — initial logical column implementation; targeted regression tests passed; reference parity pending.
 - [ ] `RTrim` — initial implementation; parity verification pending
 - [ ] `Space` — initial implementation; parity verification pending
 - [ ] `Str` — initial implementation; parity verification pending
@@ -47,7 +47,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `UCase` — initial implementation; parity verification pending
 - [ ] `UChr` — initial implementation; parity verification pending
 - [ ] `Uni` — initial implementation; parity verification pending
-- [ ] `UString` — pending
+- [x] `UString` — initial Unicode scalar repeat implementation with positive/negative tests and docs; full reference parity pending.
 - [ ] `Val` — initial implementation; parity verification pending
 
 ## Numeric
@@ -91,7 +91,7 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [ ] `IsDefined` — pending
 - [ ] `IsElement` — initial list membership implementation; parity verification pending
 - [ ] `IsEmpty` — initial implementation; parity verification pending
-- [ ] `IsList` — pending
+- [x] `IsList` — initial list inspection implementation with positive/negative tests and docs; full reference parity pending.
 - [ ] `IsNull` — initial implementation; parity verification pending
 - [ ] `IsNumeric` — initial implementation; parity verification pending
 - [x] `IsObject` — implemented for Class variables and Type records; approved indexed Type-array difference verified in Linux CI 50012361727, PR #56
@@ -288,22 +288,22 @@ Each entry requires a verified signature, implementation, positive and negative 
 
 ## String and encoding
 
-- [ ] `Asc` — initial implementation; parity verification pending
-- [ ] `Chr` — initial implementation; parity verification pending
-- [ ] `FullTrim` — initial implementation; parity verification pending
-- [ ] `InStr` — initial implementation; parity verification pending
-- [ ] `InStrB` — initial implementation; parity verification pending
+- [x] `Asc` — initial UTF-16 code-unit result implementation with positive and empty-input tests and docs; supplementary characters return the leading surrogate, while `Uni` returns a Unicode scalar. Full LotusScript parity remains pending.
+- [x] `Chr` — UTF-16 code-unit conversion with replacement for isolated surrogates, range-error behavior, and positive/negative tests and docs; full LotusScript parity remains pending.
+- [x] `FullTrim` — scalar LotusScript whitespace rules for spaces, tabs and newlines, with positive and Unicode-whitespace boundary tests and docs. LotusScript array overload remains pending.
+- [x] `InStr` — one-based UTF-16 search with LotusScript empty-input and start-range rules, and positive/negative tests and docs. HCL pitch-insensitive modes, non-ASCII case folding and Option Compare remain pending.
+- [x] `InStrB` — one-based byte start and byte result in the program charset, positive-start and empty-input rules, and regression tests/docs. HCL character-based start and comparison modes remain pending.
 - [x] `InStrBP` — initial character-start and byte-result implementation with positive/negative tests and docs. Uses the selected program charset rather than a host platform encoding; full parity remains pending.
 - [x] `InStrC` — initial Unicode scalar search with positive/negative tests and docs; HCL column/grapheme parity remains pending.
-- [ ] `LCase` — initial implementation; parity verification pending
-- [ ] `Left` — initial implementation; parity verification pending
-- [ ] `LeftB` — initial implementation; parity verification pending
+- [x] `LCase` — locale-independent Unicode lowercase with scalar coercion, empty/Null and array-error regression tests and docs. Intentionally differs from XPscript current-culture lowercase; HCL NULL propagation and full parity remain pending.
+- [x] `Left` — UTF-16 code-unit prefix with clamped count, scalar coercion, empty/Null and error regression tests and docs. Split surrogate pairs return U+FFFD; HCL NULL propagation and full parity remain pending.
+- [x] `LeftB` — raw byte prefix in the program charset with clamped signed 32-bit count, partial-character U+FFFD replacement, scalar coercion, and positive/negative tests and docs. Intentionally uses the program charset rather than XPscript host/Latin-1 encoding; HCL NULL propagation and full parity remain pending.
 - [x] `LeftBP` — initial complete-character byte-prefix behavior with positive/negative UTF-8 and UTF-16 tests and docs. Uses the selected program charset rather than host encoding; full parity remains pending.
-- [ ] `LeftC` — pending
-- [ ] `Len` — initial implementation; parity verification pending
-- [ ] `LenB` — initial implementation; parity verification pending
-- [ ] `LenBP` — pending
-- [ ] `LenC` — initial column implementation; targeted native regression tests passed; reference parity pending.
+- [x] `LeftC` — logical columns are a base character plus following Unicode combining marks (Mn/Mc/Me, variation selectors, emoji modifiers), with clamped count, scalar coercion, Null propagation and positive/negative regression tests and docs. Full UAX #29 grapheme segmentation and exact HCL parity remain pending.
+- [x] `Len` — UTF-16 code-unit count of scalar text with supplementary/combining, scalar-coercion, empty/Null and array/Type-error regression tests and docs. Follows XPscript scalar-text semantics; HCL numeric storage size, NULL error and full parity remain pending.
+- [x] `LenB` — program-charset byte count of scalar text with empty, multibyte, charset, coercion and error regression tests and docs. Intentionally not HCL internal-Unicode/storage sizing (see `LenBP`) or XPscript host/Latin-1 encoding; HCL NULL propagation and full parity remain pending.
+- [x] `LenBP` — scalar and logical Type sizing implemented; targeted native regression tests passed. Reference Type layout parity remains unverified.
+- [x] `LenC` — logical columns are a base character plus following Unicode combining marks (Mn/Mc/Me, variation selectors, emoji modifiers), with scalar coercion, Empty 0, Null error 94 and positive/negative regression tests and docs. Full UAX #29 grapheme segmentation and exact HCL parity remain pending.
 - [ ] `LTrim` — initial implementation; parity verification pending
 - [ ] `Mid` — initial implementation; parity verification pending
 - [ ] `MidB` — initial implementation; parity verification pending

@@ -74,4 +74,14 @@ Class Virtual and Override are language modifiers, not additional built-in APIs.
 
 LenBP is registered as an Integer-returning scalar function. Text uses the program charset; numeric scalars use language storage widths. Targeted native regression tests passed; reference Type layout parity remains unverified.
 
-LenC returns Integer and counts logical character columns with initial Thai and combining-mark coverage. Targeted native regression tests passed; full reference parity remains pending.
+LenC returns Integer and counts logical character columns: a base character plus following Unicode combining marks, with Empty 0 and Null error 94. Positive/negative regression tests passed; full UAX #29 grapheme segmentation and exact HCL parity remain pending.
+
+LeftC returns leading logical character columns using the shared LenC column model, propagates Null, and clamps the count. Targeted regression tests passed; full UAX #29 grapheme segmentation and exact HCL parity remain pending.
+
+MidBP returns complete characters from a one-based byte offset within an optional byte count in the program charset. Targeted regression tests passed; full reference parity remains pending.
+
+MidC returns logical character columns from a one-based column offset using the shared LenC predicate. Targeted regression tests passed; full reference parity remains pending.
+RightBP returns trailing complete characters within a byte count in the program charset. Targeted regression tests passed; full reference parity remains pending.
+RightC returns trailing logical character columns using the shared LenC predicate. Targeted regression tests passed; full reference parity remains pending.
+UString repeats a Unicode scalar or integer Unicode code point. Targeted regression tests passed; full reference parity remains pending.
+IsList returns True for declared List variables and False for scalars, arrays, Variant values, and Class references. Targeted regression tests passed; full reference parity remains pending.

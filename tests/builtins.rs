@@ -1,5 +1,77 @@
 use std::process::Command;
 #[test]
+fn asc_returns_the_first_utf16_code_unit_or_zero_for_empty_text(){
+    let path=std::env::temp_dir().join(format!("xps-asc-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint Asc(\"A\")\nPrint Asc(\"éclair\")\nPrint Asc(\"😀\")\nPrint Asc(\"\")\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"65\n233\n55357\n0\n");
+}
+#[test]
+fn chr_converts_utf16_units_and_rejects_out_of_range_codes(){
+    let path=std::env::temp_dir().join(format!("xps-chr-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint Chr(65)\nPrint Chr(233)\nPrint Chr(55296)\nOn Error Resume Next\nPrint Chr(65536)\nPrint Err\nPrint Chr(-1)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"A\né\n�\n5\n5\n");
+}
+#[test]
+fn fulltrim_collapses_lotuscript_whitespace_only(){
+    let path=std::env::temp_dir().join(format!("xps-fulltrim-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint FullTrim(\"  a \" & Chr(9) & \" b \" & Chr(13) & Chr(10) & \"c \" & Chr(10) & \" \" )\nPrint FullTrim(\"a  b\")\nPrint FullTrim(\"   \" )\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"a b c\na  b\n\n");
+}
+#[test]
+fn instr_obeys_positive_start_and_empty_string_rules(){
+    let path=std::env::temp_dir().join(format!("xps-instr-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint InStr(\"\",\"\")\nPrint InStr(\"abc\",\"\")\nPrint InStr(3,\"abc\",\"\")\nPrint InStr(4,\"abc\",\"\")\nPrint InStr(4,\"abc\",\"b\")\nPrint InStr(\"a😀b\",\"b\")\nPrint InStr(1,\"aBc\",\"BC\",1)\nOn Error Resume Next\nPrint InStr(0,\"abc\",\"a\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n1\n3\n0\n0\n4\n2\n5\n");
+}
+#[test]
+fn instrb_obeys_positive_byte_start_and_empty_string_rules(){
+    let path=std::env::temp_dir().join(format!("xps-instrb-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint InStrB(\"\",\"\")\nPrint InStrB(\"abc\",\"\")\nPrint InStrB(3,\"abc\",\"\")\nPrint InStrB(4,\"abc\",\"\")\nPrint InStrB(4,\"abc\",\"b\")\nPrint InStrB(\"åx\",\"x\")\nPrint InStrB(2,\"åx\",\"x\")\nOn Error Resume Next\nPrint InStrB(0,\"abc\",\"a\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n1\n3\n0\n0\n3\n3\n5\n");
+}
+#[test]
+fn lcase_uses_locale_independent_unicode_lowercase_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-lcase-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint LCase(\"ABC ÅÄÖ É\")\nPrint LCase(\"ΟΣ İ ß\")\nPrint LCase(\"\")\nPrint LCase(123)\nPrint LCase(True)\nPrint LCase(v)\nPrint LCase(Null)\nOn Error Resume Next\nPrint LCase(Array(\"A\"))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"abc åäö é\nος i\u{307} ß\n\n123\ntrue\n\n\n13\n");
+}
+#[test]
+fn left_returns_utf16_prefix_with_clamped_count_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-left-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint \"[\" & Left(\"abcdef\",2) & \"]\"\nPrint \"[\" & Left(\"abcdef\",0) & \"]\"\nPrint \"[\" & Left(\"abcdef\",-1) & \"]\"\nPrint \"[\" & Left(\"abcdef\",99) & \"]\"\nPrint \"[\" & Left(\"\",3) & \"]\"\nPrint \"[\" & Left(\"a😀b\",2) & \"]\"\nPrint \"[\" & Left(\"a😀b\",3) & \"]\"\nPrint \"[\" & Left(\"e\u{301}x\",1) & \"]\"\nPrint \"[\" & Left(\"e\u{301}x\",2) & \"]\"\nPrint \"[\" & Left(12345,2) & \"]\"\nPrint \"[\" & Left(True,2) & \"]\"\nPrint \"[\" & Left(v,2) & \"]\"\nPrint \"[\" & Left(Null,2) & \"]\"\nPrint \"[\" & Left(\"abcdef\",2.5) & \"]\"\nPrint \"[\" & Left(\"abcdef\",3.5) & \"]\"\nPrint \"[\" & Left(\"abcdef\",\"2\") & \"]\"\nPrint \"[\" & Left(\"abc\",2147483648) & \"]\"\nOn Error Resume Next\nPrint Left(Array(\"abc\"),2)\nPrint Err\nPrint Left(\"abc\",Null)\nPrint Err\nPrint Left(\"abc\",\"x\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[ab]\n[]\n[]\n[abcdef]\n[]\n[a�]\n[a😀]\n[e]\n[e\u{301}]\n[12]\n[Tr]\n[]\n[]\n[ab]\n[abcd]\n[ab]\n[abc]\n13\n13\n13\n");
+}
+#[test]
+fn len_counts_utf16_units_in_scalar_text_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-len-{}.xps",std::process::id()));
+    std::fs::write(&path,"Type Inner\n    number As Integer\nEnd Type\nSub Main()\nDim v As Variant\nDim item As Inner\nPrint Len(\"abc\")\nPrint Len(\"\")\nPrint Len(\"åäö\")\nPrint Len(\"😀\")\nPrint Len(\"a😀b\")\nPrint Len(\"e\u{301}\")\nPrint Len(12345)\nPrint Len(-1.5)\nPrint Len(True)\nPrint Len(v)\nPrint Len(Null)\nOn Error Resume Next\nPrint Len(Array(\"abc\"))\nPrint Err\nPrint Len(item)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"3\n0\n3\n2\n4\n2\n5\n4\n4\n0\n0\n13\n13\n");
+}
+#[test]
 fn builtin_native_regression() {
     let cli = env!("CARGO_BIN_EXE_xpscriptext");
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/builtins.xps");
@@ -40,6 +112,55 @@ fn leftbp_drops_characters_cut_by_the_byte_limit(){
     let _=std::fs::remove_file(path);
     assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
     assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"\n😀\n😀\n");
+}
+#[test]
+fn leftb_returns_program_charset_byte_prefix_with_clamped_count_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-leftb-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint LeftB(\"åäx\",2)\nPrint LeftB(\"åäx\",1)\nPrint LeftB(\"åäx\",3)\nPrint LeftB(\"åäx\",4)\nPrint LeftB(\"åäx\",99)\nPrint LeftB(\"abc\",0)\nPrint LeftB(\"abc\",-1)\nPrint LeftB(\"\",5)\nPrint LeftB(\"😀x\",3)\nPrint LeftB(\"😀x\",4)\nPrint LeftB(12345,3)\nPrint LeftB(True,2)\nPrint LeftB(v,2)\nPrint LeftB(Null,2)\nPrint LeftB(\"abcdef\",2.5)\nPrint LeftB(\"abcdef\",3.5)\nPrint LeftB(\"abcdef\",\"2\")\nOn Error Resume Next\nPrint LeftB(Array(\"A\"),1)\nPrint Err\nPrint LeftB(\"abc\",Null)\nPrint Err\nPrint LeftB(\"abc\",\"x\")\nPrint Err\nPrint LeftB(\"abc\",2147483648)\nPrint Err\nPrint LeftB(\"abc\",-2147483649)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"å\n�\nå�\nåä\nåäx\n\n\n\n�\n😀\n123\nTr\n\n\nab\nabcd\nab\n13\n13\n13\n6\n6\n");
+
+    let path=std::env::temp_dir().join(format!("xps-leftb-utf16-{}.xps",std::process::id()));
+    std::fs::write(&path,"Option Charset \"utf-16le\"\nSub Main()\nPrint LeftB(\"åx\",1)\nPrint LeftB(\"åx\",2)\nPrint LeftB(\"åx\",3)\nPrint LeftB(\"åx\",4)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"�\nå\nå�\nåx\n");
+
+    let path=std::env::temp_dir().join(format!("xps-leftb-latin1-{}.xps",std::process::id()));
+    std::fs::write(&path,"Option Charset \"iso-8859-1\"\nSub Main()\nPrint LeftB(\"åäx\",2)\nPrint LeftB(\"åäx\",1)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"åä\nå\n");
+}
+#[test]
+fn lenb_counts_program_charset_bytes_of_scalar_text_and_coerces_scalars(){
+    for expression in ["LenB()","LenB(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(),"{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-lenb-{}.xps",std::process::id()));
+    std::fs::write(&path,"Type Item\n    number As Integer\nEnd Type\nSub Main()\nDim v As Variant\nDim i As Integer\nDim l As Long\nDim item As Item\ni = 12345\nl = 123\nPrint LenB(\"\")\nPrint LenB(\"abc\")\nPrint LenB(\"å\")\nPrint LenB(\"ÅÄÖ\")\nPrint LenB(\"€\")\nPrint LenB(\"😀\")\nPrint LenB(\"e\u{301}\")\nPrint LenB(12345)\nPrint LenB(i)\nPrint LenBP(i)\nPrint LenB(l)\nPrint LenBP(l)\nPrint LenB(True)\nPrint LenB(False)\nPrint LenB(v)\nPrint LenB(Null)\nOn Error Resume Next\nPrint LenB(Array(\"abc\"))\nPrint Err\nPrint LenB(item)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n3\n2\n6\n3\n4\n3\n5\n5\n4\n3\n8\n4\n5\n0\n0\n13\n13\n");
+
+    let path=std::env::temp_dir().join(format!("xps-lenb-utf16-{}.xps",std::process::id()));
+    std::fs::write(&path,"Option Charset \"utf-16le\"\nSub Main()\nPrint LenB(\"\")\nPrint LenB(\"abc\")\nPrint LenB(\"å\")\nPrint LenB(\"😀\")\nPrint LenB(123)\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(&path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"0\n6\n2\n4\n6\n");
+
+    let path=std::env::temp_dir().join(format!("xps-lenb-latin1-{}.xps",std::process::id()));
+    std::fs::write(&path,"Option Charset \"iso-8859-1\"\nSub Main()\nPrint LenB(\"åäx\")\nPrint LenB(\"€😀\")\nPrint LenB(\"abc\")\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"3\n2\n3\n");
 }
 #[test]
 fn every_catalog_function_rejects_excess_arguments() {
@@ -326,8 +447,145 @@ fn lenc_character_columns() {
 }
 
 #[test]
+fn lenc_counts_logical_columns_and_coerces_scalars(){
+    let path=std::env::temp_dir().join(format!("xps-lenc-columns-{}.xps",std::process::id()));
+    std::fs::write(&path,"Type Inner\n    number As Integer\nEnd Type\nSub Main()\nDim v As Variant\nDim item As Inner\nPrint LenC(\"ABC\")\nPrint LenC(\"ก้ข\")\nPrint LenC(\"e\u{302}\u{301}x\")\nPrint LenC(\"ế\")\nPrint LenC(\"\u{301}ab\")\nPrint LenC(\"中文x\")\nPrint LenC(\"👍🏽x\")\nPrint LenC(\"✈\u{fe0f}x\")\nPrint LenC(\"1\u{fe0f}\u{20e3}x\")\nPrint LenC(\"👨\u{200d}👩\u{200d}👧\")\nPrint LenC(\"🇸🇪\")\nPrint LenC(\"\u{1100}\u{1161}\u{11a8}\")\nPrint LenC(\"क\u{94d}ष\")\nPrint LenC(\"א\u{5b0}ב\")\nPrint LenC(\"ب\u{64b}ت\")\nPrint LenC(\"क\u{93e}ख\")\nPrint LenC(\"\")\nPrint LenC(12345)\nPrint LenC(True)\nPrint LenC(v)\nOn Error Resume Next\nPrint LenC(Null)\nPrint Err\nPrint LenC(Array(\"abc\"))\nPrint Err\nPrint LenC(item)\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"3\n2\n2\n1\n3\n3\n2\n2\n2\n3\n2\n3\n2\n2\n2\n2\n0\n5\n4\n0\n94\n13\n13\n");
+}
+#[test]
 fn lenc_invalid_arity() {
     for expression in ["LenC()", "LenC(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}
+
+#[test]
+fn leftc_logical_columns() {
+    let path = std::env::temp_dir().join(format!("xps-leftc-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nPrint LeftC(\"ABC\", 2)\nPrint LeftC(\"ก้ข\", 1)\nPrint LeftC(\"áb\", 1)\nPrint LeftC(\"😀b\", 1)\nPrint LeftC(\"ABC\", 0)\nPrint LeftC(\"ABC\", 9)\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "AB\nก้\ná\n😀\n\nABC\n");
+}
+
+#[test]
+fn leftc_columns_keep_combining_marks_and_propagate_null(){
+    let path=std::env::temp_dir().join(format!("xps-leftc-columns-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint \"[\" & LeftC(\"abcdef\",2) & \"]\"\nPrint \"[\" & LeftC(\"abcdef\",0) & \"]\"\nPrint \"[\" & LeftC(\"abcdef\",-1) & \"]\"\nPrint \"[\" & LeftC(\"abcdef\",99) & \"]\"\nPrint \"[\" & LeftC(\"\",3) & \"]\"\nPrint \"[\" & LeftC(\"ก้ข\",1) & \"]\"\nPrint \"[\" & LeftC(\"e\u{302}\u{301}x\",1) & \"]\"\nPrint \"[\" & LeftC(\"א\u{5b0}ב\",1) & \"]\"\nPrint \"[\" & LeftC(\"ب\u{64b}ت\",1) & \"]\"\nPrint \"[\" & LeftC(\"क\u{93e}ख\",1) & \"]\"\nPrint \"[\" & LeftC(\"👍🏽x\",1) & \"]\"\nPrint \"[\" & LeftC(\"✈\u{fe0f}x\",1) & \"]\"\nPrint \"[\" & LeftC(\"1\u{20e3}x\",1) & \"]\"\nPrint \"[\" & LeftC(\"\u{301}ab\",1) & \"]\"\nPrint \"[\" & LeftC(\"\u{301}ab\",2) & \"]\"\nPrint \"[\" & LeftC(\"中文x\",2) & \"]\"\nPrint \"[\" & LeftC(12345,2) & \"]\"\nPrint \"[\" & LeftC(True,2) & \"]\"\nPrint \"[\" & LeftC(v,2) & \"]\"\nPrint IsNull(LeftC(Null,2))\nPrint \"[\" & LeftC(\"abcdef\",2.5) & \"]\"\nPrint \"[\" & LeftC(\"abcdef\",3.5) & \"]\"\nPrint \"[\" & LeftC(\"abcdef\",\"2\") & \"]\"\nPrint \"[\" & LeftC(\"abc\",2147483648) & \"]\"\nOn Error Resume Next\nPrint LeftC(Array(\"abc\"),2)\nPrint Err\nPrint LeftC(\"abc\",Null)\nPrint Err\nPrint LeftC(\"abc\",\"x\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[ab]\n[]\n[]\n[abcdef]\n[]\n[ก้]\n[e\u{302}\u{301}]\n[א\u{5b0}]\n[ب\u{64b}]\n[क\u{93e}]\n[👍🏽]\n[✈\u{fe0f}]\n[1\u{20e3}]\n[\u{301}]\n[\u{301}a]\n[中文]\n[12]\n[Tr]\n[]\nTrue\n[ab]\n[abcd]\n[ab]\n[abc]\n13\n13\n13\n");
+}
+#[test]
+fn leftc_invalid_arity() {
+    for expression in ["LeftC()", "LeftC(1)", "LeftC(1, 2, 3)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}
+
+#[test]
+fn midbp_complete_characters() {
+    let path = std::env::temp_dir().join(format!("xps-midbp-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nPrint MidBP(\"åx\", 1, 1)\nPrint MidBP(\"åx\", 1, 2)\nPrint MidBP(\"åx\", 2)\nPrint MidBP(\"åx\", 3)\nPrint MidBP(\"åx\", 4)\nPrint MidBP(\"åx\", 1, -1)\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "\nå\nx\nx\n\n\n");
+}
+
+#[test]
+fn midbp_invalid_arity() {
+    for expression in ["MidBP()", "MidBP(1)", "MidBP(1, 2, 3, 4)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}
+
+#[test]
+fn midc_logical_columns() {
+    let path = std::env::temp_dir().join(format!("xps-midc-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nPrint MidC(\"ก้ขค\", 1, 1)\nPrint MidC(\"ก้ขค\", 2, 1)\nPrint MidC(\"ก้ขค\", 2)\nPrint MidC(\"áb\", 1, 1)\nPrint MidC(\"😀b\", 2)\nPrint MidC(\"ABC\", 2, 0)\nPrint MidC(\"ABC\", 9)\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "ก้\nข\nขค\ná\nb\n\n\n");
+}
+
+#[test]
+fn midc_invalid_arity() {
+    for expression in ["MidC()", "MidC(1)", "MidC(1, 2, 3, 4)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}
+
+#[test]
+fn rightbp_complete_characters() {
+    let path = std::env::temp_dir().join(format!("xps-rightbp-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nPrint RightBP(\"åx\", 0)\nPrint RightBP(\"åx\", 1)\nPrint RightBP(\"åx\", 2)\nPrint RightBP(\"åx\", 3)\nPrint RightBP(\"åx\", -1)\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "\nx\nx\nåx\n\n");
+}
+
+#[test]
+fn rightbp_invalid_arity() {
+    for expression in ["RightBP()", "RightBP(1)", "RightBP(1, 2, 3)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}
+
+#[test]
+fn rightc_logical_columns() {
+    let path = std::env::temp_dir().join(format!("xps-rightc-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nPrint RightC(\"ABC\", 2)\nPrint RightC(\"ขก้\", 1)\nPrint RightC(\"bá\", 1)\nPrint RightC(\"b😀\", 1)\nPrint RightC(\"ABC\", 0)\nPrint RightC(\"ABC\", 9)\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "BC\nก้\ná\n😀\n\nABC\n");
+}
+
+#[test]
+fn rightc_invalid_arity() {
+    for expression in ["RightC()", "RightC(1)", "RightC(1, 2, 3)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}
+
+#[test]
+fn ustring_unicode_scalar() {
+    let path = std::env::temp_dir().join(format!("xps-ustring-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nPrint UString(3, \"😀x\")\nPrint UString(2, 128512)\nPrint UString(0, \"A\")\nOn Error Resume Next\nPrint UString(1, -1)\nPrint Err\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "😀😀😀\n😀😀\n\n5\n");
+}
+
+#[test]
+fn ustring_invalid_arity() {
+    for expression in ["UString()", "UString(1)", "UString(1, 2, 3)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+}
+
+#[test]
+fn islist_inspection() {
+    let path = std::env::temp_dir().join(format!("xps-islist-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nDim items List As Integer\nDim arr(1) As Integer\nDim x As Integer\nPrint IsList(items)\nPrint IsList(arr)\nPrint IsList(x)\nPrint IsList(123)\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "True\nFalse\nFalse\nFalse\n");
+}
+
+#[test]
+fn islist_invalid_arity() {
+    for expression in ["IsList()", "IsList(1, 2)"] {
         assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
     }
 }
