@@ -14,7 +14,7 @@ Mid(text, start [, count])
 
 ## Behavior
 
-Start is one-based. Omit count to return the rest of the text.
+Start and count use UTF-16 code units, not bytes or logical character columns (see `MidB` and `MidC`). Start is one-based and a nonpositive start is clamped to 1; a start beyond the text and an empty source return empty text. Omit count to return the rest of the text; a nonpositive count returns empty text and a count beyond the remaining text returns the remainder. A supplementary character counts as two units; splitting its surrogate pair returns U+FFFD for the unpaired half, and combining marks count as separate units. Scalar text is coerced to String, with Empty and Null sources returning empty text; an array source raises script error 13. Fractional start and count values are rounded to the nearest integer, ties to even, and Null or non-numeric start/count values raise script error 13. HCL LotusScript NULL propagation and the separate Mid statement remain pending.
 
 ## Example
 
