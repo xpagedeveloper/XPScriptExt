@@ -14,7 +14,7 @@ UCase(text)
 
 ## Behavior
 
-Convert text to uppercase.
+Converts text with locale-independent Unicode uppercase mapping, mirroring `LCase`: `ß` becomes `SS`, `ﬁ` becomes `FI`, and `i` becomes `I` regardless of host culture, unlike XPscript current-culture `ToUpper`. Scalar arguments are converted to text first; Empty and Null return empty text, and an array argument raises script error 13. HCL NULL propagation, locale-specific casing and full parity remain pending.
 
 ## Example
 

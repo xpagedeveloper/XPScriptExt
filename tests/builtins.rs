@@ -789,3 +789,81 @@ fn islist_invalid_arity() {
         assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
     }
 }
+
+#[test]
+fn string_repeats_first_utf16_unit_or_code_with_clamped_count(){
+    for expression in ["String()","String(1)","String(1,2,3)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-string-repeat-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint \"[\" & String(3,\"xy\") & \"]\"\nPrint \"[\" & String(3,65) & \"]\"\nPrint \"[\" & String(2,233) & \"]\"\nPrint \"[\" & String(0,\"x\") & \"]\"\nPrint \"[\" & String(-2,\"x\") & \"]\"\nPrint \"[\" & String(2.5,\"x\") & \"]\"\nPrint \"[\" & String(3.5,\"x\") & \"]\"\nPrint \"[\" & String(\"3\",\"x\") & \"]\"\nPrint \"[\" & String(2,\"åä\") & \"]\"\nPrint Len(String(2,\"😀x\"))\nPrint Asc(String(1,\"😀\"))\nPrint \"[\" & String(2,65.0) & \"]\"\nPrint \"[\" & String(2,True) & \"]\"\nPrint Len(String(2,\"\"))\nPrint Len(String(2,v))\nPrint Len(String(2,Null))\nOn Error Resume Next\nPrint String(1,65536)\nPrint Err\nPrint String(1,-1)\nPrint Err\nPrint String(16777217,\"x\")\nPrint Err\nPrint String(Null,\"x\")\nPrint Err\nPrint String(2,Array(\"x\"))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[xxx]\n[AAA]\n[éé]\n[]\n[]\n[xx]\n[xxxx]\n[xxx]\n[åå]\n2\n65533\n[66]\n[TT]\n2\n2\n2\n5\n5\n5\n13\n13\n");
+}
+
+#[test]
+fn trim_removes_surrounding_unicode_whitespace_and_preserves_interior(){
+    for expression in ["Trim()","Trim(1,2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-trim-full-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint \"[\" & Trim(\"  a  b  \") & \"]\"\nPrint \"[\" & Trim(Chr(9) & Chr(13) & Chr(10) & \" a b \" & Chr(9) & Chr(13) & Chr(10)) & \"]\"\nPrint Len(Trim(\"\u{a0}a\u{a0}\"))\nPrint Len(Trim(\"\u{2003}a\u{2003}\"))\nPrint \"[\" & Trim(\" \" & Chr(9) & \" \") & \"]\"\nPrint \"[\" & Trim(\"\") & \"]\"\nPrint \"[\" & Trim(123) & \"]\"\nPrint \"[\" & Trim(True) & \"]\"\nPrint \"[\" & Trim(v) & \"]\"\nPrint \"[\" & Trim(Null) & \"]\"\nOn Error Resume Next\nPrint Trim(Array(\" a\"))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"[a  b]\n[a b]\n1\n1\n[]\n[]\n[123]\n[True]\n[]\n[]\n13\n");
+}
+
+#[test]
+fn ucase_uses_locale_independent_unicode_uppercase_and_coerces_scalars(){
+    for expression in ["UCase()","UCase(1,2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-ucase-full-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint UCase(\"abc åäö é\")\nPrint UCase(\"ß ﬁ i ı ſ ǳ\")\nPrint UCase(\"ΟΣ\")\nPrint \"[\" & UCase(\"\") & \"]\"\nPrint UCase(123)\nPrint UCase(True)\nPrint \"[\" & UCase(v) & \"]\"\nPrint \"[\" & UCase(Null) & \"]\"\nOn Error Resume Next\nPrint UCase(Array(\"a\"))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"ABC ÅÄÖ É\nSS FI I I S Ǳ\nΟΣ\n[]\n123\nTRUE\n[]\n[]\n13\n");
+}
+
+#[test]
+fn uchr_converts_unicode_scalars_and_rejects_invalid_codes(){
+    for expression in ["UChr()","UChr(1,2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-uchr-full-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nPrint UChr(65)\nPrint UChr(233)\nPrint UChr(128512)\nPrint Uni(UChr(0))\nPrint Uni(UChr(1114111))\nPrint UChr(65.5)\nPrint UChr(66.5)\nPrint UChr(\"67\")\nOn Error Resume Next\nPrint UChr(-1)\nPrint Err\nPrint UChr(55296)\nPrint Err\nPrint UChr(57343)\nPrint Err\nPrint UChr(1114112)\nPrint Err\nPrint UChr(2147483648)\nPrint Err\nPrint UChr(Null)\nPrint Err\nPrint UChr(\"x\")\nPrint Err\nPrint UChr(Array(65))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"A\né\n😀\n0\n1114111\nB\nB\nC\n5\n5\n5\n5\n5\n13\n13\n13\n");
+}
+
+#[test]
+fn uni_returns_first_unicode_scalar_or_zero_and_coerces_scalars(){
+    for expression in ["Uni()","Uni(1,2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-uni-full-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint Uni(\"A\")\nPrint Uni(\"éclair\")\nPrint Uni(\"😀x\")\nPrint Uni(\"\")\nPrint Uni(123)\nPrint Uni(True)\nPrint Uni(v)\nPrint Uni(Null)\nOn Error Resume Next\nPrint Uni(Array(\"A\"))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"65\n233\n128512\n0\n49\n84\n0\n0\n13\n");
+}
+
+#[test]
+fn val_parses_invariant_decimal_prefix_and_coerces_scalars(){
+    for expression in ["Val()","Val(1,2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path=std::env::temp_dir().join(format!("xps-val-full-{}.xps",std::process::id()));
+    std::fs::write(&path,"Sub Main()\nDim v As Variant\nPrint Val(\" -12.5e2abc\")\nPrint Val(\"+3.25\")\nPrint Val(\".5x\")\nPrint Val(\"5.\")\nPrint Val(\"5.e2\")\nPrint Val(\"1e\")\nPrint Val(\"1e+\")\nPrint Val(\"1e-2\")\nPrint Val(Chr(9) & \"42\")\nPrint Val(\"abc\")\nPrint Val(\"\")\nPrint Val(\"  \")\nPrint Val(\"&H10\")\nPrint Val(\"1,5\")\nPrint Val(\"1 2\")\nPrint Val(\"$12\")\nPrint Val(\"1_000\")\nPrint Val(12.5)\nPrint Val(True)\nPrint Val(v)\nPrint Val(Null)\nOn Error Resume Next\nPrint Val(Array(\"1\"))\nPrint Err\nEnd Sub\n").unwrap();
+    let out=Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _=std::fs::remove_file(path);
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n","\n"),"-1250\n3.25\n0.5\n5\n500\n1\n1\n0.01\n42\n0\n0\n0\n0\n1\n1\n0\n1\n12.5\n0\n0\n0\n13\n");
+}

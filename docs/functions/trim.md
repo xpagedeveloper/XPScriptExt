@@ -14,7 +14,7 @@ Trim(text)
 
 ## Behavior
 
-Remove surrounding whitespace.
+Removes leading and trailing Unicode whitespace — spaces, tabs, carriage returns, line feeds, NBSP, em spaces and other Unicode whitespace — matching XPscript `String.Trim` and the owner-approved `LTrim`/`RTrim` rule, rather than HCL spaces-only Trim. Interior whitespace is preserved unchanged; unlike `FullTrim`, runs are not collapsed. Scalar arguments are converted to text first; Empty and Null return empty text, and an array argument raises script error 13. HCL NULL propagation and full parity remain pending.
 
 ## Example
 

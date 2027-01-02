@@ -14,7 +14,7 @@ Uni(text)
 
 ## Behavior
 
-Returns the first Unicode scalar or zero for empty text.
+Returns the Unicode scalar value of the first character, following XPscript `Rune.GetRuneAt`, so a supplementary character returns its full code point (for example 128512) rather than a UTF-16 surrogate; use `Asc` for the first UTF-16 code unit. Empty text, Empty and Null return 0. Other scalars are converted to text first, and an array argument raises script error 13. HCL NULL propagation and full parity remain pending.
 
 ## Example
 

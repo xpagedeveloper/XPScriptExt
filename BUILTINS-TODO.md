@@ -42,13 +42,13 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `StrRight` — literal delimiter search with HCL compMethod 0/1 and occurrences, not-found/empty returns empty text, scalar coercion and positive/negative tests and docs. Pitch modes, Option Compare and HCL NULL propagation remain pending.
 - [x] `StrRightBack` — literal delimiter search from the right with HCL compMethod 0/1 and occurrences counted from the right, not-found/empty returns empty text, scalar coercion and positive/negative tests and docs. Pitch modes, Option Compare and HCL NULL propagation remain pending.
 - [x] `StrToken` — literal multi-character delimiter, empty tokens preserved, HCL index 0/negative-from-end and compMethod 0/1, scalar coercion and positive/negative tests and docs. Pitch modes, Option Compare and HCL NULL propagation remain pending.
-- [ ] `String` — initial implementation; parity verification pending
-- [ ] `Trim` — initial implementation; parity verification pending
-- [ ] `UCase` — initial implementation; parity verification pending
-- [ ] `UChr` — initial implementation; parity verification pending
-- [ ] `Uni` — initial implementation; parity verification pending
+- [x] `String` — UTF-16 code-unit repeat from integral code or first text unit, clamped/rounded count, 16 MiB allocation cap, scalar coercion and positive/negative tests and docs. Isolated surrogates become U+FFFD; HCL locale ASCII code, NULL propagation and full parity remain pending.
+- [x] `Trim` — surrounding Unicode-whitespace removal (space, tab, CR, LF, NBSP and other Unicode whitespace) preserving interior whitespace, with coercion and positive/negative tests and docs. Owner-approved deviation from HCL spaces-only Trim, matching XPscript Trim; HCL NULL propagation and full parity remain pending.
+- [x] `UCase` — locale-independent Unicode uppercase (including ß to SS) with scalar coercion and positive/negative tests and docs, mirroring LCase instead of XPscript current-culture casing. HCL NULL propagation and full parity remain pending.
+- [x] `UChr` — Unicode scalar conversion including supplementary characters, ties-to-even/numeric-text coercion, and error 5/13 positive/negative tests and docs. Extends HCL 0..65535 range following XPscript Rune validation; full parity remains pending.
+- [x] `Uni` — first Unicode scalar value including supplementary characters, zero for empty/Empty/Null, scalar coercion and positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
 - [x] `UString` — initial Unicode scalar repeat implementation with positive/negative tests and docs; full reference parity pending.
-- [ ] `Val` — initial implementation; parity verification pending
+- [x] `Val` — invariant decimal-prefix parsing with sign, fraction and exponent, stop-at-invalid-character, scalar coercion and positive/negative tests and docs, matching XPscript. HCL radix prefixes, D exponents, type suffixes, internal-whitespace stripping, NULL propagation and full parity remain pending.
 
 ## Numeric
 
@@ -324,13 +324,13 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `StrRight` — literal delimiter search with HCL compMethod 0/1 and occurrences, not-found/empty returns empty text, scalar coercion and positive/negative tests and docs. Pitch modes, Option Compare and HCL NULL propagation remain pending.
 - [x] `StrRightBack` — literal delimiter search from the right with HCL compMethod 0/1 and occurrences counted from the right, not-found/empty returns empty text, scalar coercion and positive/negative tests and docs. Pitch modes, Option Compare and HCL NULL propagation remain pending.
 - [x] `StrToken` — literal multi-character delimiter, empty tokens preserved, HCL index 0/negative-from-end and compMethod 0/1, scalar coercion and positive/negative tests and docs. Pitch modes, Option Compare and HCL NULL propagation remain pending.
-- [ ] `String` — initial implementation; parity verification pending
-- [ ] `Trim` — initial implementation; parity verification pending
-- [ ] `UCase` — initial implementation; parity verification pending
-- [ ] `UChr` — initial implementation; parity verification pending
-- [ ] `Uni` — initial implementation; parity verification pending
-- [ ] `UString` — pending
-- [ ] `Val` — initial implementation; parity verification pending
+- [x] `String` — UTF-16 code-unit repeat from integral code or first text unit, clamped/rounded count, 16 MiB allocation cap, scalar coercion and positive/negative tests and docs. Isolated surrogates become U+FFFD; HCL locale ASCII code, NULL propagation and full parity remain pending.
+- [x] `Trim` — surrounding Unicode-whitespace removal (space, tab, CR, LF, NBSP and other Unicode whitespace) preserving interior whitespace, with coercion and positive/negative tests and docs. Owner-approved deviation from HCL spaces-only Trim, matching XPscript Trim; HCL NULL propagation and full parity remain pending.
+- [x] `UCase` — locale-independent Unicode uppercase (including ß to SS) with scalar coercion and positive/negative tests and docs, mirroring LCase instead of XPscript current-culture casing. HCL NULL propagation and full parity remain pending.
+- [x] `UChr` — Unicode scalar conversion including supplementary characters, ties-to-even/numeric-text coercion, and error 5/13 positive/negative tests and docs. Extends HCL 0..65535 range following XPscript Rune validation; full parity remains pending.
+- [x] `Uni` — first Unicode scalar value including supplementary characters, zero for empty/Empty/Null, scalar coercion and positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `UString` — initial Unicode scalar repeat implementation with positive/negative tests and docs; full reference parity pending.
+- [x] `Val` — invariant decimal-prefix parsing with sign, fraction and exponent, stop-at-invalid-character, scalar coercion and positive/negative tests and docs, matching XPscript. HCL radix prefixes, D exponents, type suffixes, internal-whitespace stripping, NULL propagation and full parity remain pending.
 
 ## Numeric
 
