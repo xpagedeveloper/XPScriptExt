@@ -163,8 +163,8 @@ fn coerce(t: T, v: V) -> V {
         T::Single => { let n = number(&v) as f32; if !n.is_finite(){script_error(6,"Single overflow");} V::Single(n) }
         T::Double => { let n = if let V::Date(d)=&v {d.to_oa()}else{number(&v)}; if !n.is_finite(){script_error(6,"Double overflow");} V::Double(n) }
         T::Boolean => V::Bool(match &v {
-            V::Bool(b) => *b, V::Str(s) if s.eq_ignore_ascii_case("true") => true,
-            V::Str(s) if s.eq_ignore_ascii_case("false") => false, _ => number(&v) != 0.0,
+            V::Bool(b) => *b, V::Str(s) if s.trim().eq_ignore_ascii_case("true") => true,
+            V::Str(s) if s.trim().eq_ignore_ascii_case("false") => false, _ => number(&v) != 0.0,
         }),
         T::String => V::Str(text(&v)), T::Variant => v, T::Currency => V::Currency(decimal(&v)), T::Date => V::Date(date_value(&v)),
     }

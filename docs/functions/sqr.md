@@ -14,7 +14,13 @@ Sqr(number)
 
 ## Behavior
 
-Negative arguments raise error 5.
+Returns the Double square root of a non-negative number. A negative
+argument raises script error 5 instead of returning a NaN as XPscript
+`Math.Sqrt` would; this keeps script arithmetic failures as typed errors.
+A numeric string is accepted and an Empty Variant converts to 0, while
+`True` converts to -1 and therefore raises error 5. Null, array and
+non-numeric arguments raise script error 13; HCL NULL propagation remains
+pending.
 
 ## Example
 

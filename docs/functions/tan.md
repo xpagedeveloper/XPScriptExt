@@ -14,7 +14,10 @@ Tan(number)
 
 ## Behavior
 
-Return tangent in radians.
+Returns the Double tangent of an angle in radians, matching XPscript
+`Math.Tan` and HCL LotusScript. A numeric string is accepted, `True`
+converts to -1 and an Empty Variant to 0. Null, array and non-numeric
+arguments raise script error 13; HCL NULL propagation remains pending.
 
 ## Example
 
