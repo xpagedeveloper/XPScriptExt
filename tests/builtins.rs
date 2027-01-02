@@ -970,3 +970,91 @@ fn exp_returns_exponential_and_rejects_overflow(){
         assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
     }
 }
+#[test]
+fn fix_truncates_toward_zero_and_coerces_scalars() {
+    for expression in ["Fix()", "Fix(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path = std::env::temp_dir().join(format!("xps-fix-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nDim v As Variant\nPrint Fix(2.9)\nPrint Fix(-2.9)\nPrint Fix(2)\nPrint Fix(-2)\nPrint Fix(0.5)\nPrint Fix(\" -2.9 \")\nPrint Fix(True)\nPrint Fix(v)\nOn Error Resume Next\nPrint Fix(Null)\nPrint Err\nPrint Fix(\"x\")\nPrint Err\nPrint Fix(Array(1))\nPrint Err\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "2\n-2\n2\n-2\n0\n-2\n-1\n0\n13\n13\n13\n");
+}
+
+#[test]
+fn fraction_returns_signed_fractional_part_and_coerces_scalars() {
+    for expression in ["Fraction()", "Fraction(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path = std::env::temp_dir().join(format!("xps-fraction-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nDim v As Variant\nPrint Fraction(2.5)\nPrint Fraction(-2.5)\nPrint Fraction(2)\nPrint Fraction(0.25)\nPrint Fraction(-2.5) + Fix(-2.5)\nPrint Fraction(\"1.25\")\nPrint Fraction(False)\nPrint Fraction(v)\nOn Error Resume Next\nPrint Fraction(Null)\nPrint Err\nPrint Fraction(\"x\")\nPrint Err\nPrint Fraction(Array(1))\nPrint Err\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "0.5\n-0.5\n0\n0.25\n-2.5\n0.25\n0\n0\n13\n13\n13\n");
+}
+
+#[test]
+fn hex_returns_uppercase_signed64_twos_complement_and_coerces_scalars() {
+    for expression in ["Hex()", "Hex(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path = std::env::temp_dir().join(format!("xps-hex-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nDim v As Variant\nPrint Hex(0)\nPrint Hex(255)\nPrint Hex(16)\nPrint Hex(-1)\nPrint Hex(-16)\nPrint Hex(254.5)\nPrint Hex(255.5)\nPrint Hex(\"255\")\nPrint Hex(True)\nPrint Hex(v)\nOn Error Resume Next\nPrint Hex(Null)\nPrint Err\nPrint Hex(\"x\")\nPrint Err\nPrint Hex(Array(1))\nPrint Err\nPrint Hex(\"10000000000000000000\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "0\nFF\n10\nFFFFFFFFFFFFFFFF\nFFFFFFFFFFFFFFF0\nFE\n100\nFF\nFFFFFFFFFFFFFFFF\n0\n13\n13\n13\n6\n");
+}
+
+#[test]
+fn int_rounds_toward_negative_infinity_and_coerces_scalars() {
+    for expression in ["Int()", "Int(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path = std::env::temp_dir().join(format!("xps-int-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nDim v As Variant\nPrint Int(2.9)\nPrint Int(-2.1)\nPrint Int(2)\nPrint Int(-2)\nPrint Int(0.5)\nPrint Int(-0.5)\nPrint Int(\" -2.1 \")\nPrint Int(True)\nPrint Int(v)\nOn Error Resume Next\nPrint Int(Null)\nPrint Err\nPrint Int(\"x\")\nPrint Err\nPrint Int(Array(1))\nPrint Err\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "2\n-3\n2\n-2\n0\n-1\n-3\n-1\n0\n13\n13\n13\n");
+}
+
+#[test]
+fn log_returns_natural_logarithm_and_rejects_nonpositive() {
+    for expression in ["Log()", "Log(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path = std::env::temp_dir().join(format!("xps-log-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nDim v As Variant\nPrint Log(1)\nPrint Log(10) > 2.3 And Log(10) < 2.31\nPrint Round(Exp(Log(5)), 10)\nPrint Log(\"1\")\nOn Error Resume Next\nPrint Log(0)\nPrint Err\nPrint Log(-1)\nPrint Err\nPrint Log(v)\nPrint Err\nPrint Log(True)\nPrint Err\nPrint Log(Null)\nPrint Err\nPrint Log(\"x\")\nPrint Err\nPrint Log(Array(1))\nPrint Err\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "0\nTrue\n5\n0\n5\n5\n5\n5\n13\n13\n13\n");
+}
+
+#[test]
+fn oct_returns_signed64_twos_complement_and_coerces_scalars() {
+    for expression in ["Oct()", "Oct(1, 2)"] {
+        assert!(xpscriptext::compile(&format!("Sub Main()\nPrint {expression}\nEnd Sub\n")).is_err(), "{expression}");
+    }
+    let path = std::env::temp_dir().join(format!("xps-oct-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nDim v As Variant\nPrint Oct(0)\nPrint Oct(64)\nPrint Oct(8)\nPrint Oct(-1)\nPrint Oct(62.5)\nPrint Oct(63.5)\nPrint Oct(\"64\")\nPrint Oct(True)\nPrint Oct(v)\nOn Error Resume Next\nPrint Oct(Null)\nPrint Err\nPrint Oct(\"x\")\nPrint Err\nPrint Oct(Array(1))\nPrint Err\nPrint Oct(\"10000000000000000000\")\nPrint Err\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "0\n100\n10\n1777777777777777777777\n76\n100\n100\n1777777777777777777777\n0\n13\n13\n13\n6\n");
+}
+
+#[test]
+fn rnd_is_seeded_deterministic_in_range_and_validates_argument() {
+    assert!(xpscriptext::compile("Sub Main()\nPrint Rnd(1, 2)\nEnd Sub\n").is_err());
+    let path = std::env::temp_dir().join(format!("xps-rnd-{}.xps", std::process::id()));
+    std::fs::write(&path, "Sub Main()\nDim v As Variant\nDim a As Double\nRandomize 1\na = Rnd()\nPrint a >= 0 And a < 1\nRandomize 1\nPrint Rnd() = a\nPrint Rnd(0) >= 0 And Rnd(0) < 1\nPrint Rnd(-1) >= 0 And Rnd(-1) < 1\nPrint Rnd(\"1\") >= 0 And Rnd(\"1\") < 1\nPrint Rnd(True) >= 0 And Rnd(True) < 1\nPrint Rnd(v) >= 0 And Rnd(v) < 1\nOn Error Resume Next\nPrint Rnd(Null)\nPrint Err\nPrint Rnd(\"x\")\nPrint Err\nPrint Rnd(Array(1))\nPrint Err\nEnd Sub\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_xpscriptext")).arg("run").arg(&path).output().unwrap();
+    let _ = std::fs::remove_file(path);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n"), "True\nTrue\nTrue\nTrue\nTrue\nTrue\nTrue\n13\n13\n13\n");
+}

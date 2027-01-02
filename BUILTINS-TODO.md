@@ -60,13 +60,13 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `Bin` — signed 64-bit Long binary text with negative two's-complement width, ties-to-even rounding, coercion and error 13/6 regression tests and docs. Follows XPscript Convert.ToString(value, 2); HCL NULL propagation and full parity remain pending.
 - [x] `Cos` — cosine in radians with even-function, scalar coercion and error 13 regression tests and docs. HCL NULL propagation and full parity remain pending.
 - [x] `Exp` — exponential with underflow-to-zero, overflow error 6, scalar coercion and error 13 regression tests and docs. Rejects overflow instead of XPscript Infinity; HCL NULL propagation and full parity remain pending.
-- [ ] `Fix` — initial implementation; parity verification pending
-- [ ] `Fraction` — initial implementation; parity verification pending
-- [ ] `Hex` — initial implementation; parity verification pending
-- [ ] `Int` — initial implementation; parity verification pending
-- [ ] `Log` — initial implementation; parity verification pending
-- [ ] `Oct` — initial implementation; parity verification pending
-- [ ] `Rnd` — initial implementation; parity verification pending
+- [x] `Fix` — truncation toward zero (unlike Int for negatives) with scalar coercion and positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Fraction` — signed fractional part (Fix + Fraction reconstructs the value) with scalar coercion and positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Hex` — uppercase hexadecimal text, ties-to-even rounding, signed 64-bit two's-complement negatives, scalar coercion and positive/negative tests and docs. Wider than HCL/VB 32-bit form; NULL propagation and full parity remain pending.
+- [x] `Int` — rounding toward negative infinity (unlike Fix for negatives) with scalar coercion and positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Log` — natural logarithm with positive-domain error 5, scalar coercion and positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Oct` — octal text, ties-to-even rounding, signed 64-bit two's-complement negatives, scalar coercion and positive/negative tests and docs. Wider than HCL/VB 32-bit form; NULL propagation and full parity remain pending.
+- [x] `Rnd` — seeded deterministic [0,1) generator, argument validated but always advances (XPscript behavior), range/coercion/error tests and docs. Exact HCL platform sequence and full parity remain pending.
 - [ ] `Round` — initial implementation; parity verification pending
 - [ ] `Sgn` — initial implementation; parity verification pending
 - [ ] `Sin` — initial implementation; parity verification pending
@@ -342,13 +342,13 @@ Each entry requires a verified signature, implementation, positive and negative 
 - [x] `Bin` — signed 64-bit Long binary text with negative two's-complement width, ties-to-even rounding, coercion and error 13/6 regression tests and docs. Follows XPscript Convert.ToString(value, 2); HCL NULL propagation and full parity remain pending.
 - [x] `Cos` — cosine in radians with even-function, scalar coercion and error 13 regression tests and docs. HCL NULL propagation and full parity remain pending.
 - [x] `Exp` — exponential with underflow-to-zero, overflow error 6, scalar coercion and error 13 regression tests and docs. Rejects overflow instead of XPscript Infinity; HCL NULL propagation and full parity remain pending.
-- [ ] `Fix` — initial implementation; parity verification pending
-- [ ] `Fraction` — initial implementation; parity verification pending
-- [ ] `Hex` — initial implementation; parity verification pending
-- [ ] `Int` — initial implementation; parity verification pending
-- [ ] `Log` — initial implementation; parity verification pending
-- [ ] `Oct` — initial implementation; parity verification pending
-- [ ] `Rnd` — initial implementation; parity verification pending
+- [x] `Fix` — truncation toward zero (unlike Int for negatives) with scalar coercion and positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Fraction` — signed fractional part (Fix + Fraction reconstructs the value) with scalar coercion and positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Hex` — uppercase hexadecimal text, ties-to-even rounding, signed 64-bit two's-complement negatives, scalar coercion and positive/negative tests and docs. Wider than HCL/VB 32-bit form; NULL propagation and full parity remain pending.
+- [x] `Int` — rounding toward negative infinity (unlike Fix for negatives) with scalar coercion and positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Log` — natural logarithm with positive-domain error 5, scalar coercion and positive/negative tests and docs. HCL NULL propagation and full parity remain pending.
+- [x] `Oct` — octal text, ties-to-even rounding, signed 64-bit two's-complement negatives, scalar coercion and positive/negative tests and docs. Wider than HCL/VB 32-bit form; NULL propagation and full parity remain pending.
+- [x] `Rnd` — seeded deterministic [0,1) generator, argument validated but always advances (XPscript behavior), range/coercion/error tests and docs. Exact HCL platform sequence and full parity remain pending.
 - [ ] `Round` — initial implementation; parity verification pending
 - [ ] `Sgn` — initial implementation; parity verification pending
 - [ ] `Sin` — initial implementation; parity verification pending

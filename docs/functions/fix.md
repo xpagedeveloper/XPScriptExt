@@ -14,7 +14,7 @@ Fix(number)
 
 ## Behavior
 
-Truncates toward zero, unlike Int.
+Truncates toward zero, so negative values move up (`Fix(-2.9)` is `-2`), unlike `Int`, which rounds toward negative infinity. Numeric strings are coerced, `True` is `-1` and Empty is `0`. Null, a non-numeric string or an array raises script error 13; HCL LotusScript NULL propagation remains pending.
 
 ## Example
 
