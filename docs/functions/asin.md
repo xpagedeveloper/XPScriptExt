@@ -14,7 +14,7 @@ ASin(number)
 
 ## Behavior
 
-Input must be between -1 and 1 inclusive; result is radians.
+Returns the arcsine in radians for an input between -1 and 1 inclusive, matching HCL LotusScript and XPscript `Math.Asin`. Numeric strings coerce and Empty coerces to 0. Inputs outside the domain raise script error 5 instead of returning NaN as XPscript does. Null, array and non-numeric arguments raise script error 13; HCL NULL propagation remains pending.
 
 ## Example
 

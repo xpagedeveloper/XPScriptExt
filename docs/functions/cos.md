@@ -14,7 +14,7 @@ Cos(number)
 
 ## Behavior
 
-Return cosine in radians.
+Returns the cosine of an angle in radians, matching HCL LotusScript and XPscript `Math.Cos`; cosine is even, so `Cos(-x)` equals `Cos(x)`. Numeric strings coerce and Empty coerces to 0. Null, array and non-numeric arguments raise script error 13; HCL NULL propagation remains pending.
 
 ## Example
 

@@ -14,7 +14,7 @@ ATn2(y, x)
 
 ## Behavior
 
-Arguments are y first, then x; returns radians.
+Arguments are y first, then x: `ATn2(y, x)` returns the polar angle in radians of the point (x, y), in the range -pi to pi, matching XPscript `Math.Atan2(y, x)` and the HCL LotusScript polar-coordinate definition. All four quadrants and the axes are distinguished by the signs of both arguments; `ATn2(0, 0)` returns 0. Numeric strings coerce and Empty coerces to 0. Null, array and non-numeric arguments raise script error 13; HCL NULL propagation remains pending.
 
 ## Example
 
