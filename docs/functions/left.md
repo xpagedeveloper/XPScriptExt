@@ -14,7 +14,7 @@ Left(text, count)
 
 ## Behavior
 
-Count uses UTF-16 units. Nonpositive counts return empty text.
+Count uses UTF-16 code units, not bytes or logical character columns (see `LeftB` and `LeftC`). A supplementary character counts as two units; splitting its surrogate pair returns U+FFFD for the unpaired half, and combining marks count as separate units. Nonpositive counts and an empty source return empty text, and a count beyond the text returns the whole text. Scalar text is coerced to String, with Empty and Null sources returning empty text; an array source raises script error 13. A fractional count is rounded to the nearest integer, ties to even, and a Null or non-numeric count raises script error 13. HCL LotusScript NULL propagation remains pending.
 
 ## Example
 
